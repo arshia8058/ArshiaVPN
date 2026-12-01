@@ -15,7 +15,8 @@ void main() {
     final strings = jsonDecode(
       File('lib/l10n/app_fa.arb').readAsStringSync(),
     ) as Map<String, Object?>;
-    final readme = File('../docs/readme/README_fa.md').readAsStringSync();
+    // The Persian half of the bilingual README at the repository root.
+    final readme = File('../README.md').readAsStringSync();
     final found = <String>[];
     strings.forEach((key, value) {
       if (value is! String) return;
@@ -24,7 +25,7 @@ void main() {
       }
     });
     for (final mark in marks.keys) {
-      if (readme.contains(mark)) found.add('README_fa.md: ${marks[mark]}');
+      if (readme.contains(mark)) found.add('README.md: ${marks[mark]}');
     }
     expect(found, isEmpty, reason: 'Write these without the mark: $found');
   });
