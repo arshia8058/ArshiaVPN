@@ -11,10 +11,10 @@ import (
 
 	utls "github.com/refraction-networking/utls"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/firefoxtls"
-	"github.com/armanlife/arman-vpn-client/core/internal/hellosplit"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/firefoxtls"
+	"github.com/arshia8058/ArshiaVPN/core/internal/hellosplit"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
 )
 
 var (

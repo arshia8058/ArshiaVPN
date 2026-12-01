@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/routing"
-	"github.com/armanlife/arman-vpn-client/core/internal/securefile"
+	"github.com/arshia8058/ArshiaVPN/core/internal/routing"
+	"github.com/arshia8058/ArshiaVPN/core/internal/securefile"
 )
 
 // writeTestGeoIP writes a geoip.dat with the given tags and networks into

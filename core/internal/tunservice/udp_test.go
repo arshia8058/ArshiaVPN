@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
-	"github.com/armanlife/arman-vpn-client/core/internal/tun"
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tun"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
 )
 
 // testUDPPorts is the shape of the core's list, without QUIC.

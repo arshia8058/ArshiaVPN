@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:arman_vpn/core/core_api.dart';
+import 'package:arshia_vpn/core/core_api.dart';
 
 void main() {
   group('CoreApi', () {
@@ -318,7 +318,7 @@ void main() {
       expect(dir(portable: true), r'D:\dist\Arman-VPN-1.3\user-data');
       expect(
         dir(os: 'macos', env: {'HOME': '/Users/u'}),
-        '/Users/u/Library/Application Support/Arman VPN',
+        '/Users/u/Library/Application Support/ArshiaVPN',
       );
       expect(
         dir(os: 'linux', env: {'HOME': '/home/u'}),
@@ -341,7 +341,7 @@ void main() {
     () {
       final sep = Platform.pathSeparator;
       for (final names in [
-        ['Firefox VPN Client', 'Arman VPN'],
+        ['Firefox VPN Client', 'ArshiaVPN'],
         ['firefox-vpn-client', 'arman-vpn'],
       ]) {
         final base = Directory.systemTemp.createTempSync('legacy');

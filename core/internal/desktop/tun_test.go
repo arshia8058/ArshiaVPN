@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
-	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
-	"github.com/armanlife/arman-vpn-client/core/internal/service"
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
-	"github.com/armanlife/arman-vpn-client/core/internal/version"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/service"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/version"
 )
 
 // fakeHost is the daemon as tunSync sees it, recording what it was told.

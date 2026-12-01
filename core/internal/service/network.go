@@ -13,14 +13,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
-	"github.com/armanlife/arman-vpn-client/core/internal/controlplane"
-	"github.com/armanlife/arman-vpn-client/core/internal/evasion"
-	"github.com/armanlife/arman-vpn-client/core/internal/guardian"
-	"github.com/armanlife/arman-vpn-client/core/internal/hellosplit"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
-	"github.com/armanlife/arman-vpn-client/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
+	"github.com/arshia8058/ArshiaVPN/core/internal/guardian"
+	"github.com/arshia8058/ArshiaVPN/core/internal/hellosplit"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
 )
 
 const apiRelayDialTimeout = 20 * time.Second

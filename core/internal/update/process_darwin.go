@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 )
 
 // On macOS the app is its bundle (Arman VPN.app), in the release's

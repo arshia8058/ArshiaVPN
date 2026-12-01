@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 )
 
 // watchedConn is the TCP connection under an upstream session's TLS. It

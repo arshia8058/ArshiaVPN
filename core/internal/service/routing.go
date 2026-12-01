@@ -15,12 +15,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
-	"github.com/armanlife/arman-vpn-client/core/internal/controlplane"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
-	"github.com/armanlife/arman-vpn-client/core/internal/routing"
-	"github.com/armanlife/arman-vpn-client/core/internal/tun"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/routing"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tun"
 )
 
 // listDownloadTimeout bounds downloading both routing lists.

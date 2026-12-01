@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unsafe"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/service"
+	"github.com/arshia8058/ArshiaVPN/core/internal/service"
 
 	"golang.org/x/sys/windows"
 )

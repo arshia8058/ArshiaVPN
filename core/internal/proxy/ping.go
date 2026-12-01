@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/serverlist"
+	"github.com/arshia8058/ArshiaVPN/core/internal/serverlist"
 )
 
 // FastestCountry is the proxy.country value that picks the location with

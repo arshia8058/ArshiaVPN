@@ -15,7 +15,7 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.0.0');
 
 /// The GitHub repository, "owner/name", for the source link and the update
 /// check.
-const githubRepo = 'armanlife/arman-vpn-client';
+const githubRepo = 'arshia8058/ArshiaVPN';
 
 /// The update manifest and its mirror. A build may name others
 /// (--dart-define=UPDATE_MANIFEST_URL=..., UPDATE_MANIFEST_MIRROR=...) to
@@ -23,11 +23,11 @@ const githubRepo = 'armanlife/arman-vpn-client';
 /// the one every installed app reads.
 const updateManifestUrl = String.fromEnvironment(
   'UPDATE_MANIFEST_URL',
-  defaultValue: 'https://raw.githubusercontent.com/arman-org/update-manifests/main/arman-vpn-client/updates.json',
+  defaultValue: '',
 );
 const updateManifestMirror = String.fromEnvironment(
   'UPDATE_MANIFEST_MIRROR',
-  defaultValue: 'https://cdn.jsdelivr.net/gh/arman-org/update-manifests@main/arman-vpn-client/updates.json',
+  defaultValue: '',
 );
 
 /// A release server used instead of GitHub, to try updates with a local
@@ -47,13 +47,13 @@ String linuxName(String platformVersion) =>
     'Linux-${platformVersion.contains('arm64') ? 'arm64' : 'amd64'}.tar.gz';
 
 /// The name part of the release file that [os]'s app installs or downloads
-/// (`Arman-VPN-<version>-<part>`); a release that has it was built for
+/// (`ArshiaVPN-<version>-<part>`); a release that has it was built for
 /// [os]. null for another system.
 String? releaseFilePart(String os) => switch (os) {
   'windows' => 'Windows-x64.zip',
   'linux' => linuxName(Platform.version),
   'macos' => 'macOS.tar.gz',
-  'android' => 'Android-universal.apk',
+  'android' => 'universal.apk',
   _ => null,
 };
 
@@ -92,19 +92,27 @@ Future<Release?> checkForUpdate({
   final offline = <Exception>[];
   try {
     final system = os ?? Platform.operatingSystem;
-    var metadata = await _updateMetadata(
-      client,
-      manifestUrl ?? (srv.isEmpty ? updateManifestUrl : '$srv/$updatesFile'),
-      system,
-      srv,
-      repo,
-      check,
-      current,
-      offline,
-    );
+    // ArshiaVPN publishes no update manifest by default: with none
+    // configured, the latest GitHub release of [repo] is the update.
+    final primary =
+        manifestUrl ?? (srv.isEmpty ? updateManifestUrl : '$srv/$updatesFile');
+    var metadata = primary.isEmpty
+        ? null
+        : await _updateMetadata(
+            client,
+            primary,
+            system,
+            srv,
+            repo,
+            check,
+            current,
+            offline,
+          );
     final mirror =
         updatesMirror ??
-        (srv.isEmpty && manifestUrl == null ? updateManifestMirror : null);
+        (srv.isEmpty && manifestUrl == null && updateManifestMirror.isNotEmpty
+            ? updateManifestMirror
+            : null);
     if (metadata == null && mirror != null) {
       metadata = await _updateMetadata(
         client,
@@ -118,7 +126,7 @@ Future<Release?> checkForUpdate({
       );
     }
     if (metadata == null) {
-      if (system == 'android') {
+      if (system == 'android' && primary.isNotEmpty) {
         if (offline.isNotEmpty) throw offline.last;
         throw const HttpException('Android update metadata is unavailable');
       }
@@ -142,7 +150,7 @@ Future<Release?> checkForUpdate({
         ? 'https://github.com/$repo/releases'
         : '$srv/releases';
     final part = releaseFilePart(system);
-    final file = part == null ? 'SHA256SUMS.txt' : 'Arman-VPN-$wanted-$part';
+    final file = part == null ? 'SHA256SUMS.txt' : 'ArshiaVPN-$wanted-$part';
     if (!await _published(client, '$releases/download/v$wanted/$file')) {
       throw HttpException('version $wanted is not published yet');
     }
@@ -247,6 +255,9 @@ Future<Release?> _latestRelease(
       !newerVersion(version, current)) {
     return null;
   }
+  // Android opens the release's APK for the phone's processor
+  // (core/updates.dart, releaseFileUrl): no signed package is needed.
+  if (system == 'android') return Release(version, url);
   if (j is Map<String, Object?> && j['assets'] is List) {
     final assets = <String, String>{
       for (final a in j['assets']! as List)
@@ -270,8 +281,8 @@ Future<Release?> _latestRelease(
     };
     final downloads = <String, Object?>{};
     for (final entry in parts.entries) {
-      final fixed = 'Arman-VPN-${entry.value}';
-      final versioned = 'Arman-VPN-$version-${entry.value}';
+      final fixed = 'ArshiaVPN-${entry.value}';
+      final versioned = 'ArshiaVPN-$version-${entry.value}';
       final file = assets.containsKey(fixed) ? fixed : versioned;
       if (assets.containsKey(file)) {
         downloads[entry.key] = {'file': file, 'url': assets[file]};
@@ -303,7 +314,7 @@ Future<bool> _published(HttpClient client, String url) async {
       .timeout(const Duration(seconds: 20));
   req
     ..followRedirects = false
-    ..headers.set(HttpHeaders.userAgentHeader, 'arman-vpn/$appVersion');
+    ..headers.set(HttpHeaders.userAgentHeader, 'ArshiaVPN/$appVersion');
   final res = await req.close().timeout(const Duration(seconds: 20));
   await res.drain<void>();
   if (res.statusCode == 404) return false;
@@ -326,7 +337,7 @@ Future<(int, String)> _get(
       .timeout(const Duration(seconds: 20));
   req.headers
     ..set(HttpHeaders.acceptHeader, accept)
-    ..set(HttpHeaders.userAgentHeader, 'arman-vpn/$appVersion');
+    ..set(HttpHeaders.userAgentHeader, 'ArshiaVPN/$appVersion');
   final res = await req.close().timeout(const Duration(seconds: 20));
   final bytes = BytesBuilder(copy: false);
   await for (final chunk in res.timeout(const Duration(seconds: 20))) {

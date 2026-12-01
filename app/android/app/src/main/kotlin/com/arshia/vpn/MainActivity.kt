@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package com.arshia.vpn
 
 import android.Manifest
 import android.app.ActivityManager
@@ -109,7 +109,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "dataDir" -> result.success(CoreService.dataDir(this).absolutePath)
                 "startCore" -> result.success(CoreService.startCore(this, on = false))
-                "dashboardAddress" -> result.success(mobile.Mobile.dashboardAddress())
+                "dashboardAddress" -> result.success(com.arshia.vpn.core.mobile.Mobile.dashboardAddress())
                 "setOn" -> {
                     if (call.argument<Boolean>("on") != true) {
                         CoreService.turnOff(this)
@@ -128,7 +128,7 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
-                "isRunning" -> result.success(mobile.Mobile.running())
+                "isRunning" -> result.success(com.arshia.vpn.core.mobile.Mobile.running())
                 "connectionMode" -> result.success(CoreService.connectionMode(this))
                 "showSpeed" -> result.success(CoreService.showSpeed(this))
                 "setShowSpeed" -> {

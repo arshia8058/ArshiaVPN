@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/accounts"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/version"
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/version"
 )
 
 // A backup is the data folder as a zip file, in the same layout, so that it

@@ -26,7 +26,7 @@ module="$(sed -n 's/^module //p' core/go.mod)"
 minapi="$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' app/android/app/build.gradle.kts)"
 
 mkdir -p app/android/app/libs dist
-(cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -trimpath \
+(cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -javapkg=com.arshia.vpn.core -trimpath \
   -ldflags "-s -w -X $module/internal/version.Current=$v" \
   -o ../app/android/app/libs/core.aar ./mobile)
 

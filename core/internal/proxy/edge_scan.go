@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 )
 
 // The edge scan: which of the profile's candidate addresses answer for

@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package com.arshia.vpn
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -67,13 +67,13 @@ class CoreService : VpnService() {
             // now, between Android removing it and onDestroy, would leave it
             // behind with no service.
             if (!on) return
-            if (!mobile.Mobile.running()) {
+            if (!com.arshia.vpn.core.mobile.Mobile.running()) {
                 Log.e(TAG, "the core stopped; turning the VPN off")
                 turnOff(this@CoreService)
                 return
             }
             // The core finished its attempts: the VPN and its notification go too.
-            if (!mobile.Mobile.isOn()) {
+            if (!com.arshia.vpn.core.mobile.Mobile.isOn()) {
                 Log.w(TAG, "the connect was given up; turning the VPN off")
                 turnOff(this@CoreService)
                 return
@@ -86,16 +86,16 @@ class CoreService : VpnService() {
                 return
             }
             val code = when {
-                mobile.Mobile.connectPending() -> ""
+                com.arshia.vpn.core.mobile.Mobile.connectPending() -> ""
                 offline -> NO_NETWORK
-                mobile.Mobile.running() -> mobile.Mobile.exitCountry()
+                com.arshia.vpn.core.mobile.Mobile.running() -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
                 else -> ""
             }
             connected = on && code.length == 2
             ConnectWidget.updateAll(this@CoreService)
             // Proxy mode names the address apps connect to; the VPN needs none.
-            val proxy = if (usesVpn(this@CoreService) || !mobile.Mobile.running()) "" else mobile.Mobile.proxyAddress()
-            val speed = if (showSpeed(this@CoreService) && !offline && mobile.Mobile.running()) speedText(mobile.Mobile.speed()) else ""
+            val proxy = if (usesVpn(this@CoreService) || !com.arshia.vpn.core.mobile.Mobile.running()) "" else com.arshia.vpn.core.mobile.Mobile.proxyAddress()
+            val speed = if (showSpeed(this@CoreService) && !offline && com.arshia.vpn.core.mobile.Mobile.running()) speedText(com.arshia.vpn.core.mobile.Mobile.speed()) else ""
             if (code != shownCountry || proxy != shownProxy || speed != shownSpeed) {
                 shownCountry = code
                 shownProxy = proxy
@@ -141,7 +141,7 @@ class CoreService : VpnService() {
                 lost = false
                 setUnderlyingNetworks(arrayOf(network))
                 if (changed) {
-                    mobile.Mobile.networkChanged(true)
+                    com.arshia.vpn.core.mobile.Mobile.networkChanged(true)
                     reportedDown = false
                 }
                 if (offline) {
@@ -155,7 +155,7 @@ class CoreService : VpnService() {
                 current = null
                 lost = true
                 setUnderlyingNetworks(null)
-                mobile.Mobile.networkChanged(false)
+                com.arshia.vpn.core.mobile.Mobile.networkChanged(false)
                 reportedDown = true
                 offline = true
                 refreshNotification()
@@ -175,7 +175,7 @@ class CoreService : VpnService() {
             networkCallback = callback
             // With no network at all the callback reports nothing: say so now.
             if (!hasNetwork(connectivity)) {
-                mobile.Mobile.networkChanged(false)
+                com.arshia.vpn.core.mobile.Mobile.networkChanged(false)
                 reportedDown = true
                 offline = true
                 refreshNotification()
@@ -234,9 +234,9 @@ class CoreService : VpnService() {
         startCore(this, on = true)
         // On already after the button (Connect, which a SetOn would cancel);
         // this turns it on after the system restarted the service.
-        if (!mobile.Mobile.isOn()) {
+        if (!com.arshia.vpn.core.mobile.Mobile.isOn()) {
             if (intent == null) {
-                mobile.Mobile.setOn(true)
+                com.arshia.vpn.core.mobile.Mobile.setOn(true)
             } else {
                 turnOff(this)
                 return START_NOT_STICKY
@@ -284,8 +284,8 @@ class CoreService : VpnService() {
         }
         return try {
             // tun.mtu when the user set one, else the app's own.
-            val mtu = mobile.Mobile.tunMTU().takeIf { it > 0 } ?: MTU
-            val config = mobile.Mobile.tunConfig(mtu)
+            val mtu = com.arshia.vpn.core.mobile.Mobile.tunMTU().takeIf { it > 0 } ?: MTU
+            val config = com.arshia.vpn.core.mobile.Mobile.tunConfig(mtu)
             val builder = Builder()
                 .setSession(getString(R.string.app_name))
                 .setMtu(mtu)
@@ -442,8 +442,8 @@ class CoreService : VpnService() {
     }
 
     companion object {
-        const val ACTION_STOP = "com.arman.firefoxvpn.STOP"
-        private const val ACTION_RECONNECT = "com.arman.firefoxvpn.RECONNECT"
+        const val ACTION_STOP = "com.arshia.vpn.STOP"
+        private const val ACTION_RECONNECT = "com.arshia.vpn.RECONNECT"
         private const val PREFS = "vpn"
         private const val MODE = "app_mode"
         const val MODE_EXCLUDE = "exclude"
@@ -591,7 +591,7 @@ class CoreService : VpnService() {
 
         /** The routing region's suggested apps (core/routing). */
         fun regionAppList(): List<String> =
-            if (mobile.Mobile.running()) mobile.Mobile.directApps().lines().filter { it.isNotBlank() } else emptyList()
+            if (com.arshia.vpn.core.mobile.Mobile.running()) com.arshia.vpn.core.mobile.Mobile.directApps().lines().filter { it.isNotBlank() } else emptyList()
 
         /** Sets the VPN interface up again, if on, with the current settings. */
         fun reconnect(context: Context) {
@@ -651,7 +651,7 @@ class CoreService : VpnService() {
             }
             startCore(context, on = true)
             // The core owns the connection and any retries.
-            mobile.Mobile.connect()
+            com.arshia.vpn.core.mobile.Mobile.connect()
             on = true
             connected = false
             QuickTile.refresh(context)
@@ -661,13 +661,13 @@ class CoreService : VpnService() {
         /** Ends the VPN's tunnel and its device, and the core's side of it. */
         private fun stopTunnel() {
             Tun2Socks.stop()
-            mobile.Mobile.stopTun()
+            com.arshia.vpn.core.mobile.Mobile.stopTun()
         }
 
         /** Turns the VPN and the proxy off; the core keeps its API. */
         fun turnOff(context: Context) {
             stopTunnel()
-            if (mobile.Mobile.running()) mobile.Mobile.setOn(false)
+            if (com.arshia.vpn.core.mobile.Mobile.running()) com.arshia.vpn.core.mobile.Mobile.setOn(false)
             on = false
             connected = false
             context.stopService(Intent(context, CoreService::class.java))
@@ -678,7 +678,7 @@ class CoreService : VpnService() {
         /** Starts the core, with the proxy [on] or off, if it does not run. */
         @Synchronized
         fun startCore(context: Context, on: Boolean): String? {
-            if (mobile.Mobile.running()) return null
+            if (com.arshia.vpn.core.mobile.Mobile.running()) return null
             if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                 importFromComputer(context)
             } else {
@@ -687,7 +687,7 @@ class CoreService : VpnService() {
                 File(context.getExternalFilesDir(null), "import").takeIf { it.exists() }?.deleteRecursively()
             }
             return try {
-                mobile.Mobile.start(dataDir(context).absolutePath, on)
+                com.arshia.vpn.core.mobile.Mobile.start(dataDir(context).absolutePath, on)
                 null
             } catch (e: Exception) {
                 Log.e(TAG, "the core did not start", e)
@@ -724,7 +724,7 @@ class CoreService : VpnService() {
         @Synchronized
         fun stopCore() {
             Tun2Socks.stop()
-            if (mobile.Mobile.running()) mobile.Mobile.stop()
+            if (com.arshia.vpn.core.mobile.Mobile.running()) com.arshia.vpn.core.mobile.Mobile.stop()
         }
     }
 }

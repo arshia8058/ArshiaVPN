@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
 )
 
 // InstallDir is the installed service's folder.
@@ -19,7 +19,7 @@ const unitName = tunapi.ServiceName + ".service"
 // good (stopForGood).
 const unit = `[Unit]
 Description=Arman VPN TUN
-Documentation=https://github.com/armanlife/arman-vpn-client
+Documentation=https://github.com/arshia8058/ArshiaVPN
 After=network.target
 
 [Service]

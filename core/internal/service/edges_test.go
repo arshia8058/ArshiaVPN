@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
 )
 
 // The saved scan is answered as it is, empty before any.

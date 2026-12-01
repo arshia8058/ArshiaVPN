@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

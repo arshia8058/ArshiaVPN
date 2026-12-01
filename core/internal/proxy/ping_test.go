@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/serverlist"
+	"github.com/arshia8058/ArshiaVPN/core/internal/serverlist"
 )
 
 func pingTestCountries() []serverlist.Country {

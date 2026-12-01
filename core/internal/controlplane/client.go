@@ -18,9 +18,9 @@ import (
 	utls "github.com/refraction-networking/utls"
 	"golang.org/x/net/http2"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/firefoxtls"
-	"github.com/armanlife/arman-vpn-client/core/internal/hellosplit"
-	"github.com/armanlife/arman-vpn-client/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/firefoxtls"
+	"github.com/arshia8058/ArshiaVPN/core/internal/hellosplit"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
 )
 
 const (

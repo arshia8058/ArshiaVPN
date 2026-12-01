@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
 )
 
 func TestFetchProxyPassSendsNoCacheAndAnchorsExpiry(t *testing.T) {

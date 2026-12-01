@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package com.arshia.vpn
 
 import android.os.ParcelFileDescriptor
 

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
 )
 
 // InstallDir is the installed service's folder.

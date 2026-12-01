@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/tun"
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
-	"github.com/armanlife/arman-vpn-client/core/internal/tunstack"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tun"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunstack"
 )
 
 // fakeDevice stands for the adapter.

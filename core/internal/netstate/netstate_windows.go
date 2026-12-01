@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/egress"
+	"github.com/arshia8058/ArshiaVPN/core/internal/egress"
 )
 
 // connected looks for an adapter that is up and has a default gateway.

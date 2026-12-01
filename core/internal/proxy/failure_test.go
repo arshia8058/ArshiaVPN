@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/accounts"
-	"github.com/armanlife/arman-vpn-client/core/internal/fxa"
-	"github.com/armanlife/arman-vpn-client/core/internal/guardian"
-	"github.com/armanlife/arman-vpn-client/core/internal/netstate"
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
+	"github.com/arshia8058/ArshiaVPN/core/internal/fxa"
+	"github.com/arshia8058/ArshiaVPN/core/internal/guardian"
+	"github.com/arshia8058/ArshiaVPN/core/internal/netstate"
 )
 
 func TestFailureCode(t *testing.T) {

@@ -19,7 +19,7 @@ import (
 
 	utls "github.com/refraction-networking/utls"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/hellosplit"
+	"github.com/arshia8058/ArshiaVPN/core/internal/hellosplit"
 )
 
 // parsedHello is what a ClientHello record says, as hex lists.

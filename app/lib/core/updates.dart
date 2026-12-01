@@ -72,20 +72,20 @@ Future<String> downloadUrl(
 
 /// The APK's name part for processor [abi].
 String apkName(String abi) =>
-    'Android-${_apkAbis.contains(abi) ? abi : 'universal'}.apk';
+    '${_apkAbis.contains(abi) ? abi : 'universal'}.apk';
 
 /// The Windows file's name part: the installer, or the portable zip.
 String windowsName({required bool installed}) =>
     installed ? 'Windows-Setup-x64.exe' : 'Windows-x64.zip';
 
-/// The file `Arman-VPN-<version>-[name]` in the release whose page is
+/// The file `ArshiaVPN-<version>-[name]` in the release whose page is
 /// [releaseUrl] (".../releases/tag/v1.2.3"): its versioned name, so the
 /// downloaded file says which version it is.
 String releaseFileUrl(String releaseUrl, String name) {
   final tag = releaseUrl.substring(releaseUrl.lastIndexOf('/') + 1);
   final version = tag.replaceFirst(RegExp('^[vV]'), '');
   return '${releaseUrl.replaceFirst('/releases/tag/', '/releases/download/')}'
-      '/Arman-VPN-$version-$name';
+      '/ArshiaVPN-$version-$name';
 }
 
 /// The APK for processor [abi] in the release whose page is [releaseUrl].

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/accounts"
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
 )
 
 // waitCode waits until /api/status reports the state code, and returns the

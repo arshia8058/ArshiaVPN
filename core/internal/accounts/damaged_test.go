@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/fxa"
+	"github.com/arshia8058/ArshiaVPN/core/internal/fxa"
 )
 
 // A folder under accounts/ that holds no readable account (a copy made by

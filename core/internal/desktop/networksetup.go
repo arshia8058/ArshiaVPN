@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/securefile"
+	"github.com/arshia8058/ArshiaVPN/core/internal/securefile"
 )
 
 // The macOS proxy setting, per network service (Wi-Fi, Ethernet, ...), read

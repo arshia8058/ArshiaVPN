@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
 )
 
 // InstallForUser installs the service for the user running this process

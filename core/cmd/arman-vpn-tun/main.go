@@ -27,7 +27,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/version"
+	"github.com/arshia8058/ArshiaVPN/core/internal/version"
 )
 
 // Exit statuses.

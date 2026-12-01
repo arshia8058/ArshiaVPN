@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/accounts"
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
 )
 
 func TestReconcileAccountOrder(t *testing.T) {

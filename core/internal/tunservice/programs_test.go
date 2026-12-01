@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/tun"
-	"github.com/armanlife/arman-vpn-client/core/internal/tunapi"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tun"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tunapi"
 )
 
 // appSource is an app's connection on the adapter, as the stack sees it.

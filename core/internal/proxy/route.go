@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/egress"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/resolver"
-	"github.com/armanlife/arman-vpn-client/core/internal/routing"
+	"github.com/arshia8058/ArshiaVPN/core/internal/egress"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/routing"
 )
 
 // ErrBlockedByRule is a connection refused by a routing rule.

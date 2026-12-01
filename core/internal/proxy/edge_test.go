@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/evasion"
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
 )
 
 // testAddresses is a profile with other addresses of the servers, from the

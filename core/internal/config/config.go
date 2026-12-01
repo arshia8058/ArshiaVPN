@@ -20,11 +20,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/guardian"
-	"github.com/armanlife/arman-vpn-client/core/internal/hellosplit"
-	"github.com/armanlife/arman-vpn-client/core/internal/resolver"
-	"github.com/armanlife/arman-vpn-client/core/internal/routing"
-	"github.com/armanlife/arman-vpn-client/core/internal/securefile"
+	"github.com/arshia8058/ArshiaVPN/core/internal/guardian"
+	"github.com/arshia8058/ArshiaVPN/core/internal/hellosplit"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/routing"
+	"github.com/arshia8058/ArshiaVPN/core/internal/securefile"
 )
 
 // CurrentVersion is the config schema version written by this build.

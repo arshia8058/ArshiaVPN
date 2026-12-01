@@ -15,19 +15,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/armanlife/arman-vpn-client/core/internal/config"
-	"github.com/armanlife/arman-vpn-client/core/internal/controlplane"
-	"github.com/armanlife/arman-vpn-client/core/internal/guardian"
-	"github.com/armanlife/arman-vpn-client/core/internal/logx"
-	"github.com/armanlife/arman-vpn-client/core/internal/update"
+	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/guardian"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
+	"github.com/arshia8058/ArshiaVPN/core/internal/update"
 )
 
 const (
-	relayManifestURL    = "https://raw.githubusercontent.com/arman-org/update-manifests/main/arman-vpn-client/updates.json"
-	relayManifestMirror = "https://cdn.jsdelivr.net/gh/arman-org/update-manifests@main/arman-vpn-client/updates.json"
-	autoRelayBudget     = 20 * time.Second
-	relayProbeTimeout   = 4 * time.Second
-	maxRelayManifest    = 512 * 1024
+	autoRelayBudget   = 20 * time.Second
+	relayProbeTimeout = 4 * time.Second
+	maxRelayManifest  = 512 * 1024
 )
 
 // automaticRelays is lazy: no metadata, worker probe or account request is
@@ -53,8 +51,13 @@ type automaticRelays struct {
 
 func newAutomaticRelays(n config.Network) *automaticRelays {
 	a := &automaticRelays{
-		network:      n,
-		manifestURLs: []string{relayManifestURL, relayManifestMirror},
+		network: n,
+		// ArshiaVPN publishes no shared relay list: the upstream project's
+		// list (relays run by its maintainers, reached with the user's
+		// Firefox Account token) is not used. A user who wants a relay sets
+		// their own (Settings, API relay); the local update server below is
+		// for tests only.
+		manifestURLs: nil,
 		client: &http.Client{
 			Transport:     controlplane.QuickTransport(directWait),
 			Timeout:       relayProbeTimeout,
