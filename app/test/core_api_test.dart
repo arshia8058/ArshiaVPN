@@ -318,7 +318,7 @@ void main() {
       expect(dir(portable: true), r'D:\dist\Arman-VPN-1.3\user-data');
       expect(
         dir(os: 'macos', env: {'HOME': '/Users/u'}),
-        '/Users/u/Library/Application Support/ArshiaVPN',
+        '/Users/u/Library/Application Support/Arman VPN',
       );
       expect(
         dir(os: 'linux', env: {'HOME': '/home/u'}),
@@ -341,7 +341,7 @@ void main() {
     () {
       final sep = Platform.pathSeparator;
       for (final names in [
-        ['Firefox VPN Client', 'ArshiaVPN'],
+        ['Firefox VPN Client', 'Arman VPN'],
         ['firefox-vpn-client', 'arman-vpn'],
       ]) {
         final base = Directory.systemTemp.createTempSync('legacy');

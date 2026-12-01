@@ -1834,4 +1834,86 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get relayTestInterrupted => 'تست پیش از دریافت نتیجه کامل متوقف شد.';
+
+  @override
+  String get navHistory => 'تاریخچه';
+
+  @override
+  String get historyEmpty =>
+      'هنوز اتصالی ثبت نشده. اتصال‌های شما اینجا نمایش داده می‌شوند.';
+
+  @override
+  String get historyClear => 'پاک کردن تاریخچه';
+
+  @override
+  String get historyClearConfirm =>
+      'همه اتصال‌های پایان‌یافته از این گوشی حذف شوند؟';
+
+  @override
+  String get historyTotal => 'مجموع زمان';
+
+  @override
+  String get historySessions => 'تعداد اتصال';
+
+  @override
+  String get historyOngoing => 'در حال اتصال';
+
+  @override
+  String get historyPrivacyNote =>
+      'فقط روی همین گوشی نگهداری می‌شود: زمان شروع، پایان، مدت و موقعیت سرور. بدون آدرس IP، حساب کاربری یا داده‌های مرور.';
+
+  @override
+  String get connectedFor => 'مدت اتصال';
+
+  @override
+  String get selectedServer => 'سرور انتخاب‌شده';
+
+  @override
+  String get serverDetails => 'جزئیات سرور';
+
+  @override
+  String get serverCountry => 'کشور';
+
+  @override
+  String get serverCity => 'شهر';
+
+  @override
+  String get serverCode => 'کد موقعیت';
+
+  @override
+  String get serverDelay => 'تاخیر';
+
+  @override
+  String get serverUseThis => 'استفاده از این موقعیت';
+
+  @override
+  String get serverSelected => 'انتخاب‌شده';
+
+  @override
+  String get serverDelayUnknown => 'هنوز اندازه‌گیری نشده';
+
+  @override
+  String get aboutTagline =>
+      'شبکه VPN موزیلا روی اندروید، با ورود از طریق حساب رایگان فایرفاکس. به سرور شخصی نیازی نیست.';
+
+  @override
+  String get aboutHowTitle => 'چطور کار می‌کند';
+
+  @override
+  String get aboutHowBody =>
+      'با حساب فایرفاکس وارد می‌شوید. هسته داخلی برنامه از سرویس VPN موزیلا مجوزهای کوتاه‌مدت پروکسی می‌گیرد و ترافیک گوشی را از طریق VPN اندروید، با TLS (HTTP/1.1 و HTTP/2) یا QUIC (HTTP/3) و DNS روی HTTPS، به سرورهای پروکسی موزیلا می‌برد.';
+
+  @override
+  String get aboutBasedOn =>
+      'بر پایه arman-vpn-client از armanlife، با مجوز GNU GPL v3. ArshiaVPN نرم‌افزار آزاد با همان مجوز است.';
+
+  @override
+  String get aboutDisclaimer =>
+      'غیررسمی است و وابسته به Mozilla نیست و از سوی آن تایید نشده. استفاده از سرویس موزیلا ممکن است تابع شرایط استفاده Mozilla باشد.';
+
+  @override
+  String get aboutUpstream => 'پروژه اصلی';
+
+  @override
+  String get aboutLicense => 'مجوز';
 }

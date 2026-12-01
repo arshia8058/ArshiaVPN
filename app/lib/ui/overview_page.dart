@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../app_settings.dart';
 import '../core/android_core.dart';
+import '../core/connection_history.dart';
 import '../core/core_controller.dart';
 import '../core/updates.dart';
 import '../core/models.dart';
@@ -16,8 +17,10 @@ import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'browser_signin.dart';
 import 'bypass_apps_page.dart';
+import 'about_page.dart';
 import 'connection_mode.dart';
 import 'format.dart';
+import 'neon.dart';
 import 'port_dialog.dart';
 import 'widgets.dart';
 
@@ -1005,20 +1008,20 @@ class _HomePalette {
 
   static const night = _HomePalette(
     dark: true,
-    top: Midnight.top,
-    bottom: Midnight.bottom,
-    text: Colors.white,
-    muted: Midnight.muted,
-    card: Color(0x10FFFFFF),
-    cardBorder: Color(0x14FFFFFF),
-    idle: Midnight.idle,
-    connected: Midnight.connected,
-    busy: Midnight.busy,
-    error: Midnight.error,
-    second: Color(0xFF2EA8FF),
-    third: Color(0xFFB45CFF),
-    discOff: [Color(0xFF262E5A), Color(0xFF161C3C)],
-    discOffEdge: Color(0x1FFFFFFF),
+    top: Neon.black,
+    bottom: Neon.black,
+    text: Neon.text,
+    muted: Neon.muted,
+    card: Neon.surface,
+    cardBorder: Neon.border,
+    idle: Neon.idle,
+    connected: Neon.green,
+    busy: Neon.amber,
+    error: Neon.red,
+    second: Neon.teal,
+    third: Neon.greenDeep,
+    discOff: [Color(0xFF1A2218), Color(0xFF070A07)],
+    discOffEdge: Neon.border,
   );
 
   static const day = _HomePalette(
@@ -1112,20 +1115,21 @@ class _PhoneHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final p = base.brightness == Brightness.dark
-        ? _HomePalette.night
-        : _HomePalette.day;
+    // ArshiaVPN: always the black and neon palette.
+    const p = _HomePalette.night;
     final page = AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (p.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(statusBarColor: Colors.transparent),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [p.top, p.bottom],
-          ),
-        ),
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: NeonBackground(
+        accent: status.proxyOn ? Neon.green : Neon.greenDeep,
+        // It drifts only while the core connects, so an idle or connected
+        // app draws no frames for it.
+        animate:
+            !MediaQuery.disableAnimationsOf(context) &&
+            (status.connectPending ||
+                status.state.phase == Phase.starting ||
+                core.switchingProxy),
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             child: ConstrainedBox(
@@ -1241,13 +1245,32 @@ class _PhoneHome extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const AppLogo(size: 28),
-                  const SizedBox(width: 8),
-                  Text(
-                    l.appTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: p.text,
+                  const AppLogo(size: 30),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l.appTitle,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.navAbout,
+                    icon: const Icon(Icons.info_outline_rounded),
+                    color: p.muted,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: Text(l.navAbout)),
+                          body: SafeArea(
+                            top: false,
+                            child: AboutPage(core: core),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -1255,15 +1278,21 @@ class _PhoneHome extends StatelessWidget {
               const Spacer(),
               SizedBox(height: short ? 4 : 16),
               Center(
-                child: _PowerOrb(
-                  palette: p,
-                  scale: short ? 0.68 : 1,
+                child: NeonConnectButton(
+                  scale: short ? 0.7 : 1,
                   // A TV starts on the switch, its ring showing.
                   autofocus: Platform.isAndroid && AndroidCore.isTv,
-                  on: on,
-                  accent: accent,
+                  // Only what the core reports: connected once a test
+                  // confirmed the running proxy, connecting before.
+                  visual: connected
+                      ? ConnectVisual.connected
+                      : (failing || gaveUp || noNetwork ||
+                            (on && status.state.phase == Phase.error))
+                      ? ConnectVisual.error
+                      : (on || connecting || core.switchingProxy)
+                      ? ConnectVisual.connecting
+                      : ConnectVisual.off,
                   busy: core.switchingProxy,
-                  connecting: connecting,
                   tooltip: press,
                   // No account yet: the accounts page, which explains
                   // them and links to Mozilla's sign-up.
@@ -1281,6 +1310,23 @@ class _PhoneHome extends StatelessWidget {
                   color: on ? accent : p.text,
                 ),
               ),
+              if (connected) ...[
+                const SizedBox(height: 4),
+                Center(
+                  child: ConnectionTimer(
+                    since:
+                        ConnectionHistory.instance?.current?.start ??
+                        proxy?.startedAt ??
+                        DateTime.now(),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: p.text,
+                      fontWeight: FontWeight.w300,
+                      letterSpacing: 2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               if (connected)
                 Wrap(
@@ -1877,8 +1923,6 @@ class _HomeDelay extends StatelessWidget {
 class _PowerOrb extends StatelessWidget {
   const _PowerOrb({
     required this.palette,
-    this.scale = 1,
-    this.autofocus = false,
     required this.on,
     required this.accent,
     required this.busy,
@@ -1890,8 +1934,8 @@ class _PowerOrb extends StatelessWidget {
   final _HomePalette palette;
 
   /// The size against a phone's: smaller on a low screen (a TV).
-  final double scale;
-  final bool autofocus;
+  double get scale => 1;
+  bool get autofocus => false;
   final bool on;
   final Color accent;
   final bool busy;

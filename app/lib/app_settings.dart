@@ -34,7 +34,7 @@ class AppSettings extends ChangeNotifier {
 
   /// Shows the public IP (the address websites see). Off by default: the
   /// location is shown by its country either way.
-  bool showPublicIp = false;
+  bool showPublicIp = true;
 
   /// Android: the per-app mode switch on the home screen (all apps,
   /// selected apps, proxy). Off by default: most people never change it,
@@ -197,7 +197,7 @@ class AppSettings extends ChangeNotifier {
         s.closeAction =
             CloseAction.values.asNameMap()[j['close']] ?? CloseAction.ask;
         s.firstRun = j['welcome_done'] != true;
-        s.showPublicIp = j['show_public_ip'] == true;
+        s.showPublicIp = j['show_public_ip'] != false;
         s.showAppModeSwitch = j['show_app_mode_switch'] == true;
         s.signInMethod =
             SignInMethod.values.asNameMap()[j['signin_method']] ??

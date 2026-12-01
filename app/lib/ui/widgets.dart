@@ -148,39 +148,19 @@ String locationName(AppLocalizations l, String code, String name) =>
 
 /// The phone home's colors: a deep navy night and the state's light.
 abstract final class Midnight {
-  static const top = Color(0xFF141B3D);
-  static const bottom = Color(0xFF070A18);
-  static const connected = Color(0xFF10D9A0);
-  static const busy = Color(0xFFFFB547);
-  static const error = Color(0xFFFF5C7A);
-  static const idle = Color(0xFF7C83FF);
-  static const muted = Color(0xFF9AA3C7);
+  // ArshiaVPN: pure black with neon green (see neon.dart).
+  static const top = Color(0xFF000000);
+  static const bottom = Color(0xFF000000);
+  static const connected = Color(0xFF39FF14);
+  static const busy = Color(0xFFFFC53D);
+  static const error = Color(0xFFFF4D6A);
+  static const idle = Color(0xFF64735F);
+  static const muted = Color(0xFF8DA58A);
 }
 
-/// A dark theme for the phone's home and its navigation bar, with the
-/// app's fonts.
-ThemeData midnightTheme(ThemeData base) {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: Midnight.idle,
-        brightness: Brightness.dark,
-      ).copyWith(
-        surface: Midnight.bottom,
-        surfaceContainer: Midnight.bottom,
-        onSurface: Colors.white,
-        onSurfaceVariant: Midnight.muted,
-        secondaryContainer: Colors.white.withValues(alpha: 0.10),
-        onSecondaryContainer: Colors.white,
-      );
-  return ThemeData(
-    colorScheme: scheme,
-    fontFamily: base.textTheme.bodyMedium?.fontFamily,
-    navigationBarTheme: base.navigationBarTheme.copyWith(
-      backgroundColor: Midnight.bottom,
-      surfaceTintColor: Colors.transparent,
-    ),
-  );
-}
+/// The phone's home theme: ArshiaVPN uses its one neon theme everywhere
+/// (neon.dart), so this is the app's theme itself.
+ThemeData midnightTheme(ThemeData base) => base;
 
 /// A country's name in the app's language; in English (and for a country
 /// without a translation) the server list's name [name], else the English

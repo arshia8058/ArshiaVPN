@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_settings.dart';
 import '../core/android_core.dart';
+import '../core/connection_history.dart';
 import '../core/core_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'about_page.dart';
 import 'format.dart';
+import 'history_page.dart';
 import 'announcement_panel.dart';
 import 'accounts_page.dart';
 import 'logs_page.dart';
@@ -16,9 +18,9 @@ import 'servers_page.dart';
 import 'settings_page.dart';
 import 'widgets.dart';
 
-/// The phone layout: two tabs, Home and Settings, as phone apps have. The
-/// rest (accounts, servers, each group of settings, logs, about) opens as a
-/// page of its own with the system's back button.
+/// The phone layout: four tabs, Home, Servers, History and Settings. The
+/// rest (accounts, each group of settings, logs, about) opens as a page of
+/// its own with the system's back button.
 class MobileShell extends StatefulWidget {
   const MobileShell({
     super.key,
@@ -43,6 +45,10 @@ class MobileShell extends StatefulWidget {
 
 class _MobileShellState extends State<MobileShell> {
   int _tab = 0;
+
+  /// Where the History tab reads from: the app's, or an empty one (tests).
+  late final ConnectionHistory _history =
+      ConnectionHistory.instance ?? ConnectionHistory.memory();
 
   @override
   void initState() {
@@ -112,27 +118,30 @@ class _MobileShellState extends State<MobileShell> {
         section: SettingsSection.upstreamProxy,
       ),
     );
-    final page =
+    final Widget page =
         widget.noCore ??
-        (_tab == 0
-            ? OverviewPage(
-                core: core,
-                settings: settings,
-                onOpenServers: openServers,
-                onOpenAccounts: openAccounts,
-                onOpenConnection: openConnection,
-                onOpenUpstreamProxy: openUpstreamProxy,
-                phone: true,
-              )
-            : _readable(
-                _SettingsList(
-                  onOpenServers: openServers,
-                  onOpenAccounts: openAccounts,
-                  push: _push,
-                  core: core,
-                  settings: settings,
-                ),
-              ));
+        switch (_tab) {
+          0 => OverviewPage(
+            core: core,
+            settings: settings,
+            onOpenServers: () => setState(() => _tab = 1),
+            onOpenAccounts: openAccounts,
+            onOpenConnection: openConnection,
+            onOpenUpstreamProxy: openUpstreamProxy,
+            phone: true,
+          ),
+          1 => _readable(ServersPage(core: core, settings: settings)),
+          2 => _readable(HistoryPage(history: _history)),
+          _ => _readable(
+            _SettingsList(
+              onOpenServers: openServers,
+              onOpenAccounts: openAccounts,
+              push: _push,
+              core: core,
+              settings: settings,
+            ),
+          ),
+        };
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -149,7 +158,27 @@ class _MobileShellState extends State<MobileShell> {
             child: Column(
               children: [
                 ?widget.banner,
-                Expanded(child: page),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, 0.02),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(widget.noCore == null ? _tab : -1),
+                      child: page,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -169,6 +198,16 @@ class _MobileShellState extends State<MobileShell> {
                 icon: const Icon(Icons.home_outlined),
                 selectedIcon: const Icon(Icons.home_rounded),
                 label: l.navHome,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.public_outlined),
+                selectedIcon: const Icon(Icons.public_rounded),
+                label: l.navServers,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.history_rounded),
+                selectedIcon: const Icon(Icons.history_toggle_off_rounded),
+                label: l.navHistory,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.settings_outlined),

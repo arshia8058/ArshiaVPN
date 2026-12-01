@@ -13,6 +13,7 @@ import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import 'format.dart';
 import 'browser_signin.dart';
+import 'neon.dart';
 import 'widgets.dart';
 
 /// The server list, one choice in one list: Recommended and Fastest, which
@@ -55,6 +56,15 @@ class _ServersPageState extends State<ServersPage> {
 
   CoreController get _core => widget.core;
 
+  /// Bumped on every change, so an open details sheet follows the page.
+  final _changes = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changes.value++;
+  }
+
   /// No account yet: the delays cannot be measured (Mozilla's servers
   /// answer only an account's pass), so the page says to add one instead.
   bool get _noAccounts => _core.status?.totalAccounts == 0;
@@ -68,6 +78,7 @@ class _ServersPageState extends State<ServersPage> {
   @override
   void dispose() {
     _run?.cancel();
+    _changes.dispose();
     super.dispose();
   }
 
@@ -116,11 +127,11 @@ class _ServersPageState extends State<ServersPage> {
   /// [fresh]: the button was pressed, so every location is measured; a
   /// test the page starts by itself keeps slow locations' last figures.
   /// Each location's result shows as it comes.
-  Future<void> _test({bool fresh = false}) async {
+  Future<void> _test({bool fresh = false, List<String>? only}) async {
     final l = AppLocalizations.of(context);
-    final codes = [
-      for (final loc in _locations ?? const <Location>[]) loc.code,
-    ];
+    final codes =
+        only ??
+        [for (final loc in _locations ?? const <Location>[]) loc.code];
     final id = ++_runId;
     await _run?.cancel();
     if (!mounted) return;
@@ -231,6 +242,124 @@ class _ServersPageState extends State<ServersPage> {
       ).compareTo(nameSortKey(l.localeName, locationName(l, b.code, b.name)));
     });
     return list;
+  }
+
+  /// A location's details: where it is, its real delay (tested again on
+  /// request), and a button to use it.
+  void _details(String code) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => ValueListenableBuilder<int>(
+        valueListenable: _changes,
+        builder: (context, _, _) {
+          final l = AppLocalizations.of(context);
+          final theme = Theme.of(context);
+          final loc = (_locations ?? const <Location>[])
+              .where((x) => x.code == code)
+              .firstOrNull;
+          if (loc == null) return const SizedBox(height: 120);
+          final selected = _country.toLowerCase() == code.toLowerCase();
+          final testing = _pending.contains(code);
+          final muted = theme.textTheme.bodyMedium?.copyWith(
+            color: Neon.muted,
+          );
+          Widget line(String label, Widget value) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(label, style: muted)),
+                value,
+              ],
+            ),
+          );
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.serverDetails,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: Neon.green,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      CountryFlag(code: loc.code, width: 56),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          locationName(l, loc.code, loc.name),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  line(
+                    l.serverCountry,
+                    Text(countryName(l, loc.code, loc.name)),
+                  ),
+                  if (loc.city.isNotEmpty) line(l.serverCity, Text(loc.city)),
+                  line(
+                    l.serverCode,
+                    Text(
+                      loc.code.toUpperCase(),
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ),
+                  line(
+                    l.serverDelay,
+                    loc.answered || testing || loc.pingError.isNotEmpty
+                        ? _Delay(location: loc, testing: testing)
+                        : Text(l.serverDelayUnknown, style: muted),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: testing || _testing || _noAccounts
+                              ? null
+                              : () => _test(fresh: true, only: [code]),
+                          icon: const Icon(Icons.speed_rounded),
+                          label: Text(l.testDelay),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: selected || _busy != null
+                              ? null
+                              : () async {
+                                  await _choose(loc.code);
+                                  if (context.mounted) Navigator.pop(context);
+                                },
+                          icon: Icon(
+                            selected
+                                ? Icons.check_circle_rounded
+                                : Icons.bolt_rounded,
+                          ),
+                          label: Text(
+                            selected ? l.serverSelected : l.serverUseThis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -359,6 +488,7 @@ class _ServersPageState extends State<ServersPage> {
                   selected: chosen == loc.code.toLowerCase(),
                   busy: _busy?.toLowerCase() == loc.code.toLowerCase(),
                   onTap: () => _choose(loc.code),
+                  onInfo: () => _details(loc.code),
                 ),
             ],
           ),
@@ -621,8 +751,11 @@ class _ChoiceRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.delay,
+    this.onInfo,
   });
 
+  /// Opens the row's details (a location's), also on a long press.
+  final VoidCallback? onInfo;
   final Widget leading;
   final String title;
   final String? subtitle;
@@ -637,10 +770,11 @@ class _ChoiceRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Material(
       color: selected
-          ? scheme.primary.withValues(alpha: 0.08)
+          ? scheme.primary.withValues(alpha: 0.10)
           : Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onInfo,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
           child: Row(
@@ -675,7 +809,16 @@ class _ChoiceRow extends StatelessWidget {
                 ),
               ),
               if (delay != null) ...[const SizedBox(width: 10), delay!],
-              const SizedBox(width: 6),
+              if (onInfo != null)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: AppLocalizations.of(context).serverDetails,
+                  icon: const Icon(Icons.info_outline_rounded, size: 20),
+                  color: scheme.onSurfaceVariant,
+                  onPressed: onInfo,
+                )
+              else
+                const SizedBox(width: 6),
               SizedBox.square(
                 dimension: 24,
                 child: busy

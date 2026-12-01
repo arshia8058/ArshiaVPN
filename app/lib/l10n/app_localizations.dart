@@ -3266,6 +3266,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The test ended before a complete result was received.'**
   String get relayTestInterrupted;
+
+  /// No description provided for @navHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get navHistory;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No connections yet. Your sessions will show up here.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get historyClear;
+
+  /// No description provided for @historyClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove every finished connection from this phone?'**
+  String get historyClearConfirm;
+
+  /// No description provided for @historyTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get historyTotal;
+
+  /// No description provided for @historySessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get historySessions;
+
+  /// No description provided for @historyOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get historyOngoing;
+
+  /// No description provided for @historyPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept only on this phone: start, end, duration and server location. No IP addresses, accounts or browsing data.'**
+  String get historyPrivacyNote;
+
+  /// No description provided for @connectedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected for'**
+  String get connectedFor;
+
+  /// No description provided for @selectedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected server'**
+  String get selectedServer;
+
+  /// No description provided for @serverDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Server details'**
+  String get serverDetails;
+
+  /// No description provided for @serverCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get serverCountry;
+
+  /// No description provided for @serverCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get serverCity;
+
+  /// No description provided for @serverCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Location code'**
+  String get serverCode;
+
+  /// No description provided for @serverDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay'**
+  String get serverDelay;
+
+  /// No description provided for @serverUseThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this location'**
+  String get serverUseThis;
+
+  /// No description provided for @serverSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get serverSelected;
+
+  /// No description provided for @serverDelayUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured yet'**
+  String get serverDelayUnknown;
+
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Mozilla\'s VPN network on Android, signed in with your free Firefox Account. No server of your own needed.'**
+  String get aboutTagline;
+
+  /// No description provided for @aboutHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get aboutHowTitle;
+
+  /// No description provided for @aboutHowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with a Firefox Account. The built-in core gets short-lived proxy passes from Mozilla\'s VPN service and carries your phone\'s traffic through Android\'s VPN to Mozilla\'s proxy servers over TLS (HTTP/1.1, HTTP/2) or QUIC (HTTP/3), with DNS over HTTPS.'**
+  String get aboutHowBody;
+
+  /// No description provided for @aboutBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on arman-vpn-client by armanlife, licensed under the GNU GPL v3. ArshiaVPN is free software under the same license.'**
+  String get aboutBasedOn;
+
+  /// No description provided for @aboutDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unofficial. Not affiliated with or endorsed by Mozilla. Using Mozilla\'s service may be subject to Mozilla\'s terms.'**
+  String get aboutDisclaimer;
+
+  /// No description provided for @aboutUpstream.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream project'**
+  String get aboutUpstream;
+
+  /// No description provided for @aboutLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get aboutLicense;
 }
 
 class _AppLocalizationsDelegate

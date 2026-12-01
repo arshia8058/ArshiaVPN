@@ -19,6 +19,7 @@ import 'package:arshia_vpn/desktop/close_dialog.dart';
 import 'package:arshia_vpn/l10n/app_localizations.dart';
 import 'package:arshia_vpn/ui/app.dart';
 import 'package:arshia_vpn/ui/format.dart' show ltr;
+import 'package:arshia_vpn/ui/neon.dart' show NeonConnectButton, ConnectVisual;
 import 'package:arshia_vpn/ui/settings_page.dart'
     show SettingsGroup, pickProgramFile;
 import 'package:arshia_vpn/ui/signin_dialog.dart';
@@ -2936,8 +2937,8 @@ void main() {
     expect(find.text('Recommended location'), findsOneWidget);
     expect(find.text('Belgium'), findsOneWidget);
     expect(find.textContaining('Brussels'), findsNothing);
-    // No public IP on the phone's home.
-    expect(find.textContaining('192.0.2.7'), findsNothing);
+    // ArshiaVPN shows the public IP on the phone's home by default.
+    expect(find.textContaining('192.0.2.7'), findsOneWidget);
     // The data used, in the ring and in large type; the email is not on
     // the phone's home.
     expect(find.textContaining('40%'), findsOneWidget);
@@ -3166,7 +3167,7 @@ void main() {
       () async => api,
       pollInterval: const Duration(hours: 1),
     );
-    final settings = AppSettings();
+    final settings = AppSettings()..showPublicIp = false;
     await tester.pumpWidget(VpnApp(core: core, settings: settings));
     core.start();
     await tester.pumpAndSettle();
@@ -4173,8 +4174,12 @@ class FakeTunService implements TunService {
 // connected or idle app animates nothing, and it must respect the system's
 // "reduce motion" setting.
 void _connectingRingTests() {
+  // The computer's moving ring, or the phone's neon button in its
+  // connecting (pulsing) state.
   Finder ring() => find.byWidgetPredicate(
-    (w) => w.runtimeType.toString() == '_ConnectingRing',
+    (w) =>
+        w.runtimeType.toString() == '_ConnectingRing' ||
+        (w is NeonConnectButton && w.visual == ConnectVisual.connecting),
   );
 
   for (final desktop in [false, true]) {
@@ -4238,12 +4243,15 @@ void _connectingRingTests() {
   testWidgets('the drifting background is transformed, never repainted', (
     tester,
   ) async {
-    // Motion stays on: this test is about what the frames cost.
-    tester.view.physicalSize = const Size(400, 860);
+    // Motion stays on: this test is about what the frames cost. The
+    // contour lines are the computer's home (the phone has the neon one).
+    tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final api = FakeApi()..on = false;
+    final api = FakeApi()
+      ..systemProxySupported = true
+      ..on = false;
     final core = CoreController(
       () async => api,
       pollInterval: const Duration(hours: 1),

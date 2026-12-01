@@ -175,7 +175,6 @@ List<(SettingsSection, String)> settingsIndex(AppLocalizations l) => [
   (SettingsSection.general, l.showPublicIp),
   (SettingsSection.general, l.speedInNotification),
   (SettingsSection.general, l.startOnBoot),
-  (SettingsSection.general, l.theme),
   (SettingsSection.connection, l.connectionMode),
   (SettingsSection.connection, l.ipVersion),
   (SettingsSection.connection, l.listenAddress),
@@ -636,17 +635,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ('', l.languageSystem, null),
             for (final code in AppSettings.supportedLanguages)
               (code, languageNames[code]!, languageStyle(code)),
-          ],
-        ),
-        _Choice<ThemeMode>(
-          icon: Icons.brightness_6_outlined,
-          title: l.theme,
-          value: s.themeMode,
-          onChanged: (v) => s.update(themeMode: v),
-          options: [
-            (ThemeMode.system, l.themeSystem, null),
-            (ThemeMode.light, l.themeLight, null),
-            (ThemeMode.dark, l.themeDark, null),
           ],
         ),
         if (!Platform.isAndroid)

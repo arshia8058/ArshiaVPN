@@ -1858,4 +1858,86 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get relayTestInterrupted =>
       'Проверка завершилась до получения полного результата.';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get historyEmpty =>
+      'No connections yet. Your sessions will show up here.';
+
+  @override
+  String get historyClear => 'Clear history';
+
+  @override
+  String get historyClearConfirm =>
+      'Remove every finished connection from this phone?';
+
+  @override
+  String get historyTotal => 'Total time';
+
+  @override
+  String get historySessions => 'Sessions';
+
+  @override
+  String get historyOngoing => 'In progress';
+
+  @override
+  String get historyPrivacyNote =>
+      'Kept only on this phone: start, end, duration and server location. No IP addresses, accounts or browsing data.';
+
+  @override
+  String get connectedFor => 'Connected for';
+
+  @override
+  String get selectedServer => 'Selected server';
+
+  @override
+  String get serverDetails => 'Server details';
+
+  @override
+  String get serverCountry => 'Country';
+
+  @override
+  String get serverCity => 'City';
+
+  @override
+  String get serverCode => 'Location code';
+
+  @override
+  String get serverDelay => 'Delay';
+
+  @override
+  String get serverUseThis => 'Use this location';
+
+  @override
+  String get serverSelected => 'Selected';
+
+  @override
+  String get serverDelayUnknown => 'Not measured yet';
+
+  @override
+  String get aboutTagline =>
+      'Mozilla\'s VPN network on Android, signed in with your free Firefox Account. No server of your own needed.';
+
+  @override
+  String get aboutHowTitle => 'How it works';
+
+  @override
+  String get aboutHowBody =>
+      'You sign in with a Firefox Account. The built-in core gets short-lived proxy passes from Mozilla\'s VPN service and carries your phone\'s traffic through Android\'s VPN to Mozilla\'s proxy servers over TLS (HTTP/1.1, HTTP/2) or QUIC (HTTP/3), with DNS over HTTPS.';
+
+  @override
+  String get aboutBasedOn =>
+      'Based on arman-vpn-client by armanlife, licensed under the GNU GPL v3. ArshiaVPN is free software under the same license.';
+
+  @override
+  String get aboutDisclaimer =>
+      'Unofficial. Not affiliated with or endorsed by Mozilla. Using Mozilla\'s service may be subject to Mozilla\'s terms.';
+
+  @override
+  String get aboutUpstream => 'Upstream project';
+
+  @override
+  String get aboutLicense => 'License';
 }

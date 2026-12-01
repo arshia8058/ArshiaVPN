@@ -15,63 +15,13 @@ import 'focus_ring.dart';
 import 'format.dart';
 import 'logs_page.dart';
 import 'mobile_shell.dart';
+import 'neon.dart';
 import 'overview_page.dart';
 import 'port_dialog.dart';
 import 'servers_page.dart';
 import 'settings_page.dart';
 import 'welcome_page.dart';
 import 'widgets.dart';
-
-ThemeData _theme(Brightness brightness, Locale locale) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF5B5BD6),
-    brightness: brightness,
-  );
-  final dark = brightness == Brightness.dark;
-  // Bundled Inter for English, Vazirmatn for Persian and Arabic, and the
-  // platform's typography for the remaining languages.
-  final font = languageFont(locale.languageCode);
-  final theme = ThemeData(
-    colorScheme: scheme,
-    fontFamily: font,
-    scaffoldBackgroundColor: dark
-        ? const Color(0xFF111218)
-        : const Color(0xFFF5F5FA),
-    cardTheme: CardThemeData(
-      elevation: 0,
-      color: dark ? const Color(0xFF1A1B23) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
-      ),
-    ),
-  );
-  return theme.copyWith(
-    navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: dark ? const Color(0xFF15161D) : const Color(0xFFECECF4),
-      // NavigationRail replaces DefaultTextStyle, so retain the resolved
-      // platform font instead of letting a null family choose a fallback.
-      selectedLabelTextStyle: theme.textTheme.labelLarge!.copyWith(
-        fontSize: 15.5,
-        fontWeight: FontWeight.w700,
-        color: scheme.onSurface,
-      ),
-      unselectedLabelTextStyle: theme.textTheme.labelLarge!.copyWith(
-        fontSize: 15.5,
-        fontWeight: FontWeight.w600,
-        color: scheme.onSurfaceVariant,
-      ),
-      selectedIconTheme: IconThemeData(
-        size: 24,
-        color: scheme.onSecondaryContainer,
-      ),
-      unselectedIconTheme: IconThemeData(
-        size: 24,
-        color: scheme.onSurfaceVariant,
-      ),
-    ),
-  );
-}
 
 class VpnApp extends StatelessWidget {
   const VpnApp({
@@ -105,14 +55,9 @@ class VpnApp extends StatelessWidget {
       // The theme depends on the resolved language for its font.
       builder: (context, child) {
         final locale = Localizations.localeOf(context);
-        final dark = switch (settings.themeMode) {
-          ThemeMode.dark => true,
-          ThemeMode.light => false,
-          ThemeMode.system =>
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-        };
+        // ArshiaVPN has one look: pure black with neon green (neon.dart).
         return Theme(
-          data: _theme(dark ? Brightness.dark : Brightness.light, locale),
+          data: neonTheme(locale),
           // A clear ring around what a remote or the keyboard chose.
           child: FocusRing(
             atStart: Platform.isAndroid && AndroidCore.isTv,

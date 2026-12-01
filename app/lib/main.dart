@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'app_settings.dart';
 import 'core/android_core.dart';
+import 'core/connection_history.dart';
 import 'core/core_api.dart';
 import 'core/core_controller.dart';
 import 'core/updates.dart';
@@ -91,6 +92,8 @@ Future<void> runAndroid() async {
     AndroidCore(dataDir).connect,
     turnOn: AndroidCore.setOn,
   )..start();
+  // The local connection history (start, end, duration, location).
+  (await ConnectionHistory.load(dataDir)).attach(core);
   AppLifecycleListener(
     onResume: core.retryNow,
     onShow: () => core.onScreen = true,

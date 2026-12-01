@@ -90,11 +90,11 @@ class _AboutPageState extends State<AboutPage> {
         Panel(
           child: Column(
             children: [
-              const AppLogo(size: 72),
+              const AppLogo(size: 96),
               const SizedBox(height: 10),
               Text(l.appTitle, style: theme.textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text(l.unofficialNote, style: muted, textAlign: TextAlign.center),
+              Text(l.aboutTagline, style: muted, textAlign: TextAlign.center),
               const SizedBox(height: 20),
               _Line(label: l.appVersionLabel, value: appVersion),
               const Divider(height: 24),
@@ -218,6 +218,57 @@ class _AboutPageState extends State<AboutPage> {
                   ],
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.aboutHowTitle, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Text(l.aboutHowBody, style: muted),
+              const Divider(height: 28),
+              Text(l.aboutLicense, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Text(l.aboutBasedOn, style: muted),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => openLink(
+                      context,
+                      'https://github.com/armanlife/arman-vpn-client',
+                    ),
+                    icon: const Icon(Icons.call_split_rounded, size: 18),
+                    label: Text(l.aboutUpstream),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => openLink(
+                      context,
+                      'https://www.gnu.org/licenses/gpl-3.0.html',
+                    ),
+                    icon: const Icon(Icons.gavel_rounded, size: 18),
+                    label: const Text('GPL v3'),
+                  ),
+                ],
+              ),
+              const Divider(height: 28),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(l.aboutDisclaimer, style: muted)),
+                ],
+              ),
             ],
           ),
         ),

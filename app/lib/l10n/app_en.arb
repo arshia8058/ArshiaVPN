@@ -194,7 +194,11 @@
   "reasonQuotaThreshold": "Used {percent}% of its data, so the next account took over.",
   "@reasonQuotaThreshold": {
     "description": "An account set aside at the switch threshold (percent, the setting) while the next account is used.",
-    "placeholders": {"percent": {"type": "int"}}
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
   },
   "reasonQuotaExhausted": "This month's data is used up; it is used again after the monthly reset.",
   "reasonSignInRequired": "Sign in again to use this account.",
@@ -477,7 +481,16 @@
   "usageWeek": "Last 7 days",
   "usageMonth": "Last 30 days",
   "usagePage": "Page {page} of {pages}",
-  "@usagePage": {"placeholders": {"page": {"type": "int"}, "pages": {"type": "int"}}},
+  "@usagePage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
   "usageNewer": "Newer days",
   "usageOlder": "Older days",
   "delayProgress": "{done} of {total} tested",
@@ -694,7 +707,9 @@
   "updateRequired": "Please update to version {version}. This update is required.",
   "@updateRequired": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "@updateAvailable": {
@@ -816,15 +831,27 @@
   "appClipboardReplace": "Replace",
   "appClipboardImportPrompt": "{count, plural, one{Found 1 installed app.} other{Found {count} installed apps.}} Add the matches to the current selection or replace it?",
   "@appClipboardImportPrompt": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "appClipboardImported": "{count, plural, one{Imported 1 app.} other{Imported {count} apps.}}",
   "@appClipboardImported": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "appClipboardExported": "{count, plural, one{Copied 1 package name.} other{Copied {count} package names.}}",
   "@appClipboardExported": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "connectRetrying": "Couldn't connect. Check your internet.",
   "failUnreachable": "Couldn't reach Mozilla's servers. Try another internet connection.",
@@ -1103,5 +1130,30 @@
   "relayTestPassed": "Relay is ready",
   "relayTestFailed": "Relay health could not be confirmed",
   "relayTestCopy": "Copy report",
-  "relayTestInterrupted": "The test ended before a complete result was received."
+  "relayTestInterrupted": "The test ended before a complete result was received.",
+  "navHistory": "History",
+  "historyEmpty": "No connections yet. Your sessions will show up here.",
+  "historyClear": "Clear history",
+  "historyClearConfirm": "Remove every finished connection from this phone?",
+  "historyTotal": "Total time",
+  "historySessions": "Sessions",
+  "historyOngoing": "In progress",
+  "historyPrivacyNote": "Kept only on this phone: start, end, duration and server location. No IP addresses, accounts or browsing data.",
+  "connectedFor": "Connected for",
+  "selectedServer": "Selected server",
+  "serverDetails": "Server details",
+  "serverCountry": "Country",
+  "serverCity": "City",
+  "serverCode": "Location code",
+  "serverDelay": "Delay",
+  "serverUseThis": "Use this location",
+  "serverSelected": "Selected",
+  "serverDelayUnknown": "Not measured yet",
+  "aboutTagline": "Mozilla's VPN network on Android, signed in with your free Firefox Account. No server of your own needed.",
+  "aboutHowTitle": "How it works",
+  "aboutHowBody": "You sign in with a Firefox Account. The built-in core gets short-lived proxy passes from Mozilla's VPN service and carries your phone's traffic through Android's VPN to Mozilla's proxy servers over TLS (HTTP/1.1, HTTP/2) or QUIC (HTTP/3), with DNS over HTTPS.",
+  "aboutBasedOn": "Based on arman-vpn-client by armanlife, licensed under the GNU GPL v3. ArshiaVPN is free software under the same license.",
+  "aboutDisclaimer": "Unofficial. Not affiliated with or endorsed by Mozilla. Using Mozilla's service may be subject to Mozilla's terms.",
+  "aboutUpstream": "Upstream project",
+  "aboutLicense": "License"
 }
