@@ -12,7 +12,7 @@
     android:viewportHeight="96">
     <!-- The halo. -->
     <path
-        android:fillColor="#330DB37C"
+        android:fillColor="#3339FF14"
         android:pathData="M48,1a47,47 0,1 1,0 94a47,47 0,1 1,0 -94z" />
     <!-- The disc, lighter at the top left. -->
     <path android:pathData="M48,4a44,44 0,1 1,0 88a44,44 0,1 1,0 -88z">
@@ -23,8 +23,8 @@
                 android:startY="8"
                 android:endX="79"
                 android:endY="88"
-                android:startColor="#FF34D399"
-                android:endColor="#FF047857" />
+                android:startColor="#FF7CFF5C"
+                android:endColor="#FF1F9E0A" />
         </aapt:attr>
     </path>
     <!-- A soft shine on the upper half. -->
@@ -51,7 +51,7 @@
             android:pathData="M12,2L4,5v6c0,5.25 3.4,10.15 8,11.5c4.6,-1.35 8,-6.25 8,-11.5V5L12,2z" />
     </group>
     <path
-        android:strokeColor="#FF047857"
+        android:strokeColor="#FF1F9E0A"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
