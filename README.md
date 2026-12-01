@@ -1,200 +1,180 @@
-<div align="center">
-
-**🇺🇸 English** &nbsp;/&nbsp; [🇨🇳 简体中文](docs/readme/README_zh.md) &nbsp;/&nbsp; [🇷🇺 Русский](docs/readme/README_ru.md) &nbsp;/&nbsp; [🇮🇷 فارسی](docs/readme/README_fa.md)
-
-</div>
-<br>
-
-<p align="center"><img src="docs/images/logo.png" width="128" alt="Arman VPN"></p>
-
-<h1 align="center">Arman VPN</h1>
-
-<p align="center"><b>Unofficial project.</b> Arman VPN is an independent project. It is not made, owned, sponsored, or endorsed by Mozilla, and is not affiliated with Mozilla in any way. See the <a href="#disclaimer">disclaimer</a>.</p>
-
-<div align="center">
-
-[![Downloads](https://img.shields.io/github/downloads/armanlife/arman-vpn-client/total?style=flat-square&logo=github&label=Downloads)](https://github.com/armanlife/arman-vpn-client/releases)
-[![Last Version](https://img.shields.io/github/v/release/armanlife/arman-vpn-client?style=flat-square&label=Version)](https://github.com/armanlife/arman-vpn-client/releases/latest)
-[![License](https://img.shields.io/github/license/armanlife/arman-vpn-client?style=flat-square&label=License)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-ArmanVPNClient-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/ArmanVPNClient)
-
-</div>
-
-## What is Arman VPN?
-
-**Arman VPN** is a free, open-source VPN that works with a Firefox Account. It carries your internet traffic through Mozilla's servers, on **Fastly**'s infrastructure, over secure **HTTP/1.1, HTTP/2, and HTTP/3** tunnels.
-
-For **Android, Windows, macOS, and Linux**; completely free, with no ads.
-
-<p align="center"><a href="https://raw.githubusercontent.com/armanlife/arman-vpn-client/main/docs/screenshots/main.webp" target="_blank"><img src="docs/screenshots/main.webp" width="720" alt="Arman VPN"></a></p>
-
-## 🚀 Main features
-
-✈️ Cross-platform: Android, Windows, macOS, and Linux
-
-📺 Android TV: works with the remote control
-
-⭐ Very easy to use, with a simple interface
-
-🆓 Free: 50 GB a month for every Firefox Account
-
-🌐 Mozilla's servers: choose a country with a ping test, or let the app pick the best server
-
-⚡ Fast, stable connections over HTTP/1.1, HTTP/2, and HTTP/3
-
-🦊 Looks like Firefox: connections to Mozilla start with Firefox's own TLS fingerprint (uTLS)
-
-🔀 Smart routing (split tunneling): choose the sites and apps that skip the VPN
-
-🧱 If your network blocks the connection: TLS fragmentation, upstream SOCKS5 proxy, and a [relay server](docs/relay/README.md)
-
-💾 Backup and import: your accounts and settings in one file, for another device or a server
-
-⚙️ Advanced connection options: IPv4, IPv6, or dual-stack, and a custom MTU
-
-🔒 Encrypted DNS (DNS over HTTPS)
-
-🌍 15 languages, including English, Persian, Chinese, and Russian
-
-🌙 Light and dark themes
-
-🛡 Open source, secure, and community-driven
-
-🔄 Automatic updates
-
-## 📸 Screenshots
-
 <p align="center">
-<img src="docs/screenshots/phone_01.webp" width="240" alt="Home">&nbsp;&nbsp;
-<img src="docs/screenshots/phone_02.webp" width="240" alt="Servers">&nbsp;&nbsp;
-<img src="docs/screenshots/phone_03.webp" width="240" alt="Settings">
+  <img src="docs/images/logo.png" width="128" alt="ArshiaVPN logo">
 </p>
 
-## 📥 Download
+<h1 align="center">ArshiaVPN</h1>
 
-<table>
-<thead>
-<tr><th>System</th><th>Download</th></tr>
-</thead>
-<tbody>
-<tr><td>Android</td><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Android-universal.apk"><img src="https://img.shields.io/badge/APK-Universal-1a7f37?logo=android&logoColor=white" alt="APK Universal"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Android-arm64-v8a.apk"><img src="https://img.shields.io/badge/APK-ARMv8-2da44e?logo=android&logoColor=white" alt="APK ARMv8"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Android-armeabi-v7a.apk"><img src="https://img.shields.io/badge/APK-ARMv7-4ac26b?logo=android&logoColor=white" alt="APK ARMv7"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Android-x86_64.apk"><img src="https://img.shields.io/badge/APK-x64-6fdd8b?logo=android&logoColor=white" alt="APK x64"></a></td></tr>
-<tr><td>Android TV</td><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Android-universal.apk"><img src="https://img.shields.io/badge/APK-Universal-1a7f37?logo=android&logoColor=white" alt="APK Universal"></a></td></tr>
-<tr><td>Windows</td><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Windows-Setup-x64.exe"><img src="https://img.shields.io/badge/Setup-x64-0550ae?logo=windows&logoColor=white" alt="Setup x64"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Windows-x64.zip"><img src="https://img.shields.io/badge/Portable-x64-0969da" alt="Portable x64"></a></td></tr>
-<tr><td>macOS</td><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-macOS.dmg"><img src="https://img.shields.io/badge/DMG-Universal-24292f?logo=apple&logoColor=white" alt="DMG Universal"></a></td></tr>
-<tr><td rowspan="2">Linux</td><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Linux-amd64.tar.gz"><img src="https://img.shields.io/badge/App-amd64-e36209?logo=linux&logoColor=white" alt="App amd64"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/Arman-VPN-Linux-arm64.tar.gz"><img src="https://img.shields.io/badge/App-ARM64-e36209?logo=linux&logoColor=white" alt="App ARM64"></a></td></tr>
-<tr><td><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/arman-vpn-core-linux-amd64.tar.gz"><img src="https://img.shields.io/badge/Core-amd64-f0883e?logo=linux&logoColor=white" alt="Core amd64"></a><br><a href="https://github.com/armanlife/arman-vpn-client/releases/latest/download/arman-vpn-core-linux-arm64.tar.gz"><img src="https://img.shields.io/badge/Core-ARM64-f6a35e?logo=linux&logoColor=white" alt="Core ARM64"></a></td></tr>
-</tbody>
-</table>
+<p align="center">
+  Android VPN client for Mozilla's VPN network — sign in with a free Firefox Account, no server of your own.<br>
+  <a href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><b>Download the latest APK</b></a>
+  · <a href="#فارسی">فارسی</a>
+</p>
 
-**Which file should I download?**
+<p align="center">
+  <img src="docs/screenshots/arshiavpn-home.png" width="780" alt="ArshiaVPN home: disconnected, connecting, connected">
+</p>
 
-- **Android:** if you are not sure, take **Universal**; it installs on every phone. **ARMv8** is for most of today's phones and is smaller.
-- **Windows:** **Setup** is a normal installer; **Portable** needs no install and runs from any folder.
-- **Linux:** **App** for a Linux desktop (with a graphical environment); **Core** for a server (without a graphical environment, with a web panel).
-- **A server, in Docker:** the core image from the same release tag. See [Docker](#docker).
+> **Unofficial.** ArshiaVPN is not affiliated with, endorsed by, or supported by Mozilla.
+> Using Mozilla's service may be subject to [Mozilla's terms](https://www.mozilla.org/about/legal/terms/).
 
-## 💻 Install and update on Linux and macOS
+---
 
-> Windows and Android users don't need this section: take the installer from the "Download" table above.
+## English
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/armanlife/arman-vpn-client/main/install.sh | bash
-```
+### What it is
 
-### 🌐 Web panel
+ArshiaVPN is an Android app (Android 8.0+, `com.arshia.vpn`) that turns your phone's traffic into a VPN connection to
+Mozilla's proxy network — the same network Firefox's built-in VPN uses. It is a fork of
+[armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3) with an Android-only focus,
+a new name and a redesigned interface. The VPN engine is the upstream Go core, unchanged in how it connects.
 
-For Linux servers, Arman VPN has a **web panel** that opens in any browser and has everything the app has: managing accounts and data, choosing a server and testing delay, the connection test, the live log, and every setting.
+### How it works
 
-<p align="center"><img src="docs/screenshots/web.webp" width="720" alt="Web panel"></p>
+1. **Sign in** with a Firefox Account inside the app (Settings → Accounts). The core performs the Firefox Accounts
+   OAuth flow and keeps the refresh token in the app's private storage.
+2. The core asks Mozilla's VPN service (Guardian, `vpn.mozilla.org`) for **short-lived proxy passes**.
+3. Android's `VpnService` hands all (or the selected) apps' traffic to `hev-socks5-tunnel`, which feeds it into the
+   core's local SOCKS proxy.
+4. The core carries it to Mozilla's proxy servers over **TLS (HTTP/1.1, HTTP/2)** or **QUIC / HTTP/3 (MASQUE)**,
+   resolving names with **DNS over HTTPS**.
+5. The app shows **Connected** only after the core confirms the running proxy with a passing connection test.
 
-- **Panel address:** `http://SERVER-IP:10820/app/`, with a username and password. The exact address is shown at the end of the install.
-- **Proxy:** SOCKS5 and HTTP on port `10810`, with a username and password of its own.
+Features: server list with real delay tests and details, "Recommended" and "Fastest" automatic choice, per-app split
+tunnelling (all apps / selected apps / proxy only), DoH, IPv4/IPv6 preference, MTU, TLS ClientHello fragmentation,
+optional user-run API relay and upstream SOCKS proxy, data-usage view, connection timer, public IP, local connection
+history, Quick Settings tile and home-screen widget, English and Persian (plus the upstream languages).
 
-### ⌨️ Managing from the terminal
+### Requirement: a Firefox Account
 
-On the server, run `sudo arman-vpn` to open the management menu:
+You need a free Firefox Account (create one at <https://accounts.firefox.com>). Mozilla grants a monthly data
+allowance per account; the app shows how much is used. Nothing else — no server, subscription or config file.
 
-```text
-$ sudo arman-vpn
+### Install
 
-  Arman VPN
-  ────────────────────────────────────────────────────────────────────────────
-    Service     ● running
-    Autostart   on
-  ────────────────────────────────────────────────────────────────────────────
-   0) Exit
-  ────────────────────────────────────────────────────────────────────────────
-   1) Update                                   arman-vpn update
-   2) Uninstall                                arman-vpn uninstall
-  ────────────────────────────────────────────────────────────────────────────
-   3) Set panel login                          arman-vpn panel
-   4) View panel info                          arman-vpn panel-info
-  ────────────────────────────────────────────────────────────────────────────
-   5) Status                                   arman-vpn status
-   6) Start                                    arman-vpn start
-   7) Stop                                     arman-vpn stop
-   8) Restart                                  arman-vpn restart
-   9) Show the log                             arman-vpn logs
-  ────────────────────────────────────────────────────────────────────────────
-  10) Enable autostart                         arman-vpn enable
-  11) Disable autostart                        arman-vpn disable
-  ────────────────────────────────────────────────────────────────────────────
-  12) Add a Firefox Account                    arman-vpn add-account
-  13) List the accounts                        arman-vpn list-accounts
-  ────────────────────────────────────────────────────────────────────────────
-  Enter a number [0-13]:
-```
+1. Download `ArshiaVPN.apk` (universal) or `ArshiaVPN-<version>-arm64-v8a.apk` (most modern phones) from
+   [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest).
+2. Open it on the phone and allow "Install unknown apps" for your browser/file manager when asked.
+3. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request
+   (and the notification permission on Android 13+).
 
-## OpenWrt routers
+### Build
 
-To install on an OpenWrt router, see the [OpenWrt guide](docs/OPENWRT.md).
-
-## Docker
-
-The Linux core (the proxy and the web panel) is also a container image. A release tag `vX.Y.Z`, the same tag as the downloads above, publishes `ghcr.io/<owner>/<repository>:<version>`, plus the `v` form, the major and minor, and `latest`. The owner and repository are the GitHub repository that runs the workflow. The example uses the upstream name.
+CI does it for you: every push to `main` builds APKs (workflow artifact), every `v*` tag publishes a release
+(`.github/workflows/android.yml`). Locally on an x86_64 Linux/macOS machine:
 
 ```bash
-docker run -d --name arman-vpn --restart unless-stopped \
-  -p 10820:10820 -p 127.0.0.1:10810:10810 \
-  -v arman-vpn:/var/lib/arman-vpn \
-  ghcr.io/armanlife/arman-vpn-client:latest
+# Go (version in core/go.mod), Flutter 3.50.1, JDK 17+, Android SDK (ANDROID_HOME),
+# NDK version from app/android/app/build.gradle.kts
+scripts/build-android.sh          # APKs end up in dist/
 ```
 
-The first start prints a panel login and a proxy login. Accounts and settings stay in the `arman-vpn` volume. See the [Docker guide](docs/DOCKER.md).
+The script runs `gomobile bind -target=android -androidapi 26 -javapkg=com.arshia.vpn.core` for the core and
+`flutter build apk` (Gradle builds `hev-socks5-tunnel` with the NDK).
 
-## Known limitations
+**Signing.** Put `app/android/key.properties` (storeFile, storePassword, keyAlias, keyPassword) next to your keystore,
+or add the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (and optionally
+`ANDROID_KEY_ALIAS`) so CI signs with your release key. Without them, APKs are signed with a debug key — they install
+fine, but an APK signed with a different key cannot update them in place. Never commit keystores (`.gitignore`
+excludes `*.jks`, `*.keystore`, `key.properties`).
 
-<details>
-<summary>What Mozilla's servers do not carry</summary>
+### Tests
 
-- **TCP:** ports 80, 443, 8080, and 8443 only. Other ports, such as mail (25, 465, 587, 993) and SSH (22), are refused. Git over SSH to GitHub is the exception: it goes through port 443 by itself.
-- **UDP:** ports 80, 443, 3478, 8080, 8443, and 49152-65534 only. Calls and games on other ports do not go through. Browsers and most apps work normally.
+```bash
+cd core && go vet ./... && go test ./...
+cd app && flutter analyze && flutter test
+```
 
-</details>
+### Security notes
 
-## Special thanks
+- Your Firefox Account password is sent only to Mozilla's account servers during sign-in; afterwards the core keeps
+  OAuth tokens in the app's private storage (not readable by other apps). Android's own backup, when enabled on your
+  phone, includes them so a reinstall stays signed in; logs, caches and the local API token are excluded.
+- Traffic to Mozilla's proxies is encrypted (TLS 1.3 / QUIC). Mozilla, as the proxy operator, sees which sites you
+  connect to (not the contents of HTTPS traffic) — the same trust model as Firefox's built-in VPN.
+- The upstream project's automatic shared relay list (relays run by its maintainers) is **disabled** in ArshiaVPN.
+  If you configure an API relay or upstream proxy yourself, that operator can see your traffic metadata.
+- The connection history (start, end, duration, server location) is stored only on the phone; no IPs or account data.
+- Updates: the app checks this repository's latest GitHub release; it never installs anything silently.
+- Per-region "direct apps" lists for split tunnelling are still fetched from the upstream project's public
+  `arman-org/android-direct-apps` data repository (plain JSON lists of app package names).
 
-Our sincere thanks to **Mozilla** and **Fastly**. Mozilla has always stood for a free, open, and private internet, and Fastly's fast and reliable network reaches people all over the world. This project stands on their work, and we are deeply grateful for it. Neither is involved in this project; see the [disclaimer](#disclaimer).
+### License and attribution
 
-## Acknowledgements
+ArshiaVPN is free software under the **GNU General Public License v3** ([LICENSE](LICENSE)).
+It is based on [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) by armanlife (GPLv3), imported at
+commit `48228f9` (v1.0.20). Bundled components keep their own licenses: hev-socks5-tunnel (MIT), lwIP (BSD),
+libyaml (MIT), flag-icons (MIT), Inter and Vazirmatn fonts (SIL OFL 1.1).
 
-Arman VPN is built on the work of these open-source projects:
+### Disclaimer
 
-- [Flutter](https://flutter.dev)
-- [Go](https://go.dev)
-- [quic-go](https://github.com/quic-go/quic-go)
-- [uTLS](https://github.com/refraction-networking/utls)
-- [sing-tun](https://github.com/SagerNet/sing-tun)
-- [gVisor](https://gvisor.dev)
-- [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
-- [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules)
-- [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat)
-- [iran-hosted-domains](https://github.com/bootmortis/iran-hosted-domains)
+Unofficial software, provided without warranty. Not affiliated with or endorsed by Mozilla. "Firefox" and "Mozilla"
+are trademarks of the Mozilla Foundation. Using Mozilla's service may be subject to Mozilla's terms; you are
+responsible for complying with them and with the laws where you live.
 
-Thanks also to everyone who has contributed to this project, by reporting a problem, testing a build, sharing an idea, or helping other users.
+---
 
-## Disclaimer
+<div dir="rtl">
 
-This app is an independent, unofficial client, made and maintained by its own developer. It is not a Mozilla product: Mozilla did not make it, does not own, sponsor, or endorse it, and has no part in its development or support. Questions and problems about the app belong in this repository, not with Mozilla.
+## فارسی
 
-You sign in with your own Mozilla account. The account's terms, data limit, and availability are set by Mozilla. Your password and sign-in tokens stay on your device.
+### این برنامه چیست؟
+
+ArshiaVPN یک برنامه اندرویدی (اندروید ۸ به بالا) است که ترافیک گوشی را از طریق شبکه پروکسی موزیلا — همان شبکه‌ای
+که VPN داخلی فایرفاکس استفاده می‌کند — عبور می‌دهد. این برنامه فورکی از
+[armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) با مجوز GPLv3 است که فقط روی اندروید
+تمرکز دارد، نام و ظاهر جدید دارد و موتور VPN آن (هسته Go) همان هسته اصلی است.
+
+### چطور کار می‌کند؟
+
+۱. داخل برنامه با **حساب فایرفاکس (Firefox Account)** وارد می‌شوید (تنظیمات ← حساب‌ها).
+۲. هسته برنامه از سرویس VPN موزیلا (Guardian) **مجوزهای کوتاه‌مدت پروکسی** می‌گیرد.
+۳. سرویس VPN اندروید ترافیک برنامه‌ها را به `hev-socks5-tunnel` و سپس به پروکسی محلی هسته می‌دهد.
+۴. هسته ترافیک را با **TLS (HTTP/1.1 و HTTP/2)** یا **QUIC / HTTP/3** و **DNS روی HTTPS** به سرورهای موزیلا می‌برد.
+۵. وضعیت «متصل» فقط وقتی نمایش داده می‌شود که هسته اتصال را با آزمایش موفق تأیید کند.
+
+امکانات: فهرست سرورها با آزمایش تاخیر واقعی و جزئیات هر سرور، انتخاب خودکار «پیشنهادی» و «سریع‌ترین»، تونل‌زنی
+تفکیکی برای برنامه‌ها، DoH، ترجیح IPv4/IPv6، MTU، تکه‌تکه کردن TLS، رله و پروکسی بالادستی اختیاری، نمایش حجم مصرفی،
+زمان‌سنج اتصال، IP عمومی، تاریخچه محلی اتصال‌ها، کاشی تنظیمات سریع و ویجت، فارسی و انگلیسی.
+
+### پیش‌نیاز: حساب رایگان فایرفاکس
+
+فقط به یک حساب رایگان فایرفاکس نیاز دارید (ساخت از <https://accounts.firefox.com>). موزیلا برای هر حساب سهمیه
+ماهانه داده می‌دهد و برنامه میزان مصرف را نشان می‌دهد. به سرور شخصی یا اشتراک نیازی نیست.
+
+### نصب
+
+۱. فایل `ArshiaVPN.apk` (همه گوشی‌ها) یا `ArshiaVPN-<نسخه>-arm64-v8a.apk` (بیشتر گوشی‌های جدید) را از
+[صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) دانلود کنید.
+۲. فایل را باز کنید و در صورت درخواست، اجازه «نصب برنامه‌های ناشناس» را بدهید.
+۳. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید (و در اندروید ۱۳ به بالا
+اجازه اعلان) را تأیید کنید.
+
+### ساخت (Build)
+
+با هر push روی شاخه `main`، GitHub Actions فایل‌های APK را می‌سازد و با هر تگ `v*` یک Release منتشر می‌کند.
+برای ساخت محلی روی لینوکس/مک x86_64 دستور `scripts/build-android.sh` را اجرا کنید (Go، Flutter 3.50.1، JDK 17،
+Android SDK و NDK لازم است). برای امضا با کلید خودتان فایل `app/android/key.properties` یا Secretهای
+`ANDROID_KEYSTORE_BASE64` و `ANDROID_KEYSTORE_PASSWORD` را تنظیم کنید؛ در غیر این صورت APK با کلید debug امضا می‌شود.
+هرگز keystore را در مخزن commit نکنید.
+
+### نکات امنیتی
+
+- رمز حساب فایرفاکس فقط هنگام ورود به سرورهای حساب موزیلا فرستاده می‌شود؛ پس از آن توکن‌ها در حافظه خصوصی برنامه
+نگهداری می‌شوند.
+- ترافیک تا سرورهای موزیلا رمزگذاری می‌شود. موزیلا به‌عنوان اپراتور پروکسی می‌بیند به چه سایت‌هایی وصل می‌شوید
+(نه محتوای ترافیک HTTPS را).
+- فهرست رله‌های اشتراکی خودکار پروژه اصلی در ArshiaVPN **غیرفعال** است. اگر خودتان رله یا پروکسی بالادستی تنظیم
+کنید، اپراتور آن متادیتای ترافیک شما را می‌بیند.
+- تاریخچه اتصال فقط روی گوشی ذخیره می‌شود و شامل IP یا اطلاعات حساب نیست.
+
+### مجوز و منبع
+
+ArshiaVPN نرم‌افزار آزاد تحت **GNU GPL v3** است و بر پایه
+[arman-vpn-client](https://github.com/armanlife/arman-vpn-client) از armanlife ساخته شده است.
+
+### سلب مسئولیت
+
+این نرم‌افزار غیررسمی است، بدون هیچ ضمانتی ارائه می‌شود و وابسته به Mozilla نیست و از سوی آن تأیید نشده است.
+استفاده از سرویس موزیلا ممکن است تابع شرایط استفاده Mozilla باشد و رعایت آن و قوانین محل زندگی‌تان بر عهده خودتان است.
+
+</div>
