@@ -1,3 +1,5 @@
+> **ArshiaVPN note:** this is the upstream [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) documentation, kept for reference (GPLv3). ArshiaVPN is Android-only; desktop sections and the names "Arman VPN"/`arman-vpn-*` refer to the upstream project. See the [main README](../README.md).
+
 # Arman VPN core
 
 An unofficial Go client for Mozilla's Firefox VPN (IP Protection) service. It signs in with Firefox Accounts, obtains a Guardian ProxyPass, and serves a local SOCKS5 CONNECT proxy through Mozilla's Fastly HTTP/2 (or experimental HTTP/3) proxies. Several accounts can be stored; when the active one has used its quota threshold (95% by default; the last usable account goes on to the end of its quota), the next one takes over without dropping open connections. A built-in web dashboard manages accounts, settings, logs, and connection tests.

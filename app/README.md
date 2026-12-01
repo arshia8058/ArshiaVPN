@@ -1,3 +1,5 @@
+> **ArshiaVPN note:** this is the upstream [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) documentation, kept for reference (GPLv3). ArshiaVPN is Android-only; desktop sections and the names "Arman VPN"/`arman-vpn-*` refer to the upstream project. See the [main README](../README.md).
+
 # Arman VPN app
 
 The Flutter app: the shared UI for Windows, Linux, macOS, and Android. It holds no

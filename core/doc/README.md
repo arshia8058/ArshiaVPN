@@ -1,3 +1,5 @@
+> **ArshiaVPN note:** this is the upstream [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) documentation, kept for reference (GPLv3). ArshiaVPN is Android-only; desktop sections and the names "Arman VPN"/`arman-vpn-*` refer to the upstream project. See the [main README](../../README.md).
+
 # Developer Documentation
 
 This directory is the maintained English reference for developers. Start with the [development workflow](DEVELOPMENT.md), then read the documents relevant to the task. Run all command examples from the project root containing `go.mod`.
