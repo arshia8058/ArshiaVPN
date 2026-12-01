@@ -1,0 +1,173 @@
+# ArshiaVPN — Android CI.
+#
+# Every push to main and every pull request runs the checks (go vet/test on
+# the core, flutter analyze/test on the app) and builds the APKs, which are
+# kept as a workflow artifact. A tag "v<version>" (the version in
+# app/pubspec.yaml) also publishes a GitHub release with the APKs.
+#
+# Signing: when the repository has the secrets
+#   ANDROID_KEYSTORE_BASE64    the release .jks, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD  its password (PKCS12: also the key's)
+#   ANDROID_KEY_ALIAS          the key alias (optional, default "arshiavpn")
+# the APKs are signed with that key. Without them they are signed with the
+# runner's throwaway debug key (installable, but a later build signed with a
+# different key cannot update it in place).
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  GOMOBILE_VERSION: v0.0.0-20260908204917-8b95e45f8d3e
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Version
+        run: |
+          v="$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$v" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match app/pubspec.yaml ($v)"
+            exit 1
+          fi
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Core (go vet / go test)
+        working-directory: core
+        run: |
+          go vet ./...
+          go test ./...
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: App (flutter analyze / flutter test)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+  android:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: NDK and gomobile
+        run: |
+          ndk="$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' app/android/app/build.gradle.kts)"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+          go install "golang.org/x/mobile/cmd/gomobile@$GOMOBILE_VERSION" "golang.org/x/mobile/cmd/gobind@$GOMOBILE_VERSION"
+      - name: Release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::no release key secrets: the APKs are signed with the runner's debug key"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
+          printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$PASSWORD" "${ALIAS:-arshiavpn}" "$PASSWORD" > app/android/key.properties
+      - name: Build
+        run: |
+          v='${{ needs.test.outputs.version }}'
+          module="$(sed -n 's/^module //p' core/go.mod)"
+          minapi="$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' app/android/app/build.gradle.kts)"
+          mkdir -p app/android/app/libs out
+          (cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -trimpath \
+            -ldflags "-s -w -X $module/internal/version.Current=$v" \
+            -o ../app/android/app/libs/core.aar ./mobile)
+          cd app
+          flutter pub get
+          flutter build apk --release --split-per-abi --dart-define=APP_VERSION=$v
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/ArshiaVPN-$v-$abi.apk"
+          done
+          flutter build apk --release --dart-define=APP_VERSION=$v
+          cp build/app/outputs/flutter-apk/app-release.apk "../out/ArshiaVPN-$v-universal.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk ../out/ArshiaVPN.apk
+          cd ../out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Verify APK
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt2" dump badging out/ArshiaVPN.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):"
+          "$bt/apksigner" verify --verbose --print-certs out/ArshiaVPN.apk | grep -E "Verified|Signer #1 certificate (DN|SHA-256)"
+      - name: Remove the key
+        if: always()
+        run: rm -f app/android/release.jks app/android/key.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ArshiaVPN-android
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: [test, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: ArshiaVPN-android
+          path: out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes="ArshiaVPN $tag for Android 8.0+ (minSdk 26).
+
+          - ArshiaVPN.apk / ArshiaVPN-*-universal.apk: every phone
+          - ArshiaVPN-*-arm64-v8a.apk: most modern phones (smaller)
+          - armeabi-v7a / x86_64: older 32-bit phones / emulators
+
+          Sign in with a free Firefox Account inside the app. Unofficial; not affiliated with Mozilla.
+          Based on armanlife/arman-vpn-client (GPLv3)."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" out/* --clobber
+          else
+            gh release create "$tag" out/* --title "ArshiaVPN $tag" --notes "$notes"
+          fi
