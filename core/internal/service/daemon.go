@@ -715,6 +715,16 @@ func (d *Daemon) Speed() (down, up int64) {
 	return t.DownRate, t.UpRate
 }
 
+// TrafficTotals is what went through the proxy since it started and its
+// current speed; zero while it is off.
+func (d *Daemon) TrafficTotals() proxy.Traffic {
+	engine := d.currentEngine()
+	if engine == nil || engine.routed == nil {
+		return proxy.Traffic{}
+	}
+	return engine.routed.Traffic()
+}
+
 // Off makes Run start with the proxy off; call it before Run. The state
 // says off from then on: the API answers before Run reaches the engine
 // (routing loads meanwhile), and the app would show "starting" as

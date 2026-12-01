@@ -282,6 +282,25 @@ func Speed() string {
 	return strconv.FormatInt(down, 10) + "," + strconv.FormatInt(up, 10)
 }
 
+// Traffic is what went through the proxy since it started and its current
+// speed, "down,up,downRate,upRate" in bytes and bytes per second (Daemon.
+// TrafficTotals); "0,0,0,0" while it is off. The notification shows it.
+func Traffic() string {
+	mu.Lock()
+	d := running
+	mu.Unlock()
+	if d == nil {
+		return "0,0,0,0"
+	}
+	t := d.TrafficTotals()
+	return trafficText(t.Down, t.Up, t.DownRate, t.UpRate)
+}
+
+func trafficText(down, up, downRate, upRate int64) string {
+	return strconv.FormatInt(down, 10) + "," + strconv.FormatInt(up, 10) + "," +
+		strconv.FormatInt(downRate, 10) + "," + strconv.FormatInt(upRate, 10)
+}
+
 // Running reports whether the daemon was started and not stopped.
 func Running() bool {
 	mu.Lock()

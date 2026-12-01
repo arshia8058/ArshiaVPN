@@ -529,6 +529,37 @@ type locationView struct {
 	Recommended bool   `json:"recommended"`
 	PingMS      int64  `json:"ping_ms,omitempty"`
 	PingError   string `json:"ping_error,omitempty"`
+	// Cities are every city of the country in Mozilla's server list that
+	// has a usable server, in the list's order. The proxy chooses among
+	// them itself (a location is a country); the apps show them, such as
+	// pins on a map.
+	Cities []cityView `json:"cities,omitempty"`
+}
+
+type cityView struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+// locationCities lists each country's cities with a usable server
+// (ConnectCandidates), by upper-case country code, in the list's order.
+func locationCities(countries []serverlist.Country) map[string][]cityView {
+	out := make(map[string][]cityView)
+	seen := make(map[string]bool)
+	for _, candidate := range proxy.ConnectCandidates(countries) {
+		code := strings.ToUpper(candidate.CountryCode)
+		name := strings.TrimSpace(candidate.CityName)
+		if code == "" || name == "" {
+			continue
+		}
+		key := code + "|" + strings.ToLower(name)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out[code] = append(out[code], cityView{Code: candidate.CityCode, Name: name})
+	}
+	return out
 }
 
 func (s *dashboardServer) handleLocations(w http.ResponseWriter, r *http.Request) {
@@ -539,6 +570,7 @@ func (s *dashboardServer) handleLocations(w http.ResponseWriter, r *http.Request
 		countries = s.d.refreshLocations(s.d.config())
 	}
 	seen := make(map[string]bool)
+	cities := locationCities(countries)
 	var out []locationView
 	for _, candidate := range proxy.ConnectCandidates(countries) {
 		code := strings.ToUpper(candidate.CountryCode)
@@ -546,7 +578,7 @@ func (s *dashboardServer) handleLocations(w http.ResponseWriter, r *http.Request
 			continue
 		}
 		seen[code] = true
-		out = append(out, locationView{Code: code, Name: candidate.CountryName, City: candidate.CityName, Server: candidate.Addr, Recommended: candidate.IsRecommended()})
+		out = append(out, locationView{Code: code, Name: candidate.CountryName, City: candidate.CityName, Server: candidate.Addr, Recommended: candidate.IsRecommended(), Cities: cities[code]})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Recommended != out[j].Recommended {
