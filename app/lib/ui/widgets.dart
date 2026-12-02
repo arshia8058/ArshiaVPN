@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../app_info.dart';
-import '../core/android_core.dart';
-import '../core/core_api.dart';
-import '../core/models.dart';
-import '../core/ports.dart';
-import '../core/remote_flags.dart';
-import '../core/updates.dart';
+import '../engine/android_core.dart';
+import '../engine/core_api.dart';
+import '../engine/models.dart';
+import '../engine/ports.dart';
+import '../engine/remote_flags.dart';
+import '../engine/updates.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'country_names.dart';

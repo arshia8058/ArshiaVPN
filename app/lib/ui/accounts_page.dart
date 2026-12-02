@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../app_settings.dart';
-import '../core/core_api.dart';
-import '../core/core_controller.dart';
-import '../core/models.dart';
+import '../engine/core_api.dart';
+import '../engine/core_controller.dart';
+import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import 'backup.dart';
 import 'browser_signin.dart';
@@ -322,7 +322,10 @@ String? accountReason(AppLocalizations l, Account a, double threshold) {
 /// Whether every account that has been read reports no limit, in which case
 /// the note must not name a monthly allowance that is not being applied.
 bool _noLimitNow(List<Account> list) {
-  final read = [for (final a in list) if (a.usage != null) a.usage!];
+  final read = [
+    for (final a in list)
+      if (a.usage != null) a.usage!,
+  ];
   return read.isNotEmpty && read.every((u) => u.unlimited);
 }
 

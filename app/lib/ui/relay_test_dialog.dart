@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../core/core_api.dart';
-import '../core/core_controller.dart';
-import '../core/relay_test.dart';
+import '../engine/core_api.dart';
+import '../engine/core_controller.dart';
+import '../engine/relay_test.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
 

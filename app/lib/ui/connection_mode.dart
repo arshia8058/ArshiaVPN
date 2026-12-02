@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/core_controller.dart';
-import '../core/models.dart';
-import '../core/tun_service.dart';
+import '../engine/core_controller.dart';
+import '../engine/models.dart';
+import '../engine/tun_service.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
 

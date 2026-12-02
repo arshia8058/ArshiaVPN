@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../app_settings.dart';
-import '../core/android_core.dart';
-import '../core/core_api.dart';
-import '../core/core_controller.dart';
-import '../core/models.dart';
-import '../core/ports.dart';
-import '../core/tun_service.dart';
+import '../engine/android_core.dart';
+import '../engine/core_api.dart';
+import '../engine/core_controller.dart';
+import '../engine/models.dart';
+import '../engine/ports.dart';
+import '../engine/tun_service.dart';
 import '../desktop/desktop_bridge.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
@@ -491,7 +491,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         sections.any((e) => e.$1 == entry.$1) &&
                         settingOnThisPlatform(l, entry.$2) &&
                         !shown.any(
-                          (g) => g.$2.any((e) => e.$1 == entry.$1 && e.$3 == entry.$2),
+                          (g) => g.$2.any(
+                            (e) => e.$1 == entry.$1 && e.$3 == entry.$2,
+                          ),
                         ))
                       entry,
                 ];

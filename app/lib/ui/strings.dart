@@ -1,0 +1,361 @@
+import 'package:material_ui/material_ui.dart';
+
+/// The words of ArshiaVPN's screens, in English and Persian. The pages kept
+/// from the engine's app (the Firefox Account sign-in, the engine settings,
+/// the logs) use the generated AppLocalizations instead.
+class S {
+  const S(this.fa);
+
+  /// Persian (right to left); English otherwise.
+  final bool fa;
+
+  static S of(BuildContext context) =>
+      S(Localizations.localeOf(context).languageCode == 'fa');
+
+  String _p(String en, String persian) => fa ? persian : en;
+
+  /// [s] with Persian digits in Persian.
+  String n(Object s) {
+    final text = '$s';
+    if (!fa) return text;
+    const digits = '۰۱۲۳۴۵۶۷۸۹';
+    final out = StringBuffer();
+    for (final ch in text.runes) {
+      out.write(
+        ch >= 0x30 && ch <= 0x39
+            ? digits[ch - 0x30]
+            : ch == 0x2E
+            ? '٫'
+            : String.fromCharCode(ch),
+      );
+    }
+    return out.toString();
+  }
+
+  // Navigation.
+  String get home => _p('Home', 'خانه');
+  String get servers => _p('Servers', 'سرورها');
+  String get security => _p('Security', 'امنیت');
+  String get statistics => _p('Statistics', 'آمار');
+  String get settings => _p('Settings', 'تنظیمات');
+
+  // Home.
+  String get protected => _p('Protected', 'محافظت‌شده');
+  String get unprotected => _p('Unprotected', 'بدون محافظت');
+  String get connect => _p('Connect', 'اتصال');
+  String get disconnect => _p('Disconnect', 'قطع');
+  String get cancel => _p('Cancel', 'لغو');
+  String get connected => _p('Connected', 'متصل');
+  String get connecting => _p('Connecting…', 'در حال اتصال…');
+  String get verifying => _p('Verifying connection…', 'در حال تأیید اتصال…');
+  String get disconnected => _p('Not connected', 'متصل نیست');
+  String get noNetwork => _p('No network', 'شبکه در دسترس نیست');
+  String get startingEngine =>
+      _p('Starting engine…', 'در حال راه‌اندازی موتور…');
+  String get download => _p('Download', 'دانلود');
+  String get upload => _p('Upload', 'آپلود');
+  String get publicIp => _p('Public IP', 'IP عمومی');
+  String get notVerified => _p('Not verified', 'تأیید نشده');
+  String get favorites => _p('Favorites', 'برگزیده‌ها');
+  String get recents => _p('Recent', 'اخیر');
+  String get noFavorites => _p(
+    'Star a location to pin it here',
+    'با ستاره، مکانی را اینجا سنجاق کنید',
+  );
+  String get recommended => _p('Recommended by Mozilla', 'پیشنهاد موزیلا');
+  String get smart => _p('Smart', 'هوشمند');
+  String get chooseLocation => _p('Choose a location', 'انتخاب مکان');
+  String get signInTitle => _p('Sign in to start', 'برای شروع وارد شوید');
+  String get signInBody => _p(
+    'ArshiaVPN uses Mozilla\'s network. Add a free Firefox Account to connect.',
+    'آرشیا‌وی‌پی‌ان از شبکهٔ موزیلا استفاده می‌کند. برای اتصال یک حساب رایگان فایرفاکس اضافه کنید.',
+  );
+  String get addAccount => _p('Add Firefox Account', 'افزودن حساب فایرفاکس');
+  String get vpnDenied =>
+      _p('Android did not allow the VPN.', 'اندروید اجازهٔ ساخت VPN را نداد.');
+  String get ms => 'ms';
+  String get perSecond => '/s';
+
+  // Servers.
+  String get list => _p('List', 'فهرست');
+  String get map => _p('Map', 'نقشه');
+  String get search => _p('Search country or city', 'جستجوی کشور یا شهر');
+  String get allLocations => _p('All locations', 'همهٔ مکان‌ها');
+  String get testPing => _p('Test ping', 'تست پینگ');
+  String get testing => _p('Testing…', 'در حال تست…');
+  String get smartTitle => _p('Smart selection', 'انتخاب هوشمند');
+  String get smartBody => _p(
+    'Picks by measured ping, your own success history and reachability.',
+    'بر اساس پینگ اندازه‌گیری‌شده، سابقهٔ موفقیت شما و دسترس‌پذیری انتخاب می‌کند.',
+  );
+  String get smartUse => _p('Use Smart', 'استفاده از هوشمند');
+  String get smartNone => _p(
+    'No location answered the ping test.',
+    'هیچ مکانی به تست پینگ پاسخ نداد.',
+  );
+  String smartPicked(String place, String ping) =>
+      _p('Smart picked $place · $ping', 'هوشمند $place را انتخاب کرد · $ping');
+  String get mozillaPick => _p('Mozilla\'s pick', 'انتخاب موزیلا');
+  String get useLocation => _p('Use this location', 'استفاده از این مکان');
+  String get inUse => _p('In use', 'در حال استفاده');
+  String get unreachable => _p('Unreachable', 'در دسترس نیست');
+  String get notMeasured => _p('Not measured', 'اندازه‌گیری نشده');
+  String get reachable => _p('Reachable', 'در دسترس');
+  String get cachedPing => _p('Earlier result', 'نتیجهٔ قبلی');
+  String cities(int n) => fa
+      ? '${this.n(n)} شهر'
+      : n == 1
+      ? '1 city'
+      : '$n cities';
+  String get citiesNote => _p(
+    'The engine picks the best server among these cities.',
+    'موتور بهترین سرور را از میان این شهرها انتخاب می‌کند.',
+  );
+  String get needAccountServers => _p(
+    'Sign in with a Firefox Account to see Mozilla\'s locations.',
+    'برای دیدن مکان‌های موزیلا با حساب فایرفاکس وارد شوید.',
+  );
+  String get loadFailed =>
+      _p('Could not load the locations.', 'بارگیری مکان‌ها ممکن نشد.');
+  String get retry => _p('Retry', 'تلاش دوباره');
+  String successRate(String pct) => _p('$pct success', '$pct موفق');
+  String get mapHint => _p(
+    'Pinch to zoom · tap a pin',
+    'برای بزرگ‌نمایی دو انگشتی · روی نشانگر بزنید',
+  );
+  String get approxPin => _p('Approximate position', 'موقعیت تقریبی');
+
+  // Security.
+  String get securityCenter => _p('Security Center', 'مرکز امنیت');
+  String get protectionLevel => _p('Protection', 'سطح محافظت');
+  String get verified => _p('Verified', 'تأییدشده');
+  String get configured => _p('By configuration', 'طبق پیکربندی');
+  String get attention => _p('Attention', 'نیاز به توجه');
+  String get unavailable => _p('Unavailable', 'نامشخص');
+  String get off => _p('Off', 'خاموش');
+  String get tunnel => _p('Encrypted tunnel', 'تونل رمزگذاری‌شده');
+  String get tunnelOn => _p(
+    'Running, and a connection test through it passed',
+    'فعال است و تست اتصال از درون آن موفق بود',
+  );
+  String get tunnelConnecting => _p(
+    'Starting; not confirmed by a test yet',
+    'در حال راه‌اندازی؛ هنوز با تست تأیید نشده',
+  );
+  String get tunnelOff => _p('The VPN is off', 'VPN خاموش است');
+  String get killSwitch => _p('Kill switch', 'کلید قطع اضطراری');
+  String get ksLockdown => _p(
+    'Always-on VPN with "Block connections without VPN": Android blocks traffic whenever the VPN is down.',
+    'VPN همیشه‌روشن با «مسدودکردن اتصال‌های بدون VPN»: اندروید هر وقت VPN قطع باشد ترافیک را مسدود می‌کند.',
+  );
+  String get ksAlwaysOnly => _p(
+    'Always-on is set, but "Block connections without VPN" is off.',
+    'حالت همیشه‌روشن فعال است اما «مسدودکردن اتصال‌های بدون VPN» خاموش است.',
+  );
+  String get ksNotSet => _p(
+    'Not set. Only Android can block traffic outside the VPN.',
+    'تنظیم نشده. فقط خود اندروید می‌تواند ترافیک بیرون از VPN را مسدود کند.',
+  );
+  String get ksVpnOff => _p(
+    'Android reports this only while the VPN runs.',
+    'اندروید این وضعیت را فقط وقتی VPN روشن است گزارش می‌دهد.',
+  );
+  String get ksOldAndroid => _p(
+    'Android 9 and older do not report it to apps.',
+    'اندروید ۹ و قدیمی‌تر این را به برنامه‌ها گزارش نمی‌دهد.',
+  );
+  String get openVpnSettings =>
+      _p('Open Android VPN settings', 'باز کردن تنظیمات VPN اندروید');
+  String get ksHowTo => _p(
+    'In Android\'s VPN settings tap the gear next to ArshiaVPN, then turn on "Always-on VPN" and "Block connections without VPN". Apps cannot turn these on themselves. While reconnecting, ArshiaVPN keeps its tunnel up so traffic waits instead of leaking.',
+    'در تنظیمات VPN اندروید روی چرخ‌دندهٔ کنار ArshiaVPN بزنید و «VPN همیشه‌روشن» و «مسدودکردن اتصال‌های بدون VPN» را روشن کنید. برنامه‌ها نمی‌توانند خودشان این‌ها را روشن کنند. هنگام اتصال دوباره، ArshiaVPN تونل را باز نگه می‌دارد تا ترافیک منتظر بماند و نشت نکند.',
+  );
+  String get dns => _p('DNS', 'DNS');
+  String get dnsTunnel => _p(
+    'Apps\' lookups go into the tunnel; names are resolved at Mozilla\'s end.',
+    'درخواست‌های DNS برنامه‌ها وارد تونل می‌شوند و نام‌ها در سمت موزیلا ترجمه می‌شوند.',
+  );
+  String get dnsProxyMode => _p(
+    'Proxy mode: only apps set up for the proxy are covered.',
+    'حالت پراکسی: فقط برنامه‌هایی که برای پراکسی تنظیم شده‌اند پوشش داده می‌شوند.',
+  );
+  String get engineResolver =>
+      _p('Engine\'s own lookups', 'جستجوهای خود موتور');
+  String get ipv6 => _p('IPv6 leak protection', 'جلوگیری از نشت IPv6');
+  String get ipv6Routed => _p(
+    'All IPv6 (::/0) is routed into the tunnel.',
+    'تمام IPv6 (::/0) به داخل تونل هدایت می‌شود.',
+  );
+  String get ipv6NotRouted => _p(
+    'IPv6 is not routed into the tunnel.',
+    'IPv6 به داخل تونل هدایت نمی‌شود.',
+  );
+  String get publicIpTitle =>
+      _p('Public IP through the tunnel', 'IP عمومی از درون تونل');
+  String get publicIpNotVerified => _p(
+    'Not verified: the exit check has not answered yet.',
+    'تأیید نشده: بررسی خروجی هنوز پاسخ نداده است.',
+  );
+  String get exitLocation => _p('Exit location', 'مکان خروجی');
+  String exitMismatch(String c) => _p(
+    'Your traffic leaves from $c, not the chosen country.',
+    'ترافیک شما از $c خارج می‌شود، نه از کشور انتخاب‌شده.',
+  );
+  String get exitMatch =>
+      _p('Matches the chosen location', 'با مکان انتخاب‌شده یکسان است');
+  String get diagnostics => _p('Diagnostics', 'عیب‌یابی');
+  String get runTest => _p('Run connection test', 'اجرای تست اتصال');
+  String get testPassed => _p('Test passed', 'تست موفق بود');
+  String get testFailed => _p('Test failed', 'تست ناموفق بود');
+  String get tunnelSetup => _p('Tunnel', 'تونل');
+  String get tlsSetup => _p('TLS', 'TLS');
+  String get response => _p('Response', 'پاسخ');
+  String get total => _p('Total', 'کل');
+  String get engineLogs => _p('Engine logs', 'گزارش‌های موتور');
+  String get splitTunneling => _p('Split tunneling', 'تونل‌زنی تفکیکی');
+  String get transport => _p('Transport', 'پروتکل انتقال');
+
+  // Statistics.
+  String get liveTraffic => _p('Live traffic', 'ترافیک زنده');
+  String get downloaded => _p('Downloaded', 'دریافت‌شده');
+  String get uploaded => _p('Uploaded', 'ارسال‌شده');
+  String get duration => _p('Duration', 'مدت');
+  String get ping => _p('Ping', 'پینگ');
+  String get stability => _p('Stability', 'پایداری');
+  String get jitter => _p('Jitter', 'نوسان');
+  String get tests => _p('tests', 'تست');
+  String get thisSession => _p('This session', 'این نشست');
+  String get noSession =>
+      _p('Connect to see live figures.', 'برای دیدن آمار زنده متصل شوید.');
+  String get history => _p('Connection history', 'تاریخچهٔ اتصال');
+  String get seeAll => _p('See all', 'همه');
+  String get noHistory => _p('No connections yet.', 'هنوز اتصالی ثبت نشده.');
+  String get clearHistory => _p('Clear history', 'پاک کردن تاریخچه');
+  String get historyNote => _p(
+    'Kept only on this phone: times, location and byte counts. Never sites or addresses.',
+    'فقط روی همین گوشی نگه داشته می‌شود: زمان، مکان و حجم. هرگز سایت‌ها یا نشانی‌ها.',
+  );
+  String get ongoing => _p('Ongoing', 'در جریان');
+  String get reasonUser => _p('You disconnected', 'قطع توسط شما');
+  String get reasonNetwork => _p('Network lost', 'قطع شبکه');
+  String get reasonFailed => _p('Engine gave up', 'شکست اتصال');
+  String get reasonLost => _p('Connection lost', 'اتصال از دست رفت');
+  String get reasonSwitched => _p('Switched location', 'تغییر مکان');
+  String get reasonUnknown => _p('App closed', 'برنامه بسته شد');
+  String get dataUsage =>
+      _p('Data through Mozilla', 'حجم مصرفی از طریق موزیلا');
+  String get today => _p('Today', 'امروز');
+  String get last30 => _p('Last 30 days', '۳۰ روز اخیر');
+
+  // Settings.
+  String get account => _p('Firefox Account', 'حساب فایرفاکس');
+  String get accountNone => _p('Not signed in', 'وارد نشده‌اید');
+  String accountsCount(int n) => fa
+      ? '${this.n(n)} حساب'
+      : n == 1
+      ? '1 account'
+      : '$n accounts';
+  String get connection => _p('Connection', 'اتصال');
+  String get mode => _p('Mode', 'حالت');
+  String get modeVpn => _p('VPN · every app', 'VPN · همهٔ برنامه‌ها');
+  String get modeProxy => _p('Local proxy only', 'فقط پراکسی محلی');
+  String get automation => _p('Automation', 'خودکارسازی');
+  String get notifications =>
+      _p('Live stats in notification', 'آمار زنده در اعلان');
+  String get appearance => _p('Appearance', 'ظاهر');
+  String get language => _p('Language', 'زبان');
+  String get systemLanguage => _p('System', 'پیش‌فرض سیستم');
+  String get accent => _p('Accent', 'رنگ تأکیدی');
+  String get haptics => _p('Haptic feedback', 'بازخورد لمسی');
+  String get advanced =>
+      _p('Advanced engine settings', 'تنظیمات پیشرفتهٔ موتور');
+  String get about => _p('About ArshiaVPN', 'دربارهٔ ArshiaVPN');
+  String get version => _p('Version', 'نسخه');
+  String get engine => _p('Engine', 'موتور');
+  String get engineDesc => _p(
+    'Mozilla VPN network ("Fenix"): Firefox Account, Guardian pass, Fastly TLS / HTTP/2 / HTTP/3 MASQUE proxies.',
+    'شبکهٔ Mozilla VPN («Fenix»): حساب فایرفاکس، مجوز Guardian و پراکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE فستلی.',
+  );
+  String get license => _p('License', 'مجوز');
+  String get licenseText => _p(
+    'GPLv3. Based on armanlife/arman-vpn-client and hev-socks5-tunnel. Unofficial; not affiliated with Mozilla.',
+    'GPLv3. بر پایهٔ armanlife/arman-vpn-client و hev-socks5-tunnel. غیررسمی؛ وابسته به موزیلا نیست.',
+  );
+  String get sourceCode => _p('Source code', 'کد منبع');
+  String get openSourceLicenses =>
+      _p('Open-source licenses', 'مجوزهای متن‌باز');
+
+  // Automation.
+  String get autoLaunch =>
+      _p('Connect when the app opens', 'اتصال هنگام باز شدن برنامه');
+  String get autoUntrusted =>
+      _p('Connect on untrusted Wi-Fi', 'اتصال در Wi-Fi ناامن');
+  String get autoUntrustedBody => _p(
+    'Any Wi-Fi not in your trusted list. Reading the network name needs the location permission; without it every Wi-Fi counts as untrusted.',
+    'هر Wi-Fi که در فهرست امن شما نیست. خواندن نام شبکه به مجوز مکان نیاز دارد؛ بدون آن همهٔ Wi-Fiها ناامن حساب می‌شوند.',
+  );
+  String get autoMobile => _p('Connect on mobile data', 'اتصال روی داده همراه');
+  String get autoReconnect =>
+      _p('Reconnect automatically', 'اتصال دوبارهٔ خودکار');
+  String get autoReconnectBody => _p(
+    'If the engine gives up, retry with growing pauses (5 s up to 2 min) while keeping the tunnel up.',
+    'اگر موتور منصرف شود، با فاصله‌های فزاینده (۵ ثانیه تا ۲ دقیقه) دوباره تلاش می‌کند و تونل را باز نگه می‌دارد.',
+  );
+  String get trustedNetworks =>
+      _p('Trusted Wi-Fi networks', 'شبکه‌های Wi-Fi امن');
+  String get trustCurrent => _p('Trust current Wi-Fi', 'افزودن Wi-Fi فعلی');
+  String get grantLocation => _p(
+    'Allow location to read Wi-Fi name',
+    'اجازهٔ مکان برای خواندن نام Wi-Fi',
+  );
+  String get locationWhy => _p(
+    'Android only gives the Wi-Fi name to apps with location permission. ArshiaVPN uses it for this check only and never stores your location.',
+    'اندروید نام Wi-Fi را فقط به برنامه‌های دارای مجوز مکان می‌دهد. ArshiaVPN فقط برای همین بررسی از آن استفاده می‌کند و مکان شما را ذخیره نمی‌کند.',
+  );
+  String get automationLimits => _p(
+    'Android may stop background starts on some phones (battery savers, Android 12+ limits). When it does, ArshiaVPN shows a notification you can tap to connect.',
+    'اندروید ممکن است در برخی گوشی‌ها راه‌اندازی در پس‌زمینه را متوقف کند (صرفه‌جویی باتری، محدودیت‌های اندروید ۱۲+). در این صورت ArshiaVPN اعلانی نشان می‌دهد که با زدن آن متصل می‌شوید.',
+  );
+  String currentWifi(String name) =>
+      _p('Current Wi-Fi: $name', 'Wi-Fi فعلی: $name');
+  String get noWifi => _p('Not on Wi-Fi', 'به Wi-Fi متصل نیستید');
+  String get unknownWifi => _p('Wi-Fi name hidden', 'نام Wi-Fi پنهان است');
+  String get remove => _p('Remove', 'حذف');
+
+  // Split tunneling.
+  String get splitOff =>
+      _p('All apps use the VPN', 'همهٔ برنامه‌ها از VPN استفاده می‌کنند');
+  String get splitExclude =>
+      _p('Exclude selected apps', 'استثنا کردن برنامه‌های انتخابی');
+  String get splitInclude => _p('Only selected apps', 'فقط برنامه‌های انتخابی');
+  String get splitExcludeBody => _p(
+    'Selected apps connect directly; everything else uses the VPN.',
+    'برنامه‌های انتخابی مستقیم وصل می‌شوند؛ بقیه از VPN استفاده می‌کنند.',
+  );
+  String get splitIncludeBody => _p(
+    'Only selected apps use the VPN; everything else connects directly.',
+    'فقط برنامه‌های انتخابی از VPN استفاده می‌کنند؛ بقیه مستقیم وصل می‌شوند.',
+  );
+  String get rules => _p('Rules', 'قوانین');
+  String get noRules => _p('No apps selected', 'برنامه‌ای انتخاب نشده');
+  String get addApps => _p('Add apps', 'افزودن برنامه');
+  String get searchApps => _p('Search apps', 'جستجوی برنامه');
+  String get showSystem => _p('Show system apps', 'نمایش برنامه‌های سیستمی');
+  String get apply => _p('Apply', 'اعمال');
+  String get applied => _p('Applied', 'اعمال شد');
+  String get splitAndroidOnly => _p(
+    'Split tunneling needs Android.',
+    'تونل‌زنی تفکیکی فقط روی اندروید کار می‌کند.',
+  );
+  String get suggestedRegion =>
+      _p('Suggested for your region', 'پیشنهادی برای منطقهٔ شما');
+  String get done => _p('Done', 'تمام');
+
+  // Welcome.
+  String get welcome => _p('Welcome to ArshiaVPN', 'به ArshiaVPN خوش آمدید');
+  String get welcomeBody => _p(
+    'Private browsing over Mozilla\'s encrypted network, with a free Firefox Account.',
+    'مرور خصوصی روی شبکهٔ رمزگذاری‌شدهٔ موزیلا، با یک حساب رایگان فایرفاکس.',
+  );
+  String get getStarted => _p('Get started', 'شروع');
+}

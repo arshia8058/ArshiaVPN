@@ -8,9 +8,9 @@ import 'package:webview_flutter/webview_flutter.dart' as wf;
 import 'package:webview_windows/webview_windows.dart' as ww;
 
 import '../app_settings.dart';
-import '../core/android_core.dart';
-import '../core/core_api.dart';
-import '../core/core_controller.dart';
+import '../engine/android_core.dart';
+import '../engine/core_api.dart';
+import '../engine/core_controller.dart';
 import '../desktop/desktop_bridge.dart';
 import '../l10n/app_localizations.dart';
 import 'signin_dialog.dart';
