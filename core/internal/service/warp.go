@@ -64,8 +64,25 @@ func warpAlways(n config.Network) bool { return n.WarpAlways && warpWanted(n) }
 
 // warpOnly reports whether everything goes through WARP alone, never
 // Mozilla (network.warp_only).
+//
+// ArshiaVPN: never. WARP is only a backup way *to* Mozilla; the traffic
+// always leaves through Mozilla's proxies, so network.warp_only is ignored
+// (warpExitAllowed). The upstream code paths stay for an easier merge.
 func warpOnly(n config.Network) bool {
-	return n.WarpOnly && warp.Available()
+	return warpExitAllowed && n.WarpOnly && warp.Available()
+}
+
+// warpExitAllowed is false in ArshiaVPN: no connection leaves through
+// Cloudflare instead of Mozilla (no WARP-only mode, no routing.warp rules).
+const warpExitAllowed = false
+
+// warpRules are the routing.warp rules the router gets: none in ArshiaVPN
+// (warpExitAllowed), so WARP never carries a site past Mozilla.
+func warpRules(cfg config.Routing) []string {
+	if !warpExitAllowed {
+		return nil
+	}
+	return cfg.Warp
 }
 
 // warpRoute is the upstream proxy the resolver should use: the WARP engine

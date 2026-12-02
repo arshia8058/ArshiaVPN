@@ -90,7 +90,8 @@ func (d *Daemon) stopWarpProvision() {
 	}
 	p.mu.Unlock()
 	p.running.Lock()
-	p.running.Unlock() // only waited for the registration to end
+	//lint:ignore SA2001 the lock is taken only to wait for the registration to end
+	p.running.Unlock()
 }
 
 // proxyURL is the proxy's own SOCKS5 port as a socks5:// URL with its

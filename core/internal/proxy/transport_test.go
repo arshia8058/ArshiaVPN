@@ -83,6 +83,7 @@ func TestTransportStrikes(t *testing.T) {
 	if !s.strike(timeout) || s.current() != "h2" {
 		t.Fatal("did not move after two in a row")
 	}
+	//lint:ignore SA4000 two strikes in a row, each with its own effect
 	if s.strike(timeout) || s.strike(timeout) {
 		t.Fatal("moved past the last")
 	}

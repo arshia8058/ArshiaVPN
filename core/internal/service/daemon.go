@@ -542,7 +542,22 @@ func (d *Daemon) setOn(on bool) {
 	d.mu.Unlock()
 	if changed {
 		logx.Info("proxy turned on=%t", on)
+		if !on {
+			// ArshiaVPN: the WARP backup lives only while the VPN is on. The
+			// core keeps running with the proxy off while the app is open,
+			// and the WARP engine (a separate process) would otherwise keep
+			// its tunnel to Cloudflare up in the background.
+			go d.warpOff()
+		}
 		d.RequestRestart()
+	}
+}
+
+// warpOff stops the WARP backup while the proxy is off; the next
+// connection tries Mozilla directly first again.
+func (d *Daemon) warpOff() {
+	if d.isOff() {
+		dropWarp(d.config().Network)
 	}
 }
 
