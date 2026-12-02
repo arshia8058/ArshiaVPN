@@ -72,4 +72,20 @@ void main() {
     expect(p.favorites, isEmpty);
     expect(p.accent, Accent.emerald);
   });
+
+  test('values of the wrong type never stop the app from starting', () async {
+    final dir = await Directory.systemTemp.createTemp('prefs');
+    addTearDown(() => dir.delete(recursive: true));
+    File('${dir.path}/arshia_prefs.json').writeAsStringSync(
+      '{"favorites": ["DE"], "outcomes": {"de": {"ok": "3", "failed": null}}}',
+    );
+    final p = await UserPrefs.load(dir.path);
+    expect(p.favorites, ['DE']);
+    expect(p.outcomes['DE']?.ok, 0);
+    File('${dir.path}/arshia_prefs.json').writeAsStringSync(
+      '{"favorites": ["DE"], "outcomes": {"de": 5}, "accent": 7}',
+    );
+    final q = await UserPrefs.load(dir.path);
+    expect(q.accent, Accent.emerald);
+  });
 }

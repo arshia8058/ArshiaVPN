@@ -703,13 +703,19 @@ class CoreService : VpnService() {
          * and later).
          */
         fun turnOn(context: Context) {
+            // The core first: one that cannot start is said to the caller
+            // (the app's start_failed, the tile and widget open the app)
+            // before a VPN holds the phone's traffic with nothing behind it.
+            // Not after the service starts: stopping a service started with
+            // startForegroundService before it reached startForeground
+            // crashes the app on some Android versions.
+            startCore(context, on = true)?.let { problem -> throw IllegalStateException(problem) }
             val intent = Intent(context, CoreService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
                 context.startService(intent)
             }
-            startCore(context, on = true)
             // The core owns the connection and any retries.
             com.arshia.vpn.core.mobile.Mobile.connect()
             on = true

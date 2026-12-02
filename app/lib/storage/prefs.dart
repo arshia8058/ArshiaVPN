@@ -9,8 +9,9 @@ class Outcome {
   Outcome({this.ok = 0, this.failed = 0, this.lastAt});
 
   factory Outcome.fromJson(Map<String, Object?> j) => Outcome(
-    ok: (j['ok'] as num?)?.toInt() ?? 0,
-    failed: (j['failed'] as num?)?.toInt() ?? 0,
+    // Wrong types (a hand-edited or damaged file) count as nothing.
+    ok: j['ok'] is num ? (j['ok']! as num).toInt() : 0,
+    failed: j['failed'] is num ? (j['failed']! as num).toInt() : 0,
     lastAt: j['last'] is num
         ? DateTime.fromMillisecondsSinceEpoch((j['last']! as num).toInt())
         : null,
@@ -78,6 +79,9 @@ class UserPrefs extends ChangeNotifier {
       // First start: defaults.
     } on FormatException {
       // A damaged file: defaults, rewritten on the next change.
+    } catch (_) {
+      // A value of the wrong type: never a start that fails every time.
+      return UserPrefs(file: p.file);
     }
     return p;
   }

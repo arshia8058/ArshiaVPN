@@ -31,23 +31,27 @@ class _SecurityPageState extends State<SecurityPage> {
   ProtectionInfo _info = const ProtectionInfo();
   Timer? _timer;
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_read());
-  }
+  /// Android's state was read once: a tab built hidden has figures too.
+  bool _readOnce = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Read Android's state every few seconds while this tab is shown.
+    // Read Android's state every few seconds while this tab is shown. Once
+    // here, not also in initState: didChangeDependencies follows it at
+    // once, and the page asked Android twice each time it was built.
     final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _timer == null) {
+      _readOnce = true;
       unawaited(_read());
       _timer = Timer.periodic(const Duration(seconds: 4), (_) => _read());
     } else if (!visible) {
       _timer?.cancel();
       _timer = null;
+      if (!_readOnce) {
+        _readOnce = true;
+        unawaited(_read());
+      }
     }
   }
 
