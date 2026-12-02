@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:arshia_vpn/core/core_api.dart';
+import 'package:arshia_vpn/engine/core_api.dart';
 
 void main() {
   group('CoreApi', () {

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arshia_vpn/app_settings.dart';
-import 'package:arshia_vpn/core/core_process.dart';
+import 'package:arshia_vpn/engine/core_process.dart';
 
 void main() {
   late Directory dir;

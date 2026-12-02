@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:arshia_vpn/core/core_api.dart';
-import 'package:arshia_vpn/core/core_controller.dart';
-import 'package:arshia_vpn/core/models.dart';
+import 'package:arshia_vpn/engine/core_api.dart';
+import 'package:arshia_vpn/engine/core_controller.dart';
+import 'package:arshia_vpn/engine/models.dart';
 
 /// A core whose next [failNext] reads fail as if the connection dropped.
 class _FlakyApi implements CoreApi {

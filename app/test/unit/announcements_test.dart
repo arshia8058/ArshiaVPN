@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arshia_vpn/app_settings.dart';
-import 'package:arshia_vpn/core/announcements.dart';
+import 'package:arshia_vpn/engine/announcements.dart';
 
 Map<String, Object?> announcement({
   String id = 'notice',

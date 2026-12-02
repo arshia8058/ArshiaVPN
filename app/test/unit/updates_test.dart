@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arshia_vpn/app_info.dart';
-import 'package:arshia_vpn/core/updates.dart';
+import 'package:arshia_vpn/engine/updates.dart';
 
 /// A release server on loopback in GitHub's place: [routes] maps
 /// "METHOD /path" to a status and a body; anything else is 404.
@@ -38,14 +38,8 @@ void main() {
   });
 
   test('another processor gets the universal APK', () {
-    expect(
-      apkUrl(page, 'x86'),
-      endsWith('/ArshiaVPN-1.2.3-universal.apk'),
-    );
-    expect(
-      apkUrl(page, ''),
-      endsWith('/ArshiaVPN-1.2.3-universal.apk'),
-    );
+    expect(apkUrl(page, 'x86'), endsWith('/ArshiaVPN-1.2.3-universal.apk'));
+    expect(apkUrl(page, ''), endsWith('/ArshiaVPN-1.2.3-universal.apk'));
   });
 
   test('a computer downloads the file for its kind of copy', () {
@@ -76,8 +70,10 @@ void main() {
           302,
           '',
         ),
-        'HEAD /releases/download/v1.0.4/ArshiaVPN-1.0.4-universal.apk':
-            (302, ''),
+        'HEAD /releases/download/v1.0.4/ArshiaVPN-1.0.4-universal.apk': (
+          302,
+          '',
+        ),
       });
       final release = await checkForUpdate(
         server: url,

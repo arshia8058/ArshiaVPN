@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arshia_vpn/app_settings.dart';
-import 'package:arshia_vpn/core/models.dart';
+import 'package:arshia_vpn/engine/models.dart';
 import 'package:arshia_vpn/l10n/app_localizations.dart';
 import 'package:arshia_vpn/ui/local_country_names.dart';
 import 'package:arshia_vpn/ui/widgets.dart';
