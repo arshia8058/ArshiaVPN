@@ -124,7 +124,10 @@ FakeApi demoApi({required String state, bool accounts = true}) {
     ..systemProxySupported = false
     ..hasAccounts = accounts
     ..on = state != 'off'
-    ..connectPending = state == 'connecting'
+    ..connectPending = state == 'connecting' || state == 'warp_starting'
+    ..warpStarting = state == 'warp_starting'
+    ..warpActive = state == 'warp' || state == 'warp_lost'
+    ..warpReady = state == 'warp'
     ..locationsJson = demoLocations
     ..location = 'DE'
     ..dns = 'DoH https://1.1.1.1/dns-query, https://8.8.8.8/dns-query'
@@ -135,7 +138,7 @@ FakeApi demoApi({required String state, bool accounts = true}) {
       'city_name': 'Frankfurt',
       'transport': 'h3',
     };
-  if (state == 'connected') {
+  if (state == 'connected' || state == 'warp') {
     api
       ..traffic = {
         'up': 38 * 1024 * 1024,

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../engine/core_controller.dart';
+import '../engine/engine_path.dart';
 import '../engine/models.dart';
 
 /// Why a connection ended, as far as the app can tell.
@@ -39,6 +40,7 @@ class HistoryEntry {
     required this.countryName,
     this.city = '',
     this.transport = '',
+    this.engine = '',
     this.reason = '',
     this.bytesDown = 0,
     this.bytesUp = 0,
@@ -53,6 +55,7 @@ class HistoryEntry {
     countryName: j['country_name'] as String? ?? '',
     city: j['city'] as String? ?? '',
     transport: j['transport'] as String? ?? '',
+    engine: j['engine'] as String? ?? '',
     reason: j['reason'] as String? ?? '',
     bytesDown: (j['down'] as num?)?.toInt() ?? 0,
     bytesUp: (j['up'] as num?)?.toInt() ?? 0,
@@ -64,6 +67,12 @@ class HistoryEntry {
   String countryName;
   String city;
   String transport;
+
+  /// What carried it (EngineUsed): Mozilla directly, or Mozilla through the
+  /// WARP backup for all or part of it. Empty in entries older than 2.1.
+  String engine;
+
+  bool get viaWarp => engine == EngineUsed.mozillaViaWarp;
 
   /// Why it ended (EndReason), empty while it runs.
   String reason;
@@ -81,6 +90,7 @@ class HistoryEntry {
     'country_name': countryName,
     if (city.isNotEmpty) 'city': city,
     if (transport.isNotEmpty) 'transport': transport,
+    if (engine.isNotEmpty) 'engine': engine,
     if (reason.isNotEmpty) 'reason': reason,
     if (bytesDown > 0) 'down': bytesDown,
     if (bytesUp > 0) 'up': bytesUp,
@@ -98,6 +108,9 @@ bool coreReportsConnected(CoreController core) {
       s.state.phase == Phase.running &&
       !s.connectPending &&
       !s.noNetwork &&
+      // Through the WARP backup, only while WARP has its tunnel: a lost one
+      // carries nothing until WARP finds another.
+      !s.warpSearching &&
       s.confirmedBy(core.lastTest);
 }
 
@@ -195,6 +208,10 @@ class ConnectionHistory extends ChangeNotifier {
         if (current.country.isEmpty && country.isNotEmpty) {
           _describe(current, s);
           notifyListeners();
+        } else if ((s?.warpActive ?? false) && !current.viaWarp) {
+          // The WARP backup took over during the connection.
+          current.engine = EngineUsed.mozillaViaWarp;
+          notifyListeners();
         }
         _saveSoon(at);
       }
@@ -269,7 +286,10 @@ class ConnectionHistory extends ChangeNotifier {
       ..city = (proxy?.cityName.isNotEmpty ?? false)
           ? proxy!.cityName
           : s?.exit?.city ?? ''
-      ..transport = proxy?.transport ?? '';
+      ..transport = proxy?.transport ?? ''
+      ..engine = (s?.warpActive ?? false) || e.viaWarp
+          ? EngineUsed.mozillaViaWarp
+          : EngineUsed.mozilla;
   }
 
   void _end(DateTime at, String reason) {
@@ -288,8 +308,17 @@ class ConnectionHistory extends ChangeNotifier {
     if (at.difference(_savedAt) > const Duration(seconds: 30)) _save(at);
   }
 
-  Future<void> _save(DateTime at) async {
+  /// The write in progress: saves run one after another, so two never
+  /// write the same temporary file at once.
+  Future<void> _saving = Future.value();
+
+  Future<void> _save(DateTime at) {
     _savedAt = at;
+    if (_file == null) return Future.value();
+    return _saving = _saving.then((_) => _write(at));
+  }
+
+  Future<void> _write(DateTime at) async {
     final file = _file;
     if (file == null) return;
     try {

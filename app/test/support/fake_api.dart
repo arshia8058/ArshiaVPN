@@ -55,6 +55,18 @@ class FakeApi implements CoreApi {
   /// The status's `upstream_proxy`: its address while it is on.
   String upstreamProxy = '';
 
+  /// The status's `warp`: the WARP backup's engine in this build, whether
+  /// the connections to Mozilla go through it, and whether its tunnel works.
+  /// `on` follows network.warp_enabled in [config] (on by default).
+  bool warpAvailable = true;
+  bool warpActive = false;
+  bool warpReady = false;
+  bool warpStarting = false;
+  bool get warpOn {
+    final n = config['network'];
+    return n is Map<String, Object?> ? n['warp_enabled'] != false : true;
+  }
+
   /// The status's `exit_mismatch`, as the core would send it.
   Map<String, Object?>? exitMismatch;
 
@@ -140,6 +152,14 @@ class FakeApi implements CoreApi {
     if (update != null) 'update': update,
     if (noNetwork) 'no_network': true,
     if (upstreamProxy.isNotEmpty) 'upstream_proxy': upstreamProxy,
+    'warp': {
+      'available': warpAvailable,
+      'only': false,
+      'on': warpAvailable && warpOn,
+      'active': warpActive,
+      'ready': warpReady,
+      if (warpStarting) 'starting': true,
+    },
     if (traffic != null) 'traffic': traffic,
     if (dns.isNotEmpty) 'dns': dns,
     if (exit != null) 'exit': exit,

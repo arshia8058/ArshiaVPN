@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/core_controller.dart';
+import '../engine/engine_path.dart';
 import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
@@ -12,7 +13,13 @@ import 'components.dart';
 import 'orbit.dart';
 import 'strings.dart';
 import 'theme.dart';
-import 'widgets.dart' show countryName, failureCodeText, isRecommendedPlace;
+import 'widgets.dart'
+    show
+        CloudflareLogo,
+        countryName,
+        failureCodeText,
+        isRecommendedPlace,
+        warpOrange;
 
 /// What the engine reports, in the four states the screens show. Connected
 /// needs the core running AND a connection test through it passing
@@ -182,9 +189,13 @@ class _StatusBlock extends StatelessWidget {
     final (text, color) = switch (phase) {
       VpnPhase.connected => (s.connected, accent.accent),
       VpnPhase.connecting => (
-        status?.proxyOn == true &&
-                status?.state.phase == Phase.running &&
-                !status!.connectPending
+        status?.warpStarting == true
+            ? s.engineWarpStarting
+            : status != null && status.warpActive && !status.warpReady
+            ? s.engineWarpSearching
+            : status?.proxyOn == true &&
+                  status?.state.phase == Phase.running &&
+                  !status!.connectPending
             ? s.verifying
             : s.connecting,
         Palette.amber,
@@ -203,6 +214,9 @@ class _StatusBlock extends StatelessWidget {
       children: [
         Text(
           text,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: color,
             fontSize: 18,
@@ -215,6 +229,10 @@ class _StatusBlock extends StatelessWidget {
           running: phase == VpnPhase.connected,
           start: start,
         ),
+        if (enginePath(status) != EnginePath.none) ...[
+          const SizedBox(height: 6),
+          EngineChip(status: status),
+        ],
         if (failure != null) ...[
           const SizedBox(height: 6),
           Text(
@@ -226,6 +244,59 @@ class _StatusBlock extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Which engine carries the traffic now, from the core's status: Mozilla
+/// directly, or Mozilla through the WARP backup (orange, with Cloudflare's
+/// cloud). Shown while the VPN is on; never a guess.
+class EngineChip extends StatelessWidget {
+  const EngineChip({super.key, required this.status});
+  final CoreStatus? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final path = enginePath(status);
+    final viaWarp =
+        path == EnginePath.mozillaViaWarp || path == EnginePath.warpStarting;
+    final label = switch (path) {
+      EnginePath.mozillaViaWarp => s.engineViaWarp,
+      EnginePath.warpStarting => s.engineWarpStarting,
+      _ => s.engineMozillaDirect,
+    };
+    final color = viaWarp ? warpOrange : Palette.textSoft;
+    return Semantics(
+      label: '${s.engine}: $label',
+      excludeSemantics: true,
+      child: Container(
+        key: const ValueKey('engine-chip'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(40),
+          border: Border.all(color: color.withValues(alpha: 0.40)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (viaWarp)
+              const CloudflareLogo(height: 12)
+            else
+              Icon(Icons.memory_rounded, size: 14, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                '${s.engine}: $label',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color, fontSize: 12.5),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

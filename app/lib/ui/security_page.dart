@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/engine_path.dart';
+import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
 import '../security/protection.dart';
@@ -13,7 +15,8 @@ import 'logs_page.dart';
 import 'split_tunnel_page.dart';
 import 'strings.dart';
 import 'theme.dart';
-import 'widgets.dart' show countryName, failureCodeText;
+import 'widgets.dart'
+    show CloudflareLogo, countryName, failureCodeText, warpOrange;
 
 /// The Security Center: what is verified, what holds by configuration,
 /// and what Android does not tell.
@@ -78,6 +81,7 @@ class _SecurityPageState extends State<SecurityPage> {
             TabTitle(s.securityCenter, inList: true),
             _ScoreCard(score: score, checks: checks),
             const SizedBox(height: 8),
+            _EngineCard(status: app.core.status),
             for (final c in checks)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -430,6 +434,66 @@ class _Diagnostics extends StatelessWidget {
               ),
             ),
             child: Text(s.engineLogs),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Which engine carries the traffic now: Mozilla directly, or Mozilla
+/// through the WARP backup. Information, not a check: it does not count
+/// in the score, since either way the traffic leaves through Mozilla.
+class _EngineCard extends StatelessWidget {
+  const _EngineCard({required this.status});
+  final CoreStatus? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final path = enginePath(status);
+    final viaWarp =
+        path == EnginePath.mozillaViaWarp || path == EnginePath.warpStarting;
+    final (value, explain) = switch (path) {
+      EnginePath.none => (s.engineMozilla, s.engineExplainOff),
+      EnginePath.mozilla => (s.engineMozillaDirect, s.engineExplainDirect),
+      EnginePath.warpStarting => (s.engineWarpStarting, s.engineExplainWarp),
+      EnginePath.mozillaViaWarp => (s.engineViaWarp, s.engineExplainWarp),
+    };
+    final color = viaWarp ? warpOrange : Palette.textSoft;
+    return GlassCard(
+      key: const ValueKey('security-engine'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            child: viaWarp
+                ? const CloudflareLogo(height: 16)
+                : Icon(Icons.memory_rounded, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${s.engine}: $value',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: viaWarp ? warpOrange : null,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  explain,
+                  style: const TextStyle(
+                    color: Palette.textMuted,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

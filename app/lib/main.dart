@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,7 @@ import 'ui/automation_page.dart' show pushAutomation;
 /// talks to the core through its local API.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(aetherLicense);
   AndroidCore.listenForHomeRequests();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
@@ -49,6 +51,20 @@ Future<void> main() async {
   );
   runApp(
     VpnApp(core: core, settings: settings, prefs: prefs, history: history),
+  );
+}
+
+/// The WARP backup engine (libaether.so, run by the core) is Aether, under
+/// the GNU AGPLv3; its source is at github.com/arman-org/Aether (tag
+/// arman-v2.4.0-1), a build of github.com/CluvexStudio/Aether.
+Stream<LicenseEntry> aetherLicense() async* {
+  final text = await rootBundle.loadString(
+    'assets/licenses/aether-LICENSE.txt',
+  );
+  yield LicenseEntryWithLineBreaks(
+    const ['Aether (WARP backup engine)'],
+    'Source: https://github.com/arman-org/Aether/tree/arman-v2.4.0-1 '
+    '(build of https://github.com/CluvexStudio/Aether)\n\n$text',
   );
 }
 

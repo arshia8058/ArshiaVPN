@@ -159,6 +159,8 @@ void main() {
         for (final file in [
           'ArshiaVPN-Windows-x64.zip',
           'ArshiaVPN-Linux-amd64.tar.gz',
+          // The test machine's own Linux archive is checked: arm64 too.
+          'ArshiaVPN-Linux-arm64.tar.gz',
           'ArshiaVPN-macOS.tar.gz',
           'ArshiaVPN-universal.apk',
         ])

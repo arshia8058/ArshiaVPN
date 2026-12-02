@@ -32,6 +32,38 @@ class S {
     return out.toString();
   }
 
+  // Engine and the WARP backup.
+  String get engineMozilla => _p('Mozilla', 'موزیلا');
+  String get engineMozillaDirect => _p('Mozilla · direct', 'موزیلا · مستقیم');
+  String get engineViaWarp =>
+      _p('Mozilla · via WARP backup', 'موزیلا · از راه پشتیبان WARP');
+  String get engineWarpStarting =>
+      _p('Trying the WARP backup…', 'در حال امتحان پشتیبان WARP…');
+  String get engineWarpSearching => _p(
+    'WARP backup lost its tunnel; finding another…',
+    'تونل پشتیبان WARP قطع شد؛ در حال پیدا کردن راه دیگر…',
+  );
+  String get warpBackup => _p(
+    'Backup connection (Cloudflare WARP)',
+    'اتصال پشتیبان (Cloudflare WARP)',
+  );
+  String get warpBackupHint => _p(
+    'If Mozilla is blocked on your network, reach it through Cloudflare WARP. Your traffic still leaves through Mozilla.',
+    'اگر موزیلا در اینترنت شما مسدود باشد، از راه Cloudflare WARP به آن وصل می‌شود. ترافیک شما همچنان از موزیلا خارج می‌شود.',
+  );
+  String get warpNotInBuild => _p('Not part of this build', 'در این نسخه نیست');
+  String get warpDetails => _p('WARP backup details', 'جزئیات پشتیبان WARP');
+  String get engineExplainDirect => _p(
+    'Connected straight to Mozilla\'s proxies.',
+    'مستقیم به پروکسی‌های موزیلا وصل است.',
+  );
+  String get engineExplainWarp => _p(
+    'Mozilla was blocked on this network, so the app reaches it through Cloudflare WARP. Sites still see Mozilla\'s address.',
+    'موزیلا در این شبکه مسدود بود، پس برنامه از راه Cloudflare WARP به آن وصل شده است. سایت‌ها همچنان آدرس موزیلا را می‌بینند.',
+  );
+  String get engineExplainOff => _p('The VPN is off.', 'VPN خاموش است.');
+  String get warpSessions => _p('Via WARP backup', 'با پشتیبان WARP');
+
   // Navigation.
   String get home => _p('Home', 'خانه');
   String get servers => _p('Servers', 'سرورها');
@@ -273,13 +305,13 @@ class S {
   String get version => _p('Version', 'نسخه');
   String get engine => _p('Engine', 'موتور');
   String get engineDesc => _p(
-    'Mozilla VPN network ("Fenix"): Firefox Account, Guardian pass, Fastly TLS / HTTP/2 / HTTP/3 MASQUE proxies.',
-    'شبکه Mozilla VPN («Fenix»): حساب فایرفاکس، مجوز Guardian و پراکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE فستلی.',
+    'Mozilla VPN network ("Fenix"): Firefox Account, Guardian pass, Fastly TLS / HTTP/2 / HTTP/3 MASQUE proxies. Optional backup: Cloudflare WARP (Aether) carries the way to Mozilla when Mozilla is blocked; the traffic still leaves through Mozilla.',
+    'شبکه Mozilla VPN («Fenix»): حساب فایرفاکس، مجوز Guardian و پراکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE فستلی. پشتیبان اختیاری: وقتی موزیلا مسدود باشد، Cloudflare WARP (Aether) راه رسیدن به موزیلا را فراهم می‌کند؛ ترافیک همچنان از موزیلا خارج می‌شود.',
   );
   String get license => _p('License', 'مجوز');
   String get licenseText => _p(
-    'GPLv3. Based on armanlife/arman-vpn-client and hev-socks5-tunnel. Unofficial; not affiliated with Mozilla.',
-    'GPLv3. بر پایه armanlife/arman-vpn-client و hev-socks5-tunnel. غیررسمی؛ وابسته به موزیلا نیست.',
+    'GPLv3. Based on armanlife/arman-vpn-client and hev-socks5-tunnel; the WARP backup runs Aether (AGPLv3, CluvexStudio/Aether). Unofficial; not affiliated with Mozilla or Cloudflare.',
+    'GPLv3. بر پایه armanlife/arman-vpn-client و hev-socks5-tunnel؛ پشتیبان WARP با Aether اجرا می‌شود (AGPLv3، CluvexStudio/Aether). غیررسمی؛ وابسته به موزیلا یا کلودفلر نیست.',
   );
   String get sourceCode => _p('Source code', 'کد منبع');
   String get openSourceLicenses =>

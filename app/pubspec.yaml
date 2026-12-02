@@ -2,7 +2,7 @@ name: arshia_vpn
 description: "ArshiaVPN — Android client for the Go VPN core"
 publish_to: 'none'
 
-version: 2.0.0+2002
+version: 2.1.0+2003
 
 environment:
   sdk: ^3.13.5
@@ -35,6 +35,10 @@ flutter:
     # Country flags from flag-icons (MIT, assets/flags/LICENSE), the same
     # SVG files as the core's web dashboard.
     - assets/flags/
+    # Cloudflare's cloud, which stands for WARP (its own logo).
+    - assets/brand/cloudflare.svg
+    # The WARP backup engine's license (Aether, AGPLv3), on the licenses page.
+    - assets/licenses/aether-LICENSE.txt
     - assets/fonts/Inter/OFL.txt
 
   fonts:

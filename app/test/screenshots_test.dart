@@ -72,13 +72,19 @@ void main() {
       Future<void> shot(WidgetTester tester, String screen) =>
           expectLater(find.byType(VpnApp), matchesGoldenFile(out(screen)));
 
-      for (final state in ['off', 'connecting', 'connected']) {
+      for (final state in ['off', 'connecting', 'connected', 'warp']) {
         testWidgets('home $state $lang $name', (tester) async {
           final h = await open(tester, state);
           await shot(tester, 'home_$state');
           h.dispose();
         }, skip: !_on);
       }
+
+      testWidgets('security warp $lang $name', (tester) async {
+        final h = await open(tester, 'warp', tab: 2);
+        await shot(tester, 'security_warp');
+        h.dispose();
+      }, skip: !_on);
 
       testWidgets('tabs $lang $name', (tester) async {
         final h = await open(tester, 'connected', tab: 1);
@@ -132,6 +138,8 @@ void main() {
             120,
             scrollable: find.byType(Scrollable).first,
           );
+          await tester.ensureVisible(find.text(settingsText[i]).last);
+          await tester.pumpAndSettle();
           await tester.tap(find.text(settingsText[i]).last);
           await tester.pumpAndSettle();
           await shot(tester, names[i]);

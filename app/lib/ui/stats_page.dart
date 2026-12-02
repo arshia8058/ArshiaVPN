@@ -11,6 +11,7 @@ import 'history_page.dart';
 import 'home_page.dart' show VpnPhase, vpnPhase;
 import 'strings.dart';
 import 'theme.dart';
+import 'widgets.dart' show warpOrange;
 
 /// Live speed, this session's totals, delay and stability, the data used
 /// through Mozilla, and the latest connections.
@@ -101,6 +102,23 @@ class _StatsPageState extends State<StatsPage> {
                 (
                   s.jitter,
                   jitter == null ? '—' : '${s.n(jitter.round())} ${s.ms}',
+                  null,
+                ),
+                (
+                  s.engine,
+                  current == null
+                      ? '—'
+                      : current.viaWarp
+                      ? 'Mozilla + WARP'
+                      : 'Mozilla',
+                  current?.viaWarp ?? false ? warpOrange : null,
+                ),
+                (
+                  s.warpSessions,
+                  s.n(
+                    '${app.history.entries.where((e) => e.viaWarp).length}'
+                    ' / ${app.history.entries.length}',
+                  ),
                   null,
                 ),
               ],
@@ -395,7 +413,11 @@ class SessionTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        [when, if (reason.isNotEmpty) reason].join(' · '),
+        [
+          when,
+          if (e.viaWarp) 'WARP',
+          if (reason.isNotEmpty) reason,
+        ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Palette.textMuted, fontSize: 12.5),

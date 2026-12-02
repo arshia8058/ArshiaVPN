@@ -162,13 +162,16 @@ void main() {
     addTearDown(() => SplitTunnelPage.source = const AndroidAppRoutingSource());
     final h = Harness(demoApi(state: 'connected'), tab: 4);
     await h.pump(tester);
-    await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == 'aqua',
-      ),
+    final aqua = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == 'aqua',
     );
+    await tester.ensureVisible(aqua);
+    await tester.pumpAndSettle();
+    await tester.tap(aqua);
     await tester.pumpAndSettle();
     expect(h.prefs.accent.name, 'aqua');
+    await tester.ensureVisible(find.text('Split tunneling'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Split tunneling'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Exclude selected apps'));
@@ -198,6 +201,100 @@ void main() {
     await tester.tap(find.text('Trust current Wi-Fi'));
     await tester.pumpAndSettle();
     expect(h.prefs.trustedSsids, ['Home-5G']);
+    h.dispose();
+  });
+
+  testWidgets('home names the engine: Mozilla directly', (tester) async {
+    final h = Harness(demoApi(state: 'connected'));
+    await h.pump(tester);
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Engine: Mozilla · direct'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('home names the engine: Mozilla via the WARP backup', (
+    tester,
+  ) async {
+    final h = Harness(demoApi(state: 'warp'));
+    await h.pump(tester);
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Engine: Mozilla · via WARP backup'), findsOneWidget);
+    expect(h.history.current?.viaWarp, isTrue);
+    h.dispose();
+  });
+
+  testWidgets('a WARP backup without its tunnel is never shown connected', (
+    tester,
+  ) async {
+    final h = Harness(demoApi(state: 'warp_lost'));
+    await h.pump(tester);
+    expect(find.text('Connected'), findsNothing);
+    expect(find.text('Protected'), findsNothing);
+    expect(
+      find.text('WARP backup lost its tunnel; finding another…'),
+      findsOneWidget,
+    );
+    h.dispose();
+  });
+
+  testWidgets('home says when it is trying the WARP backup', (tester) async {
+    final h = Harness(demoApi(state: 'warp_starting'));
+    await h.pump(tester);
+    expect(find.text('Connected'), findsNothing);
+    expect(find.text('Trying the WARP backup…'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('security shows the engine in use', (tester) async {
+    final h = Harness(demoApi(state: 'warp'), tab: 2);
+    await h.pump(tester);
+    expect(find.text('Engine: Mozilla · via WARP backup'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('settings: the WARP backup switch, on by default', (
+    tester,
+  ) async {
+    final h = Harness(demoApi(state: 'off'), tab: 4);
+    await h.pump(tester);
+    final row = find.byKey(const ValueKey('warp-backup'));
+    expect(row, findsOneWidget);
+    expect(find.text('Backup connection (Cloudflare WARP)'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.descendant(of: row, matching: find.byType(SwitchListTile)),
+          )
+          .value,
+      isTrue,
+    );
+    await tester.tap(row);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    final n = h.api.config['network']! as Map<String, Object?>;
+    expect(n['warp_enabled'], isFalse);
+    expect(n['warp_only'], isFalse);
+    expect(n['warp_always'], isFalse);
+    h.dispose();
+  });
+
+  testWidgets('settings: no WARP switch to turn on without the engine', (
+    tester,
+  ) async {
+    final api = demoApi(state: 'off')..warpAvailable = false;
+    final h = Harness(api, tab: 4);
+    await h.pump(tester);
+    final tile = tester.widget<SwitchListTile>(
+      find.descendant(
+        of: find.byKey(const ValueKey('warp-backup')),
+        matching: find.byType(SwitchListTile),
+      ),
+    );
+    expect(tile.value, isFalse);
+    expect(tile.onChanged, isNull);
+    expect(find.text('Not part of this build'), findsOneWidget);
     h.dispose();
   });
 

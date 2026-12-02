@@ -94,8 +94,8 @@ void main() {
           ),
           ('POST', '/api/system-proxy') => (200, {'mode': 'clear'}),
           ('POST', '/api/update/download') => (200, {'state': 'downloading'}),
-          ('DELETE', '/api/accounts/a') => (200, {}),
-          ('DELETE', '/api/signin/s') => (200, {}),
+          ('DELETE', '/api/accounts/a') => (200, <String, Object?>{}),
+          ('DELETE', '/api/signin/s') => (200, <String, Object?>{}),
           ('POST', '/api/signin/browser/proxy') => (
             200,
             {'address': '127.0.0.1:41234'},

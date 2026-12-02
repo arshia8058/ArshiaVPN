@@ -85,6 +85,28 @@ class SettingsTab extends StatelessWidget {
                   onTap: () => push(const AutomationPage()),
                 ),
                 SwitchRow(
+                  key: const ValueKey('warp-backup'),
+                  title: s.warpBackup,
+                  subtitle:
+                      app.core.status != null && !app.core.status!.warpAvailable
+                      ? s.warpNotInBuild
+                      : s.warpBackupHint,
+                  value: app.core.status?.warpOn ?? false,
+                  onChanged: app.core.status?.warpAvailable ?? false
+                      ? (v) => unawaited(_setWarpBackup(context, v))
+                      : null,
+                ),
+                if (app.core.status?.warpAvailable ?? false)
+                  NavRow(
+                    title: s.warpDetails,
+                    onTap: () => push(
+                      _EngineSection(
+                        title: s.warpDetails,
+                        section: SettingsSection.warp,
+                      ),
+                    ),
+                  ),
+                SwitchRow(
                   title: s.notifications,
                   value: AndroidCore.showSpeed.value,
                   onChanged: (v) => unawaited(
@@ -170,6 +192,22 @@ class SettingsTab extends StatelessWidget {
     );
   }
 
+  /// Turns the WARP backup on or off (network.warp_enabled). ArshiaVPN has
+  /// no other WARP mode: WARP is only ever a backup way to Mozilla, so
+  /// warp_always and warp_only are kept off.
+  Future<void> _setWarpBackup(BuildContext context, bool on) async {
+    final app = ArshiaScope.of(context);
+    tapFeedback(app.prefs.haptics);
+    try {
+      await app.core.editSettings((config) => setWarpBackup(config, on));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
   Future<void> _pickLanguage(BuildContext context) async {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
@@ -239,6 +277,43 @@ class SettingsTab extends StatelessWidget {
   }
 }
 
+/// Writes the WARP backup switch into the core's [config]: WARP may carry
+/// the way to Mozilla when Mozilla is blocked, and nothing more.
+void setWarpBackup(Map<String, Object?> config, bool on) {
+  final network = config['network'];
+  final n = network is Map<String, Object?> ? network : <String, Object?>{};
+  n['warp_enabled'] = on;
+  n['warp_always'] = false;
+  n['warp_only'] = false;
+  config['network'] = n;
+}
+
+/// One section of the engine's settings on a page of its own.
+class _EngineSection extends StatelessWidget {
+  const _EngineSection({required this.title, required this.section});
+  final String title;
+  final SettingsSection section;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = ArshiaScope.of(context);
+    return ListenableBuilder(
+      listenable: app.core,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: SafeArea(
+          top: false,
+          child: SettingsPage(
+            core: app.core,
+            settings: app.settings,
+            section: section,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The engine's own settings, each group on the page the engine's app had.
 class AdvancedPage extends StatelessWidget {
   const AdvancedPage({super.key});
@@ -252,6 +327,7 @@ class AdvancedPage extends StatelessWidget {
       (SettingsSection.connection, l.sectionConnection),
       (SettingsSection.routing, l.sectionRouting),
       (SettingsSection.dns, l.sectionDns),
+      (SettingsSection.warp, l.warp),
       (SettingsSection.relay, l.apiRelay),
       (SettingsSection.fragment, l.tlsFragment),
       (SettingsSection.upstreamProxy, l.upstreamProxy),
