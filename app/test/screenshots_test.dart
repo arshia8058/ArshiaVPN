@@ -9,12 +9,14 @@ library;
 import 'dart:io';
 
 import 'package:arshia_vpn/ui/app.dart';
+import 'package:arshia_vpn/ui/app_usage_page.dart';
 import 'package:arshia_vpn/ui/split_tunnel_page.dart';
 import 'package:arshia_vpn/engine/android_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_app_usage.dart';
 import 'support/harness.dart';
 
 final _on = Platform.environment['ARSHIA_SHOTS'] == '1';
@@ -111,6 +113,27 @@ void main() {
         }
         h.dispose();
       }, skip: !_on);
+
+      for (final access in [true, false]) {
+        testWidgets('app usage ${access ? 'data' : 'access'} $lang $name', (
+          tester,
+        ) async {
+          AppUsagePage.source = FakeAppUsage(access: access);
+          addTearDown(
+            () => AppUsagePage.source = const AndroidAppUsageSource(),
+          );
+          final h = await open(tester, 'connected', tab: 3);
+          await tester.scrollUntilVisible(
+            find.text(lang == 'fa' ? 'همه' : 'See all'),
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(find.byKey(const ValueKey('per-app-usage')));
+          await tester.pumpAndSettle();
+          await shot(tester, access ? 'app_usage' : 'app_usage_access');
+          h.dispose();
+        }, skip: !_on);
+      }
 
       testWidgets('pages $lang $name', (tester) async {
         SplitTunnelPage.source = _Apps();

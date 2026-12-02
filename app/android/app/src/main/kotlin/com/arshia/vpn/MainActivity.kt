@@ -210,6 +210,15 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                 }
+                // Per-app data usage (AppUsage.kt): Android's own count,
+                // behind the user's usage access.
+                "usageAccess" -> result.success(AppUsage.granted(this))
+                "openUsageAccess" -> result.success(AppUsage.openSettings(this))
+                "appUsage" -> {
+                    val start = call.argument<Number>("start")?.toLong() ?: 0L
+                    val end = call.argument<Number>("end")?.toLong() ?: System.currentTimeMillis()
+                    inBackground(result) { AppUsage.query(applicationContext, start, end) }
+                }
                 "installedApps" -> inBackground(result) { installedApps() }
                 "appIcon" -> {
                     val pkg = call.argument<String>("package") ?: ""

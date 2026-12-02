@@ -6,6 +6,7 @@ import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
 import 'app.dart';
+import 'app_usage_page.dart';
 import 'components.dart';
 import 'history_page.dart';
 import 'home_page.dart' show VpnPhase, vpnPhase;
@@ -126,9 +127,32 @@ class _StatsPageState extends State<StatsPage> {
                   ? null
                   : '${s.n(stats.probes.length)} ${s.tests}',
             ),
-            if (_usage != null) ...[
+            if (_usage != null || AppUsagePage.available)
               SectionLabel(s.dataUsage),
-              _UsageCard(usage: _usage!),
+            if (_usage != null) _UsageCard(usage: _usage!),
+            // Each app's data, from Android's own count (Android only).
+            if (AppUsagePage.available) ...[
+              if (_usage != null) const SizedBox(height: 8),
+              CardList(
+                children: [
+                  NavRow(
+                    key: const ValueKey('per-app-usage'),
+                    leading: Icon(
+                      Icons.apps_rounded,
+                      color: AccentScope.of(context).accent,
+                    ),
+                    title: s.appUsage,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ArshiaScope(
+                          state: app,
+                          child: const AppUsagePage(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
             SectionLabel(
               s.history,

@@ -295,6 +295,24 @@ class AndroidCore {
   static Future<Uint8List?> appIcon(String package) =>
       _channel.invokeMethod<Uint8List>('appIcon', {'package': package});
 
+  /// Whether the user allowed usage access (per-app data usage).
+  static Future<bool> usageAccess() async =>
+      await _channel.invokeMethod<bool>('usageAccess') ?? false;
+
+  /// Opens Android's usage-access settings; false when there are none.
+  static Future<bool> openUsageAccess() async =>
+      await _channel.invokeMethod<bool>('openUsageAccess') ?? false;
+
+  /// Android's count of each app's bytes from [start] to [end]
+  /// (AppUsage.kt); null when the phone could not be asked.
+  static Future<Map<Object?, Object?>?> appUsage(
+    DateTime start,
+    DateTime end,
+  ) => _channel.invokeMapMethod<Object?, Object?>('appUsage', {
+    'start': start.millisecondsSinceEpoch,
+    'end': end.millisecondsSinceEpoch,
+  });
+
   /// Which apps use the VPN.
   static Future<AppRouting> appRouting() async {
     final m =

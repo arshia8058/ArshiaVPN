@@ -383,6 +383,56 @@ class S {
       _p('Suggested for your region', 'پیشنهادی برای منطقه شما');
   String get done => _p('Done', 'تمام');
 
+  // Per-app data usage (Android's own count).
+  String get appUsage => _p('Per-app usage', 'مصرف هر برنامه');
+  String get last7 => _p('Last 7 days', '۷ روز اخیر');
+  String get thisMonth => _p('This month', 'این ماه');
+  String get wifi => _p('Wi-Fi', 'Wi-Fi');
+  String get mobileData => _p('Mobile data', 'داده همراه');
+  String get mobileShort => _p('Mobile', 'همراه');
+  String get deviceWide => _p(
+    'Device-wide: all of each app\'s data on Wi-Fi and mobile, with or without the VPN. Android does not split out what went through the VPN.',
+    'کل دستگاه: همه‌ی داده‌ی هر برنامه روی Wi-Fi و داده همراه، با VPN یا بدون آن. اندروید سهم VPN را جدا نمی‌کند.',
+  );
+  String get mobileNotCounted => _p(
+    'Mobile data is not included on Android 9 and older.',
+    'داده همراه در اندروید ۹ و قدیمی‌تر شمرده نمی‌شود.',
+  );
+  String get systemApps =>
+      _p('System / removed apps', 'سیستم / برنامه‌های حذف‌شده');
+  String get hotspot => _p('Hotspot & tethering', 'هات‌اسپات و اشتراک اینترنت');
+  String get noUsage =>
+      _p('No data used in this period', 'در این بازه داده‌ای مصرف نشده');
+  String get noAppMatch => _p('No app matches', 'برنامه‌ای پیدا نشد');
+  String get usageFailed => _p(
+    'Android did not give the usage figures. Pull down to try again.',
+    'اندروید آمار مصرف را نداد. برای تلاش دوباره صفحه را پایین بکشید.',
+  );
+  String get usageAccessTitle =>
+      _p('Allow usage access', 'اجازه دسترسی به آمار مصرف');
+  String get usageAccessBody => _p(
+    'Android counts the data every app uses. To show it here, ArshiaVPN needs "Usage access", which only you can turn on in Settings.',
+    'اندروید حجم داده‌ی مصرفی هر برنامه را می‌شمارد. برای نمایش آن در اینجا، ArshiaVPN به «دسترسی به داده‌های استفاده» نیاز دارد که فقط خودتان می‌توانید در تنظیمات روشنش کنید.',
+  );
+  String get usageAccessPrivacy => _p(
+    'The figures are read on this phone only and never sent anywhere.',
+    'این آمار فقط روی همین گوشی خوانده می‌شود و به هیچ‌جا فرستاده نمی‌شود.',
+  );
+  String get usageAccessSteps => _p(
+    'Find ArshiaVPN in the list and turn on "Permit usage access", then come back.',
+    'ArshiaVPN را در فهرست پیدا کنید، «اجازه دسترسی به داده‌های استفاده» را روشن کنید و برگردید.',
+  );
+  String get openUsageAccess =>
+      _p('Open usage access settings', 'باز کردن تنظیمات دسترسی');
+  String get noUsageSettings => _p(
+    'This device has no usage access settings.',
+    'این دستگاه تنظیمات دسترسی به آمار مصرف ندارد.',
+  );
+  String get appUsageAndroidOnly => _p(
+    'Per-app usage needs Android.',
+    'مصرف هر برنامه فقط روی اندروید کار می‌کند.',
+  );
+
   // Welcome.
   String get welcome => _p('Welcome to ArshiaVPN', 'به ArshiaVPN خوش آمدید');
   String get welcomeBody => _p(

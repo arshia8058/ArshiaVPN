@@ -18,6 +18,13 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         xmlns:tools="http://schemas.android.com/tools"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- Per-app data usage: Android's own count of each app's bytes
+         (NetworkStatsManager). Granted only by the user in Settings >
+         Usage access, which the app opens with an explanation. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:ignore="ProtectedPermissions" />
     <!-- Android TV: the same app, in the TV's apps row (the banner,
          LEANBACK_LAUNCHER below). Neither a touch screen nor a TV is
          required, so it installs on phones and TVs alike. -->
