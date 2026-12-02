@@ -357,7 +357,7 @@ func (d *Daemon) Run() error {
 	}
 	d.applyRouting(d.config().Routing)
 	go d.runRoutingUpdates()
-	go d.watchNetwork()
+	go d.watchNetwork(networkNow, networkWatchInterval)
 	go d.recordUsage()
 	d.superviseEngine()
 	d.CloseTunListener()
@@ -681,16 +681,19 @@ var (
 // network (Wi-Fi to Ethernet, another Wi-Fi, an address renewed), none, or
 // one back, so the proxy reconnects at once instead of finding out
 // connection by connection. The phone reports its own (NetworkChanged), and
-// where the networks cannot be read (macOS) nothing is watched.
-func (d *Daemon) watchNetwork() {
+// where the networks cannot be read (macOS) nothing is watched. The reader
+// and the interval are taken by the caller (networkNow,
+// networkWatchInterval), so this goroutine never reads the package
+// variables a test replaces after Run returned.
+func (d *Daemon) watchNetwork(read func() (string, bool), interval time.Duration) {
 	if runtime.GOOS == "android" {
 		return
 	}
-	last, ok := networkNow()
+	last, ok := read()
 	if !ok {
 		return
 	}
-	ticker := time.NewTicker(networkWatchInterval)
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -698,7 +701,7 @@ func (d *Daemon) watchNetwork() {
 			return
 		case <-ticker.C:
 		}
-		now, ok := networkNow()
+		now, ok := read()
 		if !ok || now == last {
 			continue
 		}
