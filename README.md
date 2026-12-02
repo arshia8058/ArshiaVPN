@@ -77,6 +77,7 @@ network (Fenix)" it means that engine.
 | Servers | List and dotted world map, cities per country, real delay tests ("Test ping"), favorites, Smart select (delay + this phone's own success history; Mozilla publishes no server load) |
 | Security Center | Encrypted tunnel, kill switch (Always-on + Block connections without VPN, read from Android), DNS through the tunnel, IPv6 leak protection, public IP and exit location — each marked Verified, Configured, Unavailable or Off; never guessed |
 | Statistics | Session and total traffic from the engine's counters, speed chart, connection-test history |
+| Per-app usage | Each app's data (Wi-Fi + mobile; today / 7 days / this month) from Android's own count, after the user allows Usage access. Device-wide: Android does not split out the VPN's share |
 | History | Local session log (start, end, duration, location, data) |
 | Automation | Connect on untrusted Wi-Fi / on mobile data, trusted Wi-Fi list, reconnect with backoff, restart watch after boot |
 | Split tunnel | All apps / only selected apps / bypass selected apps |
@@ -119,13 +120,13 @@ allowance per account; the app shows how much is used. No server, subscription o
    **From 1.x:** uninstall 1.x first — 2.x is signed with a new release key, so Android refuses to install it over
    1.x ("App not installed" / "package conflicts"). You will sign in again after installing.
 2. Download from [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest):
-   `ArshiaVPN-2.1.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.1.0-universal.apk`
+   `ArshiaVPN-2.2.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.2.0-universal.apk`
    (any phone).
 3. Open it and allow "Install unknown apps" for your browser / file manager when asked.
 4. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request (and the
    notification permission on Android 13+).
 
-Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.1.0-arm64-v8a.apk` must show the
+Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.2.0-arm64-v8a.apk` must show the
 certificate SHA-256 `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
 
 ### Build
@@ -147,8 +148,8 @@ Releases are signed outside CI from the unsigned artifact:
 
 ```bash
 apksigner sign --ks arshiavpn-release.jks --ks-key-alias arshiavpn \
-  --out ArshiaVPN-2.1.0-arm64-v8a.apk ArshiaVPN-2.1.0-arm64-v8a-unsigned.apk
-apksigner verify --verbose --print-certs ArshiaVPN-2.1.0-arm64-v8a.apk
+  --out ArshiaVPN-2.2.0-arm64-v8a.apk ArshiaVPN-2.2.0-arm64-v8a-unsigned.apk
+apksigner verify --verbose --print-certs ArshiaVPN-2.2.0-arm64-v8a.apk
 ```
 
 Alternatively add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (and optionally `ANDROID_KEY_ALIAS`) as
@@ -174,7 +175,7 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # docs
   metadata.
 - The WARP backup (on by default) involves Cloudflare only when Mozilla is not reachable directly; see "How the
   WARP backup works". Turn it off in Settings if you never want Cloudflare in the path.
-- History and statistics stay on the phone. Updates are only offered (from this repository's releases), never
+- History, statistics and per-app usage stay on the phone. Updates are only offered (from this repository's releases), never
   installed silently.
 
 ### Android limitations
@@ -248,6 +249,7 @@ VPN داخلی فایرفاکس استفاده می‌کند. هر جا در ب�
 - **مرکز امنیت:** تونل رمزگذاری‌شده، کیل‌سوییچ، DNS داخل تونل، جلوگیری از نشت IPv6، IP و موقعیت خروجی؛ هر مورد با
   وضعیت «تایید شده»، «تنظیم شده»، «نامشخص» یا «خاموش»؛ هیچ چیزی حدسی نشان داده نمی‌شود
 - **آمار و تاریخچه:** حجم و سرعت از شمارنده‌های خود موتور، تاریخچه نشست‌ها فقط روی گوشی
+- **مصرف هر برنامه:** حجم Wi-Fi و داده همراه هر برنامه (امروز / ۷ روز / این ماه) از شمارش خود اندروید، پس از اجازه «دسترسی به داده‌های استفاده»؛ کل دستگاه است و اندروید سهم VPN را جدا نمی‌کند
 - **خودکارسازی:** اتصال روی Wi-Fi ناامن یا داده همراه، فهرست Wi-Fi مطمئن، اتصال مجدد با فاصله افزایشی
 - **تونل‌زنی تفکیکی:** همه برنامه‌ها، فقط برنامه‌های انتخابی یا همه به جز برنامه‌های انتخابی
 - ناوبری پنج‌بخشی، فارسی (راست‌به‌چپ) و انگلیسی
@@ -261,7 +263,7 @@ VPN داخلی فایرفاکس استفاده می‌کند. هر جا در ب�
 ۱. **از نسخه ۲.۰:** نسخه ۲.۱ مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند. **از نسخه ۱:** اول نسخه ۱ را
 حذف کنید؛ نسخه ۲ با کلید امضای جدید امضا شده و اندروید آن را روی نسخه ۱ نصب نمی‌کند.
 ۲. از [صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) فایل
-`ArshiaVPN-2.1.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.1.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
+`ArshiaVPN-2.2.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.2.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
 ۳. فایل را باز کنید و اجازه نصب از منبع ناشناس را بدهید.
 ۴. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید را تایید کنید.
 

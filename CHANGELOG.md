@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+(nothing yet)
+
+## 2.2.0 — 2026-12-03
+
+### Per-app data usage / مصرف داده‌ی هر برنامه
+
+- **en:** Statistics → *Per-app usage*: the data each app used on the phone, today, in the last 7 days or this month,
+  on Wi-Fi and mobile data, download and upload, largest first, with a search (Persian/Arabic letters folded). The
+  figures are Android's own count (`NetworkStatsManager.querySummary`), read on the phone only. They are
+  **device-wide** and labelled so: Android counts a VPN's traffic to the app that made it, on the network under the
+  VPN, and has no public per-app count of the VPN's share (no `TYPE_VPN` template; the tunnel engine sees SOCKS
+  connections, not app UIDs), so no VPN-only split is shown or estimated. System UIDs and uninstalled apps are one
+  line, hotspot/tethering another. Needs *Usage access* (`PACKAGE_USAGE_STATS`), which only the user can turn on: the
+  page explains it, opens the setting and notices the grant (or its removal) on return; without it nothing is read.
+  Android 9 and older: mobile data needs the phone-state permission, which the app does not ask for, so it is shown
+  as not available rather than zero. Read off the UI thread, kept per range while the app runs, refreshed when the
+  page opens and on pull-to-refresh only (no polling).
+- **fa:** آمار ← *مصرف هر برنامه*: حجمی که هر برنامه روی گوشی مصرف کرده، امروز، ۷ روز اخیر یا این ماه، روی Wi-Fi و
+  داده همراه، دانلود و آپلود، به ترتیب بیشترین مصرف، با جستجو. اعداد شمارش خود اندروید است و فقط روی گوشی خوانده
+  می‌شود. این آمار **کل دستگاه** است و همین روی صفحه نوشته شده: اندروید ترافیک VPN را به برنامه‌ی سازنده‌اش روی
+  شبکه‌ی زیرین می‌شمارد و سهم VPN هر برنامه را جدا نمی‌کند، پس هیچ عدد تخمینی برای VPN نشان داده نمی‌شود. برنامه‌های
+  سیستمی و حذف‌شده یک ردیف‌اند و هات‌اسپات ردیفی دیگر. به «دسترسی به داده‌های استفاده» نیاز دارد که فقط کاربر
+  می‌تواند روشن کند: صفحه توضیح می‌دهد، تنظیمات را باز می‌کند و هنگام برگشت اجازه را تشخیص می‌دهد. در اندروید ۹ و
+  قدیمی‌تر داده همراه «در دسترس نیست» نوشته می‌شود، نه صفر. خواندن بیرون از رشته‌ی UI، نگهداری برای هر بازه، و
+  تازه‌سازی فقط با باز کردن صفحه یا کشیدن به پایین.
+
+### Fixes (debug pass) / رفع اشکال
+
+- **en:** A core that cannot start is now reported (the app's error, the tile/widget open the app) before the VPN
+  service starts, instead of a VPN briefly holding the phone's traffic with nothing behind it. A preferences file
+  with a value of the wrong type (damaged or hand-edited) no longer stops the app from starting every time; it falls
+  back to defaults. The Security tab asked Android for its state twice each time it was built.
+- **fa:** اگر هسته راه نیفتد، خطا پیش از روشن شدن سرویس VPN گزارش می‌شود و VPN بی‌پشتوانه ترافیک را نگه نمی‌دارد.
+  فایل تنظیماتی که مقدار نوع‌اشتباه دارد دیگر باعث نمی‌شود برنامه هر بار باز نشود. تب امنیت هر بار دو بار وضعیت را
+  از اندروید می‌پرسید.
+
 ### New app icon / آیکون جدید برنامه
 
 - **en:** A new mark everywhere on Android: a bold geometric "A" of two glowing emerald strokes with a keyhole in
