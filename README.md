@@ -91,7 +91,7 @@ allowance per account; the app shows how much is used. No server, subscription o
    1.x ("App not installed" / "package conflicts"). You will sign in again after installing.
 2. Download from [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest):
    `ArshiaVPN-2.0.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.0.0-universal.apk`
-   (any phone). `ArshiaVPN-2.0.0-debug.apk` is for testing only.
+   (any phone). `ArshiaVPN-2.0.0-debug.apk` (arm64-v8a, debuggable, debug key) is for testing only.
 3. Open it and allow "Install unknown apps" for your browser / file manager when asked.
 4. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request (and the
    notification permission on Android 13+).
@@ -104,7 +104,7 @@ certificate SHA-256 given in the release notes.
 CI does it: every push to `main` runs `go vet`/`go test` and `flutter analyze`/`flutter test`, then builds the APKs
 (`.github/workflows/android.yml`). Artifacts:
 
-- `ArshiaVPN-android` — release APKs per ABI and universal, plus `ArshiaVPN-<v>-debug.apk`
+- `ArshiaVPN-android` — release APKs per ABI and universal, plus `ArshiaVPN-<v>-debug.apk` (arm64-v8a)
 - `ArshiaVPN-android-unsigned` — universal and arm64-v8a release APKs with the signature removed and zipaligned
 
 Locally (x86_64 Linux/macOS with Go from `core/go.mod`, Flutter 3.50.1, JDK 17+, Android SDK and the NDK named in
@@ -212,7 +212,7 @@ VPN داخلی فایرفاکس استفاده می‌کند. هر جا در ب�
 نصب دوباره وارد حساب شوید.
 ۲. از [صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) فایل
 `ArshiaVPN-2.0.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.0.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
-فایل debug فقط برای آزمایش است.
+فایل debug (فقط arm64-v8a) برای آزمایش است.
 ۳. فایل را باز کنید و اجازه نصب از منبع ناشناس را بدهید.
 ۴. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید را تایید کنید.
 
