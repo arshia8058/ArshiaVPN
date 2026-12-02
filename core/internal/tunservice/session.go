@@ -60,8 +60,12 @@ const dialTimeout = 30 * time.Second
 // dnsIdle ends a DNS-over-TCP connection that long after it opened.
 const dnsIdle = 10 * time.Second
 
-// adapterCheck is how often the adapter is looked for while the TUN runs.
-var adapterCheck = 2 * time.Second
+// adapterCheck is how often the adapter is looked for while the TUN runs
+// (nanoseconds; atomic so that a test can shorten it while another test's
+// session still watches, go test -race).
+var adapterCheck atomic.Int64
+
+func init() { adapterCheck.Store(int64(2 * time.Second)) }
 
 // The service's own sockets for the programs that skip the VPN leave
 // outside the adapter, as the core's do; replaced in tests.
@@ -161,7 +165,7 @@ func (s *session) route() error {
 // watch ends the session when the adapter goes away (disabled in the
 // network settings, or removed), so the core can tell the user.
 func (s *session) watch() {
-	t := time.NewTicker(adapterCheck)
+	t := time.NewTicker(time.Duration(adapterCheck.Load()))
 	defer t.Stop()
 	for {
 		select {

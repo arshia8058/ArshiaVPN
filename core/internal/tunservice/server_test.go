@@ -385,9 +385,9 @@ func TestAStrangerGetsNothing(t *testing.T) {
 }
 
 func TestALostAdapterIsReported(t *testing.T) {
-	old := adapterCheck
-	adapterCheck = 10 * time.Millisecond
-	t.Cleanup(func() { adapterCheck = old })
+	old := adapterCheck.Load()
+	adapterCheck.Store(int64(10 * time.Millisecond))
+	t.Cleanup(func() { adapterCheck.Store(old) })
 	h := newHarness(t, Config{})
 	c := h.dial(t)
 	hello(t, c)

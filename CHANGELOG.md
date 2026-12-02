@@ -20,6 +20,12 @@
   Android TV و لوگوی داخل برنامه (سربرگ، درباره، پنجره‌ی ورود) به‌جای کره‌ی داخل سپر. فایل‌های برداری اصلی در
   `app/assets/branding/`؛ همه با `app/tool/arshia_icons.py` ساخته می‌شوند. اسکرین‌شات‌ها دوباره ساخته شدند.
 
+### Tests
+
+- `go test -race` found two more test-only data races: a test shortening the UDP keepalive times
+  (`proxy/udp_h2.go`) or the adapter check (`tunservice/session.go`) while an earlier test's connection or session
+  still read them. Those durations are now atomic.
+
 ## 2.1.0 — 2026-12-02
 
 ### From upstream Arman VPN 1.0.21 (2026-12-01)
