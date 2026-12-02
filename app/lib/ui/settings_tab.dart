@@ -388,7 +388,7 @@ class AboutPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Center(child: GlobeShieldLogo(size: 72)),
+            const Center(child: ArshiaLogo(size: 72)),
             const SizedBox(height: 10),
             const Center(child: Wordmark(size: 26)),
             const SizedBox(height: 4),

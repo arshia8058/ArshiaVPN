@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- The ArshiaVPN app icon: the emerald A-keyhole mark on a black/graphite
+       glass tile with a neon green underglow. Vector master of
+       arshiavpn-icon-1024.png (app/tool/arshia_icons.py). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E3338"/><stop offset="0.55" stop-color="#0B0C0D"/><stop offset="1" stop-color="#050606"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0.4" y2="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="under" cx="512" cy="1060" r="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#39FF14" stop-opacity="0.45"/><stop offset="0.5" stop-color="#39FF14" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#39FF14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emerald" x1="0" y1="190.1" x2="0" y2="873.9" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5CF2BE"/><stop offset="0.45" stop-color="#10B981"/><stop offset="1" stop-color="#0B8A5F"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="28" result="b1"/>
+      <feFlood flood-color="#39FF14" flood-opacity="0.55"/>
+      <feComposite in2="b1" operator="in" result="g1"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8" result="b2"/>
+      <feFlood flood-color="#10B981" flood-opacity="0.9"/>
+      <feComposite in2="b2" operator="in" result="g2"/>
+      <feMerge><feMergeNode in="g1"/><feMergeNode in="g2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="r"><rect width="1024" height="1024" rx="205"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="1024" height="1024" fill="url(#tile)"/>
+    <path d="M0 0H973L0 635Z" fill="url(#sheen)"/>
+    <rect width="1024" height="1024" fill="url(#under)"/>
+    <path filter="url(#glow)" fill="url(#emerald)" fill-rule="evenodd" d="M407.2,538.3L405,531.3L403.4,524.3L402.2,517.1L401.5,509.9L401.3,502.7L401.5,495.4L402.2,488.2L403.4,481.1L405,474L407.2,467.1L409.7,460.3L412.7,453.7L416.1,447.3L419.9,441.2L424.2,435.3L428.8,429.7L433.7,424.4L439,419.4L444.6,414.8L450.5,410.6L456.6,406.8L463,403.4L469.6,400.4L476.4,397.8L480.1,396.7L570.6,190.1L472.9,190.1L293.6,599.5L271.3,650.3L173.3,873.9L271,873.9L369,650.3L433.8,650.3L433.8,691.6L590.2,691.6L590.2,650.3L655,650.3L753,873.9L850.7,873.9L573.9,242.1L525,353.6L543.9,396.7L547.6,397.8L554.4,400.4L561,403.4L567.4,406.8L573.5,410.6L579.4,414.8L585,419.4L590.3,424.4L595.2,429.7L599.8,435.3L604.1,441.2L607.9,447.3L611.3,453.7L614.3,460.3L616.8,467.1L619,474L620.6,481.1L621.8,488.2L622.5,495.4L622.7,502.7L622.5,509.9L621.8,517.1L620.6,524.3L619,531.3L616.8,538.3L614.3,545.1L611.6,551.1L628.4,589.5L590.2,589.5L590.2,553.7L592.8,549.4L595.7,544L598.2,538.4L600.4,532.7L602.2,526.9L603.6,520.9L604.6,514.9L605.2,508.8L605.4,502.7L605.2,496.6L604.6,490.5L603.6,484.5L602.2,478.5L600.4,472.7L598.2,467L595.7,461.4L592.8,456L589.6,450.8L586.1,445.9L582.2,441.1L578,436.7L573.6,432.5L568.8,428.6L563.9,425.1L558.7,421.8L553.3,419L547.7,416.4L542,414.3L536.2,412.5L530.2,411.1L524.2,410.1L518.1,409.5L512,409.3L505.9,409.5L499.8,410.1L493.8,411.1L487.8,412.5L482,414.3L476.3,416.4L470.7,419L465.3,421.8L460.1,425.1L455.2,428.6L450.4,432.5L446,436.7L441.8,441.1L437.9,445.9L434.4,450.8L431.2,456L428.3,461.4L425.8,467L423.6,472.7L421.8,478.5L420.4,484.5L419.4,490.5L418.8,496.6L418.6,502.7L418.8,508.8L419.4,514.9L420.4,520.9L421.8,526.9L423.6,532.7L425.8,538.4L428.3,544L431.2,549.4L433.8,553.7L433.8,589.5L395.6,589.5L412.4,551.1L409.7,545.1ZM555.4,491.8L555.3,494.7L555,497.5L554.6,500.3L553.9,503.1L553.1,505.8L552.1,508.5L550.9,511L549.6,513.5L548.1,516L546.4,518.3L544.6,520.5L542.7,522.5L540.6,524.5L538.4,526.3L536.1,527.9L533.7,529.4L533.7,529.5L546.7,646L477.3,646L490.3,529.5L490.3,529.4L487.9,527.9L485.6,526.3L483.4,524.5L481.3,522.5L479.4,520.5L477.6,518.3L475.9,516L474.4,513.5L473.1,511L471.9,508.5L470.9,505.8L470.1,503.1L469.4,500.3L469,497.5L468.7,494.7L468.6,491.8L468.7,489L469,486.2L469.4,483.4L470.1,480.6L470.9,477.9L471.9,475.2L473.1,472.6L474.4,470.1L475.9,467.7L477.6,465.4L479.4,463.2L481.3,461.1L483.4,459.2L485.6,457.4L487.9,455.7L490.3,454.2L492.8,452.9L495.4,451.7L498,450.7L500.8,449.9L503.5,449.2L506.3,448.8L509.2,448.5L512,448.4L514.8,448.5L517.7,448.8L520.5,449.2L523.2,449.9L526,450.7L528.6,451.7L531.2,452.9L533.7,454.2L536.1,455.7L538.4,457.4L540.6,459.2L542.7,461.1L544.6,463.2L546.4,465.4L548.1,467.7L549.6,470.1L550.9,472.6L552.1,475.2L553.1,477.9L553.9,480.6L554.6,483.4L555,486.2L555.3,489Z"/>
+  </g>
+  <rect x="3" y="3" width="1018" height="1018" rx="203" fill="none" stroke="#5A626A" stroke-opacity="0.7" stroke-width="6"/>
+</svg>

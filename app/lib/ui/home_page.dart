@@ -113,7 +113,7 @@ class _Header extends StatelessWidget {
     final protected = phase == VpnPhase.connected;
     return Row(
       children: [
-        const GlobeShieldLogo(size: 34),
+        const ArshiaLogo(size: 34),
         const SizedBox(width: 10),
         const Expanded(
           child: Align(

@@ -10,6 +10,7 @@ import '../engine/core_api.dart';
 import '../engine/core_controller.dart';
 import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
+import 'components.dart' show ArshiaLogo;
 import 'format.dart';
 import 'widgets.dart';
 
@@ -250,6 +251,8 @@ class _SignInDialogState extends State<_SignInDialog> {
       insetPadding: tv
           ? const EdgeInsets.fromLTRB(40, 12, 40, 12)
           : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      // ArshiaVPN's mark above the title (not on a TV, short on height).
+      icon: tv ? null : const ArshiaLogo(size: 40),
       title: Text(
         s == null
             ? l.addAccount

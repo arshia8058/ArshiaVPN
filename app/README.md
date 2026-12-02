@@ -191,15 +191,31 @@ See [Routing](../core/doc/CONFIGURATION.md#routing) for the selection rules.
 
 ## Icons
 
-Every icon of the program comes from `tool/app_icon.png` (the fox shield,
-1024 px, transparent): `python tool/app_icons.py` (Pillow) writes the
-Android launcher icon (adaptive, over a blue gradient, and the older PNG),
-the Windows `app_icon.ico`, the web dashboard's `icon.png`, and the core's
-`appicon.ico` (its executable). The same script draws
-the tray icons, which show the connection state and are not made from the
-art (16 px cannot show it): a disk in the state's color with the logo's
-shield in white, for the app's tray (`assets/tray`) and the core's
-(`core/internal/desktop/tray`).
+Every Android icon comes from one mark, drawn in code by
+`tool/arshia_icons.py` (Pillow + shapely): a bold geometric **A** of two
+emerald (`#10B981`) strokes with a **keyhole** in its crossbar, on a
+black/graphite glass tile with a neon green (`#39FF14`) underglow. Run
+`python tool/arshia_icons.py` from `app/` (add `--previews DIR` for preview
+PNGs and a launcher mockup); it writes:
+
+- `assets/branding/arshiavpn-mark.svg`, `arshiavpn-icon.svg` — the vector
+  masters; `arshiavpn-icon-1024.png`; `play-store-512.png` (full bleed)
+- the adaptive launcher icon as VectorDrawables (`drawable/ic_launcher_foreground`,
+  `_background`, `_monochrome` for Android 13 themed icons; the mark sits in
+  the 66 dp safe zone) and the legacy `ic_launcher` / `ic_launcher_round` PNGs
+  for every density
+- `ic_stat_logo` (notification) and `ic_qs_tile` (Quick Settings): white
+  silhouettes of a simplified mark (no moat, larger keyhole) that reads at 24 dp
+- the home-screen widget's buttons (`widget_button_off/on/connecting`), the
+  Android TV banner, `assets/logo.png` and the README's `docs/images/logo.png`
+- `lib/ui/brand_mark.dart` — the outline that `ArshiaLogo` paints in the
+  header, About and the sign-in dialog
+
+The launch screen (`launch_background.xml`, and the Android 12+ splash in
+`values-v31` / `values-night-v31`) shows the adaptive foreground.
+
+The Windows/desktop icons and the core's web dashboard icon are not made by
+this script and still show the earlier art.
 
 ## Development
 

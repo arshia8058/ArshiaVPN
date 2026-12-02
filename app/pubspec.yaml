@@ -30,7 +30,7 @@ flutter:
   generate: true
 
   assets:
-    # The fox shield beside the app's name (tool/app_icons.py).
+    # The A-keyhole mark with its glow, 512 px (tool/arshia_icons.py).
     - assets/logo.png
     # Country flags from flag-icons (MIT, assets/flags/LICENSE), the same
     # SVG files as the core's web dashboard.

@@ -9,6 +9,8 @@ import 'format.dart';
 import 'strings.dart';
 import 'theme.dart';
 
+part 'brand_mark.dart';
+
 /// The glyphs of ArshiaVPN's own icon set, drawn with hairline strokes.
 enum Glyph {
   home,
@@ -191,55 +193,80 @@ class _GlyphPainter extends CustomPainter {
       old.glyph != glyph || old.color != color;
 }
 
-/// ArshiaVPN's mark: a globe inside a shield, in the accent.
-class GlobeShieldLogo extends StatelessWidget {
-  const GlobeShieldLogo({super.key, this.size = 34});
+/// ArshiaVPN's mark: a geometric "A" of two emerald strokes with a keyhole
+/// in its crossbar, softly glowing (the app icon's mark; geometry from
+/// tool/arshia_icons.py). [glow] off for small or busy places.
+class ArshiaLogo extends StatelessWidget {
+  const ArshiaLogo({super.key, this.size = 34, this.glow = true});
   final double size;
+  final bool glow;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: CustomPaint(painter: _LogoPainter(AccentScope.of(context).accent)),
+    child: CustomPaint(painter: _LogoPainter(glow: glow)),
   );
 }
 
+/// The mark's outline in its 1024-unit box.
+Path arshiaMarkPath() {
+  final path = Path()..fillType = PathFillType.evenOdd;
+  for (final ring in _markRings) {
+    path.moveTo(ring[0], ring[1]);
+    for (var i = 2; i < ring.length; i += 2) {
+      path.lineTo(ring[i], ring[i + 1]);
+    }
+    path.close();
+  }
+  return path;
+}
+
 class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.color);
-  final Color color;
+  _LogoPainter({required this.glow});
+  final bool glow;
+
+  static const emerald = Color(0xFF10B981);
+  static const emeraldLight = Color(0xFF5CF2BE);
+  static const emeraldDark = Color(0xFF0B8A5F);
+  static const neon = Color(0xFF39FF14);
+  static final Path _mark = arshiaMarkPath();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24);
-    final shield = _GlyphPainter._shield();
+    const b = _markBounds;
+    // The mark's longer side fills 86% of the box, centred.
+    final k = size.shortestSide * 0.86 / math.max(b.width, b.height);
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(k);
+    canvas.translate(-b.center.dx, -b.center.dy);
+    if (glow) {
+      canvas.drawPath(
+        _mark,
+        Paint()
+          ..color = neon.withValues(alpha: 0.35)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.4 / k),
+      );
+      canvas.drawPath(
+        _mark,
+        Paint()
+          ..color = emerald.withValues(alpha: 0.6)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 0.9 / k),
+      );
+    }
     canvas.drawPath(
-      shield,
+      _mark,
       Paint()
-        ..shader = LinearGradient(
+        ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.28),
-            color.withValues(alpha: 0.04),
-          ],
-        ).createShader(const Rect.fromLTWH(5, 3.5, 14, 17)),
+          colors: [emeraldLight, emerald, emeraldDark],
+          stops: [0, 0.45, 1],
+        ).createShader(b),
     );
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(shield, p);
-    final g = p..strokeWidth = 1.0;
-    const c = Offset(12, 11.6);
-    canvas.drawCircle(c, 4.2, g);
-    canvas.drawOval(Rect.fromCenter(center: c, width: 3.6, height: 8.4), g);
-    canvas.drawLine(c - const Offset(4.2, 0), c + const Offset(4.2, 0), g);
-    canvas.drawLine(c - const Offset(3.6, 2.1), c + const Offset(3.6, -2.1), g);
-    canvas.drawLine(c - const Offset(3.6, -2.1), c + const Offset(3.6, 2.1), g);
   }
 
   @override
-  bool shouldRepaint(_LogoPainter old) => old.color != color;
+  bool shouldRepaint(_LogoPainter old) => old.glow != glow;
 }
 
 /// "Arshia" with "VPN" in a quieter tone.

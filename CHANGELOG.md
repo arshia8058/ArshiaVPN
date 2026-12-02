@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### New app icon / آیکون جدید برنامه
+
+- **en:** A new mark everywhere on Android: a bold geometric "A" of two glowing emerald strokes with a keyhole in
+  its crossbar, on a polished black/graphite glass tile with a neon green underglow. Adaptive launcher icon as
+  vectors (foreground in the 66 dp safe zone, glass background, monochrome layer for Android 13 themed icons),
+  legacy and round PNGs for every density, Play Store 512 px icon, notification and Quick Settings icons (a
+  simplified silhouette whose keyhole still reads at 24 dp), the launch screen and Android 12+ splash, the
+  home-screen widget's buttons, the Android TV banner, and the in-app logo (header, About, sign-in dialog), which
+  replaces the globe-in-shield. Vector masters in `app/assets/branding/`; all made by `app/tool/arshia_icons.py`.
+  Screenshots regenerated.
+- **fa:** نشان تازه در همه‌جای اندروید: حرف «A» هندسی و پررنگ از دو خط زمردی درخشان که در میله‌ی وسطش یک سوراخ
+  کلید است، روی کاشی شیشه‌ای براق مشکی/گرافیتی با درخشش نئونی سبز از پایین. آیکون تطبیقی لانچر به‌صورت برداری
+  (پیش‌زمینه در محدوده‌ی امن ۶۶dp، پس‌زمینه‌ی شیشه‌ای، لایه‌ی تک‌رنگ برای آیکون‌های تم‌دار اندروید ۱۳)، PNGهای
+  قدیمی و گرد برای همه‌ی تراکم‌ها، آیکون ۵۱۲ پیکسلی Play Store، آیکون اعلان و کاشی تنظیمات سریع (نسخه‌ی ساده‌شده
+  که سوراخ کلیدش در ۲۴dp هم دیده می‌شود)، صفحه‌ی شروع و اسپلش اندروید ۱۲ به بعد، دکمه‌های ویجت صفحه‌ی اصلی، بنر
+  Android TV و لوگوی داخل برنامه (سربرگ، درباره، پنجره‌ی ورود) به‌جای کره‌ی داخل سپر. فایل‌های برداری اصلی در
+  `app/assets/branding/`؛ همه با `app/tool/arshia_icons.py` ساخته می‌شوند. اسکرین‌شات‌ها دوباره ساخته شدند.
+
 ## 2.1.0 — 2026-12-02
 
 ### From upstream Arman VPN 1.0.21 (2026-12-01)
