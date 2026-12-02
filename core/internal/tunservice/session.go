@@ -67,11 +67,24 @@ var adapterCheck atomic.Int64
 
 func init() { adapterCheck.Store(int64(2 * time.Second)) }
 
-// The service's own sockets for the programs that skip the VPN leave
-// outside the adapter, as the core's do; replaced in tests.
+// egressHooks put the service's own sockets for the programs that skip
+// the VPN outside the adapter, as the core's are; replaced in tests,
+// atomically, since a session of an earlier test may still be closing
+// (go test -race).
+type egressHooks struct {
+	set   func(index uint32, luid uint64)
+	clear func()
+}
+
+var egressFns atomic.Pointer[egressHooks]
+
+func init() { egressFns.Store(&egressHooks{set: egress.SetTun, clear: egress.ClearTun}) }
+
+func setEgress(index uint32, luid uint64) { egressFns.Load().set(index, luid) }
+
+func clearEgress() { egressFns.Load().clear() }
+
 var (
-	setEgress   = egress.SetTun
-	clearEgress = egress.ClearTun
 	// dialDirect connects a program that skips the VPN directly, a name
 	// through the physical network's DNS.
 	dialDirect tun.Dialer = func(ctx context.Context, target string) (net.Conn, error) {

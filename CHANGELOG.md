@@ -61,6 +61,8 @@
 - `go test -race` found two more test-only data races: a test shortening the UDP keepalive times
   (`proxy/udp_h2.go`) or the adapter check (`tunservice/session.go`) while an earlier test's connection or session
   still read them. Those durations are now atomic.
+- One more, in `tunservice`: a test restored the egress hooks (`setEgress`/`clearEgress`) while an earlier
+  session was still closing and calling them. The hooks are now read through an atomic pointer.
 
 ## 2.1.0 — 2026-12-02
 

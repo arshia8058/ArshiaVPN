@@ -74,9 +74,8 @@ func newHarness(t *testing.T, cfg Config) *harness {
 	h := &harness{devices: make(chan *fakeDevice, 4), filters: make(chan *fakeFilters, 4)}
 	h.up.Store(true)
 	// The test's own sockets stay as they are.
-	oldSet, oldClear := setEgress, clearEgress
-	setEgress, clearEgress = func(uint32, uint64) {}, func() {}
-	t.Cleanup(func() { setEgress, clearEgress = oldSet, oldClear })
+	old := egressFns.Swap(&egressHooks{set: func(uint32, uint64) {}, clear: func() {}})
+	t.Cleanup(func() { egressFns.Store(old) })
 	if cfg.Version == "" {
 		cfg.Version = "1.2.3"
 	}
