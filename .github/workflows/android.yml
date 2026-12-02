@@ -79,6 +79,12 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     steps:
+      - name: Free disk space
+        # Three release builds and a debug build fill the runner's disk.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
@@ -130,8 +136,11 @@ jobs:
           flutter build apk --release --dart-define=APP_VERSION=$v
           cp build/app/outputs/flutter-apk/app-release.apk "../out/ArshiaVPN-$v-universal.apk"
           cp build/app/outputs/flutter-apk/app-release.apk ../out/ArshiaVPN.apk
-          # A debug build (debuggable, debug key) for testing on a device.
-          flutter build apk --debug --dart-define=APP_VERSION=$v
+          # A debug build (debuggable, debug key, arm64-v8a) for testing on a
+          # device. The release intermediates go first: the disk is small.
+          rm -rf build/app/intermediates build/app/tmp
+          df -h .
+          flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION=$v
           cp build/app/outputs/flutter-apk/app-debug.apk "../out/ArshiaVPN-$v-debug.apk"
           cd ../out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Unsigned release APKs
