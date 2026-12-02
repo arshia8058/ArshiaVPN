@@ -1,0 +1,32 @@
+ArshiaVPN
+Copyright (C) 2026 arshia8058 and contributors
+Licensed under the GNU General Public License v3 (see LICENSE).
+
+ArshiaVPN is a fork of Arman VPN (https://github.com/armanlife/arman-vpn-client),
+GNU GPLv3, Copyright its authors. ArshiaVPN 2.1 includes the changes of
+Arman VPN 1.0.21 (2026-12-01), among them the WARP backup.
+
+Bundled third-party software
+----------------------------
+
+Aether — the WARP backup's engine (app: lib/<abi>/libaether.so)
+  https://github.com/CluvexStudio/Aether
+  License: GNU Affero General Public License v3 (app/assets/licenses/aether-LICENSE.txt,
+  also shown in the app under About → Open-source licenses).
+  The binary shipped is the build of release "arman-v2.4.0-1" of
+  https://github.com/arman-org/Aether (Aether without Tor, Psiphon or the
+  pluggable transports), as pinned by upstream Arman VPN 1.0.21. Its complete
+  corresponding source is at
+  https://github.com/arman-org/Aether/tree/arman-v2.4.0-1 ; the SHA-256 of each
+  archive is pinned in .github/actions/warp-engine/action.yml. Aether runs as a
+  separate program started by the core; it is not linked into ArshiaVPN.
+
+hev-socks5-tunnel — https://github.com/heiher/hev-socks5-tunnel (MIT),
+  with lwIP (BSD) and libyaml (MIT).
+flag-icons — https://github.com/lipis/flag-icons (MIT).
+Inter and Vazirmatn fonts — SIL Open Font License 1.1.
+Go modules of the core — see core/go.mod for each module and its license.
+
+Trademarks: "Mozilla" and "Firefox" are trademarks of the Mozilla Foundation;
+"Cloudflare" and "WARP" are trademarks of Cloudflare, Inc. ArshiaVPN is not
+affiliated with or endorsed by either.

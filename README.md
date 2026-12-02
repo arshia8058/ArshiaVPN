@@ -2,7 +2,7 @@
   <img src="docs/images/logo.png" width="128" alt="ArshiaVPN logo">
 </p>
 
-<h1 align="center">ArshiaVPN 2.0</h1>
+<h1 align="center">ArshiaVPN 2.1</h1>
 
 <p align="center">
   Android VPN client for Mozilla's VPN network — sign in with a free Firefox Account, no server of your own.<br>
@@ -12,6 +12,7 @@
 
 <p align="center">
   <img src="docs/screenshots/v2/home_connected_en_large.png" width="250" alt="Home">
+  <img src="docs/screenshots/v2/home_warp_en_large.png" width="250" alt="Home via the WARP backup">
   <img src="docs/screenshots/v2/servers_map_en_large.png" width="250" alt="Servers map">
   <img src="docs/screenshots/v2/security_en_large.png" width="250" alt="Security Center">
 </p>
@@ -31,7 +32,8 @@ ArshiaVPN is an Android app (Android 8.0+, package `com.arshia.vpn`) that carrie
 Mozilla's VPN proxy network — the network Firefox's built-in VPN uses. **It has one engine only: the
 Mozilla/Firefox engine** (Firefox Account → Guardian proxy pass → Mozilla's TLS / HTTP/2 / HTTP/3 MASQUE proxies).
 There is no VLESS, VMess, Reality, sing-box or any other protocol, and no admin backend or server of ours: the app
-talks only to Mozilla's services and the proxies Mozilla runs.
+talks only to Mozilla's services and the proxies Mozilla runs — and, only as an optional backup when Mozilla is
+blocked on your network, to Cloudflare WARP (see below).
 
 It is a fork of [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3) with an
 Android-only focus, a new name and a redesigned interface.
@@ -40,6 +42,32 @@ Android-only focus, a new name and a redesigned interface.
 *not* the paid Mozilla VPN app (WireGuard). It contains no Firefox code; its Go core signs in to Firefox Accounts as a
 Firefox client and uses the same proxy service that Firefox's built-in VPN uses. Where the app says "Mozilla VPN
 network (Fenix)" it means that engine.
+
+### What's new in 2.1
+
+- **Backup connection (Cloudflare WARP)** — ported from upstream Arman VPN 1.0.21. When Mozilla's servers do not
+  answer directly on your network, the core starts Cloudflare WARP (the [Aether](https://github.com/CluvexStudio/Aether)
+  engine, bundled as `libaether.so`) and reaches Mozilla *through* it. Mozilla stays the engine and the exit: sites
+  still see Mozilla's address. Settings → *Backup connection (Cloudflare WARP)*, on by default as upstream; details,
+  a WARP test and its log under *WARP backup details*. There is no "WARP only" mode and no site is sent past Mozilla.
+- Home and the Security Center show which engine is in use: *Mozilla · direct* or *Mozilla · via WARP backup*;
+  Statistics and History record it per session. Connected is never shown while the WARP backup has lost its tunnel.
+- Upstream 1.0.21 fixes: upstream-proxy detection (SOCKS5/HTTP) and test, Guardian route remembered per network,
+  edge-scan and repeated-failure fixes, the phone's time zone in the core (data usage days start at local midnight),
+  Android 13 themed launcher icon, more flags.
+- Debug pass: see [CHANGELOG.md](CHANGELOG.md).
+- **Updates in place over 2.0** (same signing key).
+
+#### How the WARP backup works (and what it means for privacy)
+
+1. A connection to Mozilla is tried directly first. If it has not got through after a few seconds, the WARP engine
+   starts beside it; if the direct one fails, the connection is made again through WARP.
+2. On first use the engine registers a free WARP device identity with Cloudflare's API and keeps it in the app's
+   private storage.
+3. Through WARP, Cloudflare sees that you connect, and to which Mozilla server — but only encrypted TLS/MASQUE
+   traffic to Mozilla, never the sites you visit. Mozilla sees the same as without WARP.
+4. WARP stops when you disconnect, when you change networks (the next connection tries Mozilla directly again), or
+   when you turn the switch off. An upstream proxy you set yourself takes precedence over WARP.
 
 ### What's new in 2.0
 
@@ -87,21 +115,23 @@ allowance per account; the app shows how much is used. No server, subscription o
 
 ### Install
 
-1. **Uninstall ArshiaVPN 1.x first.** 2.0 is signed with a new release key, so Android refuses to install it over
+1. **From 2.0:** 2.1 installs over it in place (same signing key); your accounts and settings stay.
+   **From 1.x:** uninstall 1.x first — 2.x is signed with a new release key, so Android refuses to install it over
    1.x ("App not installed" / "package conflicts"). You will sign in again after installing.
 2. Download from [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest):
-   `ArshiaVPN-2.0.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.0.0-universal.apk`
-   (any phone). `ArshiaVPN-2.0.0-debug.apk` (arm64-v8a, debuggable, debug key) is for testing only.
+   `ArshiaVPN-2.1.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.1.0-universal.apk`
+   (any phone).
 3. Open it and allow "Install unknown apps" for your browser / file manager when asked.
 4. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request (and the
    notification permission on Android 13+).
 
-Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.0.0-arm64-v8a.apk` must show the
-certificate SHA-256 given in the release notes.
+Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.1.0-arm64-v8a.apk` must show the
+certificate SHA-256 `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
 
 ### Build
 
-CI does it: every push to `main` runs `go vet`/`go test` and `flutter analyze`/`flutter test`, then builds the APKs
+CI does it: every push to `main` runs `go vet`/`go test -race`/staticcheck and `flutter analyze`/`flutter test`,
+downloads the pinned WARP engine (`.github/actions/warp-engine`, SHA-256 checked) and builds the APKs
 (`.github/workflows/android.yml`). Artifacts:
 
 - `ArshiaVPN-android` — release APKs per ABI and universal, plus `ArshiaVPN-<v>-debug.apk` (arm64-v8a)
@@ -117,8 +147,8 @@ Releases are signed outside CI from the unsigned artifact:
 
 ```bash
 apksigner sign --ks arshiavpn-release.jks --ks-key-alias arshiavpn \
-  --out ArshiaVPN-2.0.0-arm64-v8a.apk ArshiaVPN-2.0.0-arm64-v8a-unsigned.apk
-apksigner verify --verbose --print-certs ArshiaVPN-2.0.0-arm64-v8a.apk
+  --out ArshiaVPN-2.1.0-arm64-v8a.apk ArshiaVPN-2.1.0-arm64-v8a-unsigned.apk
+apksigner verify --verbose --print-certs ArshiaVPN-2.1.0-arm64-v8a.apk
 ```
 
 Alternatively add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (and optionally `ANDROID_KEY_ALIAS`) as
@@ -127,7 +157,7 @@ repository secrets, or `app/android/key.properties` locally. Never commit a keys
 ### Tests
 
 ```bash
-cd core && go vet ./... && go test ./...
+cd core && go vet ./... && go test ./...          # CI also: go test -race, staticcheck
 cd app && flutter analyze && flutter test
 ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # docs/screenshots/v2
 ```
@@ -142,6 +172,8 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # docs
   Center marks what Android or the engine does not report as *Unavailable* instead of guessing.
 - The upstream shared relay list is disabled. A relay or upstream proxy you configure yourself sees your traffic
   metadata.
+- The WARP backup (on by default) involves Cloudflare only when Mozilla is not reachable directly; see "How the
+  WARP backup works". Turn it off in Settings if you never want Cloudflare in the path.
 - History and statistics stay on the phone. Updates are only offered (from this repository's releases), never
   installed silently.
 
@@ -163,12 +195,14 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # docs
 GNU General Public License v3 ([LICENSE](LICENSE)). Based on
 [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3). Bundled:
 [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT), lwIP (BSD), libyaml (MIT), flag-icons (MIT),
-Inter and Vazirmatn fonts (SIL OFL 1.1).
+Inter and Vazirmatn fonts (SIL OFL 1.1), and the WARP backup's engine
+[Aether](https://github.com/CluvexStudio/Aether) (GNU AGPLv3) as a separate program (`libaether.so`), built by
+[arman-org/Aether](https://github.com/arman-org/Aether) release `arman-v2.4.0-1` (source there). See [NOTICE](NOTICE).
 
 ### Disclaimer
 
-Unofficial software, without warranty. Not affiliated with or endorsed by Mozilla. "Firefox" and "Mozilla" are
-trademarks of the Mozilla Foundation. You are responsible for following Mozilla's terms and the laws where you live.
+Unofficial software, without warranty. Not affiliated with or endorsed by Mozilla or Cloudflare. "Firefox" and
+"Mozilla" are trademarks of the Mozilla Foundation; "Cloudflare" and "WARP" are trademarks of Cloudflare, Inc. You are responsible for following Mozilla's terms and the laws where you live.
 
 ---
 
@@ -181,13 +215,29 @@ trademarks of the Mozilla Foundation. You are responsible for following Mozilla'
 ArshiaVPN یک برنامه اندرویدی (اندروید ۸ به بالا، بسته `com.arshia.vpn`) است که ترافیک گوشی را از شبکه پروکسی
 موزیلا عبور می‌دهد؛ همان شبکه‌ای که VPN داخلی فایرفاکس استفاده می‌کند. **فقط یک موتور دارد: موتور موزیلا/فایرفاکس**
 (حساب فایرفاکس ← مجوز Guardian ← پروکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE موزیلا). هیچ پروتکل دیگری مثل VLESS،
-VMess، Reality یا sing-box ندارد و هیچ سرور یا پنل مدیریتی از طرف ما در کار نیست.
+VMess، Reality یا sing-box ندارد و هیچ سرور یا پنل مدیریتی از طرف ما در کار نیست. فقط به‌عنوان پشتیبان اختیاری،
+وقتی موزیلا در اینترنت شما مسدود باشد، از Cloudflare WARP برای رسیدن به موزیلا استفاده می‌شود.
 
 این برنامه فورکی از [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) با مجوز GPLv3 است.
 
 **درباره «Fenix».** Fenix نام رمز فایرفاکس اندروید است. ArshiaVPN نه فایرفاکس است، نه Fenix و نه برنامه پولی
 Mozilla VPN. کدی از فایرفاکس ندارد؛ هسته Go آن مثل یک کلاینت فایرفاکس وارد حساب می‌شود و از همان سرویس پروکسی
 VPN داخلی فایرفاکس استفاده می‌کند. هر جا در برنامه «شبکه Mozilla VPN (Fenix)» آمده، منظور همین موتور است.
+
+### تازه‌های نسخه ۲.۱
+
+- **اتصال پشتیبان (Cloudflare WARP)** از نسخه ۱.۰.۲۱ آرمان VPN: اگر سرورهای موزیلا مستقیم جواب ندهند، هسته WARP
+  کلودفلر (موتور [Aether](https://github.com/CluvexStudio/Aether)) را روشن می‌کند و از راه آن به موزیلا وصل می‌شود.
+  موتور و خروجی همچنان موزیلاست و سایت‌ها آدرس موزیلا را می‌بینند. تنظیمات ← «اتصال پشتیبان (Cloudflare WARP)»؛ مثل
+  نسخه اصلی به‌طور پیش‌فرض روشن است. حالت «فقط WARP» وجود ندارد.
+- خانه و مرکز امنیت نشان می‌دهند کدام موتور فعال است: «موزیلا · مستقیم» یا «موزیلا · از راه پشتیبان WARP»؛ آمار و
+  تاریخچه هم آن را ثبت می‌کنند. وقتی تونل WARP قطع است، «متصل» نمایش داده نمی‌شود.
+- اصلاحات نسخه ۱.۰.۲۱ و رفع اشکال‌ها (جزئیات در [CHANGELOG.md](CHANGELOG.md)).
+- **روی نسخه ۲.۰ مستقیم نصب می‌شود** (همان کلید امضا).
+
+درباره حریم خصوصی: در اولین استفاده یک شناسه رایگان WARP از کلودفلر گرفته می‌شود. از راه WARP، کلودفلر فقط
+ترافیک رمزگذاری‌شده شما به موزیلا را می‌بیند، نه سایت‌هایی که باز می‌کنید. با قطع اتصال یا عوض شدن شبکه، WARP خاموش
+می‌شود. اگر نمی‌خواهید کلودفلر در مسیر باشد، این گزینه را در تنظیمات خاموش کنید.
 
 ### امکانات نسخه ۲
 
@@ -208,11 +258,10 @@ VPN داخلی فایرفاکس استفاده می‌کند. هر جا در ب�
 
 ### نصب
 
-۱. **اول نسخه ۱ را حذف کنید.** نسخه ۲ با کلید امضای جدید امضا شده و اندروید آن را روی نسخه ۱ نصب نمی‌کند. بعد از
-نصب دوباره وارد حساب شوید.
+۱. **از نسخه ۲.۰:** نسخه ۲.۱ مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند. **از نسخه ۱:** اول نسخه ۱ را
+حذف کنید؛ نسخه ۲ با کلید امضای جدید امضا شده و اندروید آن را روی نسخه ۱ نصب نمی‌کند.
 ۲. از [صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) فایل
-`ArshiaVPN-2.0.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.0.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
-فایل debug (فقط arm64-v8a) برای آزمایش است.
+`ArshiaVPN-2.1.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.1.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
 ۳. فایل را باز کنید و اجازه نصب از منبع ناشناس را بدهید.
 ۴. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید را تایید کنید.
 
@@ -242,11 +291,13 @@ HTTPS را).
 ### مجوز و منبع
 
 نرم‌افزار آزاد تحت **GNU GPL v3**، بر پایه [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) از
-armanlife و [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT).
+armanlife و [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT). موتور پشتیبان WARP برنامه
+جداگانه [Aether](https://github.com/CluvexStudio/Aether) با مجوز GNU AGPLv3 است (کد منبع نسخه همراه برنامه:
+[arman-org/Aether](https://github.com/arman-org/Aether)، نسخه `arman-v2.4.0-1`). جزئیات در [NOTICE](NOTICE).
 
 ### سلب مسئولیت
 
-این نرم‌افزار غیررسمی است، بدون ضمانت ارائه می‌شود و وابسته به Mozilla نیست. رعایت شرایط استفاده موزیلا و قوانین
+این نرم‌افزار غیررسمی است، بدون ضمانت ارائه می‌شود و وابسته به Mozilla یا Cloudflare نیست. رعایت شرایط استفاده موزیلا و قوانین
 محل زندگی بر عهده خودتان است.
 
 </div>

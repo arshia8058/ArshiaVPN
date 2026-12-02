@@ -1,7 +1,11 @@
-# ArshiaVPN 2.0 — Architecture
+# ArshiaVPN 2.1 — Architecture
 
 ArshiaVPN has exactly one VPN engine: the Mozilla/Firefox engine inherited from
-[armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client). There is no other protocol (no
+[armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client). Since 2.1 it has an optional **backup
+way to Mozilla**: Cloudflare WARP, run by the Aether engine (`libaether.so`, a separate process the core starts) when
+Mozilla's servers do not answer directly. The connections to Mozilla then go core → WARP (SOCKS5 on loopback) →
+Cloudflare → Mozilla's proxy; Mozilla stays the exit. No WARP-only mode and no `routing.warp` rules
+(`warpExitAllowed = false` in `core/internal/service/warp.go`). There is no other protocol (no
 VLESS/VMess/Reality/sing-box) and no backend of ours. The core's own package map is in
 [core/doc/ARCHITECTURE.md](../core/doc/ARCHITECTURE.md); this page covers the Android app around it.
 
@@ -32,12 +36,16 @@ flowchart TB
   ENG <-->|local API, token| CORE
   CORE -->|"FxA OAuth, Guardian pass,<br/>Remote Settings server list"| MOZ[("Mozilla services")]
   CORE ==>|"TLS / HTTP/2 / HTTP/3 MASQUE"| PROXY[("Mozilla proxies")]
+  CORE -.->|"backup: starts, SOCKS5 127.0.0.1"| AE["Aether (libaether.so)"]
+  AE -.->|"MASQUE over HTTP/2"| CF[("Cloudflare WARP")]
+  CF -.->|"the same TLS/H2 to Mozilla"| PROXY
 ```
 
 ## Rules the code keeps
 
 - **No fake state.** `CoreController` reports Connected only when the core runs *and* a connection test through it
-  passed. Every figure on Home/Statistics comes from the core's status (`StatsMonitor`, polled every 2 s) or its
+  passed (and, through the WARP backup, while WARP has its tunnel). `engine/engine_path.dart` names the path from
+  the core's status (`warp.active`, `warp.starting`); Home, Security and History show it. Every figure on Home/Statistics comes from the core's status (`StatsMonitor`, polled every 2 s) or its
   `Traffic()` counters; nothing is estimated or animated as data.
 - **Unknown stays unknown.** `SecurityReport` levels: *verified* (measured now), *configured* (true by how the VPN is
   set up: routes, DNS), *attention*, *off*, *unavailable* (Android or the engine does not tell). The protection score
