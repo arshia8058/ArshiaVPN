@@ -1,0 +1,41 @@
+# The WARP backup's engine (core/internal/warp): Aether, built without Tor,
+# Psiphon or the pluggable transports by the arman-build workflow of
+# github.com/arman-org/Aether (a build of github.com/CluvexStudio/Aether,
+# GNU AGPLv3), from the release named below, as upstream Arman VPN 1.0.21
+# pins it. Every archive is checked against the SHA-256 pinned here, so a
+# release that changed fails the build instead of shipping something else.
+# The binary goes into the APK as lib/<abi>/libaether.so, which Android
+# unpacks into the app's native library folder, where the core runs it.
+name: WARP engine
+description: Downloads the pinned WARP engine for Android and puts it into jniLibs.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        RELEASE: https://github.com/arman-org/Aether/releases/download/arman-v2.4.0-1
+      run: |
+        set -euo pipefail
+        pinned() {
+          case "$1" in
+            arm64-v8a) echo abf96a03b09835538d934de05ce3eda42535f2b0a7441b8f99bc0ad7c854d934 ;;
+            armeabi-v7a) echo 6c74401549f53b0772833d55dfd05f8a079ceb72ccf5c951aede10d9ae6bcddc ;;
+            x86_64) echo b8aa6a0ab206b9f3d6c06a37cd1b7bdf2c1e597e7c30305ec5dcf11dc52fd6b0 ;;
+            *) echo "no pinned checksum for $1" >&2; return 1 ;;
+          esac
+        }
+        for abi in arm64-v8a armeabi-v7a x86_64; do
+          file="$RUNNER_TEMP/aether-android-$abi.tar.gz"
+          curl -fsSL --retry 3 -o "$file" "$RELEASE/aether-android-$abi.tar.gz"
+          got="$(sha256sum "$file" | cut -d' ' -f1)"
+          if [ "$got" != "$(pinned "$abi")" ]; then
+            echo "::error::aether-android-$abi.tar.gz: SHA-256 $got, pinned $(pinned "$abi")"
+            exit 1
+          fi
+          dir="$RUNNER_TEMP/aether-$abi"
+          mkdir -p "$dir"
+          tar -xzf "$file" -C "$dir" aether
+          install -D -m 0755 "$dir/aether" "app/android/app/src/main/jniLibs/$abi/libaether.so"
+          ls -l "app/android/app/src/main/jniLibs/$abi/libaether.so"
+        done

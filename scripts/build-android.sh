@@ -26,6 +26,24 @@ module="$(sed -n 's/^module //p' core/go.mod)"
 minapi="$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' app/android/app/build.gradle.kts)"
 
 mkdir -p app/android/app/libs dist
+
+# The WARP backup's engine (Aether, AGPLv3), pinned by SHA-256 as in CI
+# (.github/actions/warp-engine). Without it the APK has no WARP backup.
+release=https://github.com/arman-org/Aether/releases/download/arman-v2.4.0-1
+for pair in arm64-v8a=abf96a03b09835538d934de05ce3eda42535f2b0a7441b8f99bc0ad7c854d934 \
+            armeabi-v7a=6c74401549f53b0772833d55dfd05f8a079ceb72ccf5c951aede10d9ae6bcddc \
+            x86_64=b8aa6a0ab206b9f3d6c06a37cd1b7bdf2c1e597e7c30305ec5dcf11dc52fd6b0; do
+  abi="${pair%%=*}"; want="${pair#*=}"
+  lib="app/android/app/src/main/jniLibs/$abi/libaether.so"
+  [ -f "$lib" ] && continue
+  tmp="$(mktemp -d)"
+  curl -fsSL --retry 3 -o "$tmp/a.tar.gz" "$release/aether-android-$abi.tar.gz"
+  got="$( (sha256sum "$tmp/a.tar.gz" 2>/dev/null || shasum -a 256 "$tmp/a.tar.gz") | cut -d' ' -f1)"
+  [ "$got" = "$want" ] || { echo "aether-android-$abi: SHA-256 $got, pinned $want"; exit 1; }
+  tar -xzf "$tmp/a.tar.gz" -C "$tmp" aether
+  mkdir -p "$(dirname "$lib")" && install -m 0755 "$tmp/aether" "$lib"
+  rm -rf "$tmp"
+done
 (cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -javapkg=com.arshia.vpn.core -trimpath \
   -ldflags "-s -w -X $module/internal/version.Current=$v" \
   -o ../app/android/app/libs/core.aar ./mobile)
