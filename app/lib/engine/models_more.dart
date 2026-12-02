@@ -46,7 +46,11 @@ class Location {
       pingMs = _int(j['ping_ms']),
       // The list names it ping_error; the ping result names it error.
       pingError = _str(j['ping_error'] ?? j['error']),
-      cached = _bool(j['cached']);
+      cached = _bool(j['cached']),
+      cities = [
+        for (final c in (j['cities'] as List<Object?>? ?? const []))
+          if (_str(_map(c)['name']).isNotEmpty) _str(_map(c)['name']),
+      ];
 
   final String code;
   final String name;
@@ -63,6 +67,11 @@ class Location {
   final bool cached;
 
   bool get answered => pingMs > 0;
+
+  /// Every city of the country with a usable server (core 2.0 and later);
+  /// the engine chooses among them itself. Empty from an older core, where
+  /// [city] is the one known.
+  final List<String> cities;
 }
 
 class LocationList {

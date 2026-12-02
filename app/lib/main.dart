@@ -1,78 +1,23 @@
-import 'dart:io';
+import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_settings.dart';
-import 'core/android_core.dart';
-import 'core/connection_history.dart';
-import 'core/core_api.dart';
-import 'core/core_controller.dart';
-import 'core/updates.dart';
-import 'core/core_process.dart';
-import 'core/ports.dart';
-import 'core/tun_service.dart';
-import 'desktop/desktop_integration.dart';
+import 'engine/android_core.dart';
+import 'engine/core_controller.dart';
+import 'monitor/session_history.dart';
+import 'servers/outcome_tracker.dart';
+import 'storage/prefs.dart';
 import 'ui/app.dart';
+import 'ui/automation_page.dart' show pushAutomation;
 
-/// The desktop app starts the core as its child process (`-app`) and stops
-/// it on quit. Arguments: `--data-dir=<path>` (default: see
-/// [CoreLocator.dataDir]) and `--core=<path>` (default:
-/// [CoreProcess.executableFrom], `core\arman-vpn-core.exe` beside the app).
-Future<void> main(List<String> args) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid) return runAndroid();
-  final dataDir = CoreLocator.dataDir(args);
-  final settings = await AppSettings.load(dataDir);
-  final process = CoreProcess(
-    executable: CoreProcess.executableFrom(args),
-    dataDir: dataDir,
-  );
-  final core = CoreController(
-    process.connect,
-    moveStoppedCore: (port) async {
-      final listen = await CoreLocator.dashboardListen(dataDir);
-      await CoreLocator.setDashboardListen(dataDir, withPort(listen, port));
-      process.retryNow();
-    },
-    retryStoppedCore: () async => process.retryNow(),
-    // The TUN mode's service, beside the core.
-    tunService: Platform.isWindows || Platform.isLinux || Platform.isMacOS
-        ? TunService.besideCore(process.executable)
-        : null,
-  )..start();
-  // Back in front: the core tries again at once, not after a wait.
-  AppLifecycleListener(
-    onResume: core.retryNow,
-    onShow: () => core.onScreen = true,
-    onHide: () => core.onScreen = false,
-  );
-  final navigatorKey = GlobalKey<NavigatorState>();
-  // Before the desktop's: a version installed at the start goes first.
-  Updates.start(core, settings, args: args);
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    DesktopIntegration(
-      core: core,
-      settings: settings,
-      process: process,
-      navigatorKey: navigatorKey,
-      // --hidden: a new version that its update started in the tray.
-      startHidden:
-          (args.contains('--autostart') || args.contains('--hidden')) &&
-          !args.contains('--show'),
-      autostarted: args.contains('--autostart'),
-      manageAutostart: !args.any((a) => a.startsWith('--data-dir=')),
-    ).start();
-  }
-  runApp(VpnApp(core: core, settings: settings, navigatorKey: navigatorKey));
-}
-
-/// Android: the core runs in this app's process, in a foreground service
-/// that keeps the proxy up while the UI is closed.
-Future<void> runAndroid() async {
+/// ArshiaVPN on Android: the Go core runs in this app's process; a
+/// foreground VPN service keeps it running while the UI is closed. The UI
+/// talks to the core through its local API.
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AndroidCore.listenForHomeRequests();
-  // Edge to edge: the home page's hero colors the status bar.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -82,23 +27,43 @@ Future<void> runAndroid() async {
   );
   final dataDir = await AndroidCore.dataDir();
   final settings = await AppSettings.load(dataDir);
+  if (settings.firstRun) settings.update(firstRun: false);
+  final prefs = await UserPrefs.load(dataDir);
   await AndroidCore.loadMode();
-  await AndroidCore.prepareFirstRunRouting(
-    settings,
-    systemCountry:
-        WidgetsBinding.instance.platformDispatcher.locale.countryCode,
-  );
   final core = CoreController(
     AndroidCore(dataDir).connect,
     turnOn: AndroidCore.setOn,
   )..start();
-  // The local connection history (start, end, duration, location).
-  (await ConnectionHistory.load(dataDir)).attach(core);
+  final history = await ConnectionHistory.load(dataDir);
+  history.attach(core);
+  OutcomeTracker(core, prefs);
+  unawaited(pushAutomation(prefs));
+  final fromNotification =
+      await AndroidCore.launchAction() == 'com.arshia.vpn.CONNECT';
+  if (prefs.autoConnectOnLaunch || fromNotification) _connectOnLaunch(core);
+  AndroidCore.connectRequests.addListener(() => _connectOnLaunch(core));
   AppLifecycleListener(
     onResume: core.retryNow,
     onShow: () => core.onScreen = true,
     onHide: () => core.onScreen = false,
   );
-  Updates.start(core, settings);
-  runApp(VpnApp(core: core, settings: settings));
+  runApp(
+    VpnApp(core: core, settings: settings, prefs: prefs, history: history),
+  );
+}
+
+/// Turns the VPN on once the core first answers, when it is off and an
+/// account exists. Tried once per launch.
+void _connectOnLaunch(CoreController core) {
+  void check() {
+    final s = core.status;
+    if (s == null || !core.connected) return;
+    core.removeListener(check);
+    if (!s.proxyOn && s.totalAccounts > 0) {
+      unawaited(core.setOn(true).catchError((Object _) {}));
+    }
+  }
+
+  core.addListener(check);
+  check();
 }

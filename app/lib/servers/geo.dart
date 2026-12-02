@@ -1,0 +1,221 @@
+/// Coordinates for the map: the cities Mozilla's server list names, and a
+/// point per country (its capital or middle) for a city this table lacks.
+/// Approximate, for drawing pins only; nothing here decides a connection.
+library;
+
+/// A point on the globe, in degrees.
+class GeoPoint {
+  const GeoPoint(this.lat, this.lon);
+  final double lat;
+  final double lon;
+}
+
+/// A city's name as Mozilla lists it ("New York, NY", "São Paulo") in the
+/// form the table uses: lower case, without the state after a comma, and
+/// with the common accents dropped.
+String cityKey(String name) {
+  var s = name.toLowerCase().split(',').first.trim();
+  const accents = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', //
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'í': 'i', 'ï': 'i', //
+    'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ú': 'u', //
+    'ü': 'u', 'ç': 'c', 'ñ': 'n', 'ș': 's', 'ş': 's', 'ț': 't', //
+  };
+  final out = StringBuffer();
+  for (final ch in s.split('')) {
+    out.write(accents[ch] ?? ch);
+  }
+  return out.toString();
+}
+
+/// Where [city] of the country [countryCode] is: the city's own point when
+/// the table has it, else the country's; null when neither is known.
+GeoPoint? locate(String countryCode, String city) =>
+    cityPoints[cityKey(city)] ?? countryPoints[countryCode.toUpperCase()];
+
+/// Whether [locate] found the city itself rather than its country.
+bool knowsCity(String city) => cityPoints.containsKey(cityKey(city));
+
+const cityPoints = <String, GeoPoint>{
+  'tirana': GeoPoint(41.33, 19.82),
+  'adelaide': GeoPoint(-34.93, 138.6),
+  'brisbane': GeoPoint(-27.47, 153.03),
+  'melbourne': GeoPoint(-37.81, 144.96),
+  'perth': GeoPoint(-31.95, 115.86),
+  'sydney': GeoPoint(-33.87, 151.21),
+  'vienna': GeoPoint(48.21, 16.37),
+  'brussels': GeoPoint(50.85, 4.35),
+  'sao paulo': GeoPoint(-23.55, -46.63),
+  'sofia': GeoPoint(42.70, 23.32),
+  'calgary': GeoPoint(51.05, -114.07),
+  'montreal': GeoPoint(45.50, -73.57),
+  'toronto': GeoPoint(43.65, -79.38),
+  'vancouver': GeoPoint(49.28, -123.12),
+  'santiago': GeoPoint(-33.45, -70.67),
+  'bogota': GeoPoint(4.71, -74.07),
+  'zagreb': GeoPoint(45.81, 15.98),
+  'nicosia': GeoPoint(35.17, 33.36),
+  'prague': GeoPoint(50.08, 14.44),
+  'copenhagen': GeoPoint(55.68, 12.57),
+  'tallinn': GeoPoint(59.44, 24.75),
+  'helsinki': GeoPoint(60.17, 24.94),
+  'bordeaux': GeoPoint(44.84, -0.58),
+  'marseille': GeoPoint(43.30, 5.37),
+  'paris': GeoPoint(48.86, 2.35),
+  'berlin': GeoPoint(52.52, 13.40),
+  'dusseldorf': GeoPoint(51.23, 6.77),
+  'frankfurt': GeoPoint(50.11, 8.68),
+  'athens': GeoPoint(37.98, 23.73),
+  'hong kong': GeoPoint(22.32, 114.17),
+  'budapest': GeoPoint(47.50, 19.04),
+  'reykjavik': GeoPoint(64.15, -21.94),
+  'jakarta': GeoPoint(-6.21, 106.85),
+  'dublin': GeoPoint(53.35, -6.26),
+  'tel aviv': GeoPoint(32.09, 34.78),
+  'milan': GeoPoint(45.46, 9.19),
+  'palermo': GeoPoint(38.12, 13.36),
+  'rome': GeoPoint(41.90, 12.50),
+  'osaka': GeoPoint(34.69, 135.50),
+  'tokyo': GeoPoint(35.68, 139.69),
+  'riga': GeoPoint(56.95, 24.11),
+  'vilnius': GeoPoint(54.69, 25.28),
+  'luxembourg': GeoPoint(49.61, 6.13),
+  'kuala lumpur': GeoPoint(3.14, 101.69),
+  'queretaro': GeoPoint(20.59, -100.39),
+  'mexico city': GeoPoint(19.43, -99.13),
+  'chisinau': GeoPoint(47.01, 28.86),
+  'amsterdam': GeoPoint(52.37, 4.90),
+  'auckland': GeoPoint(-36.85, 174.76),
+  'lagos': GeoPoint(6.52, 3.38),
+  'skopje': GeoPoint(41.99, 21.43),
+  'oslo': GeoPoint(59.91, 10.75),
+  'stavanger': GeoPoint(58.97, 5.73),
+  'lima': GeoPoint(-12.05, -77.04),
+  'manila': GeoPoint(14.60, 120.98),
+  'warsaw': GeoPoint(52.23, 21.01),
+  'lisbon': GeoPoint(38.72, -9.14),
+  'san juan': GeoPoint(18.47, -66.11),
+  'bucharest': GeoPoint(44.43, 26.10),
+  'belgrade': GeoPoint(44.79, 20.45),
+  'singapore': GeoPoint(1.35, 103.82),
+  'bratislava': GeoPoint(48.15, 17.11),
+  'ljubljana': GeoPoint(46.06, 14.51),
+  'johannesburg': GeoPoint(-26.20, 28.05),
+  'seoul': GeoPoint(37.57, 126.98),
+  'barcelona': GeoPoint(41.39, 2.17),
+  'madrid': GeoPoint(40.42, -3.70),
+  'valencia': GeoPoint(39.47, -0.38),
+  'gothenburg': GeoPoint(57.71, 11.97),
+  'malmo': GeoPoint(55.60, 13.00),
+  'stockholm': GeoPoint(59.33, 18.07),
+  'zurich': GeoPoint(47.38, 8.54),
+  'taipei': GeoPoint(25.03, 121.57),
+  'bangkok': GeoPoint(13.76, 100.50),
+  'istanbul': GeoPoint(41.01, 28.98),
+  'kyiv': GeoPoint(50.45, 30.52),
+  'kiev': GeoPoint(50.45, 30.52),
+  'dubai': GeoPoint(25.20, 55.27),
+  'glasgow': GeoPoint(55.86, -4.25),
+  'london': GeoPoint(51.51, -0.13),
+  'manchester': GeoPoint(53.48, -2.24),
+  'ashburn': GeoPoint(39.04, -77.49),
+  'atlanta': GeoPoint(33.75, -84.39),
+  'boston': GeoPoint(42.36, -71.06),
+  'chicago': GeoPoint(41.88, -87.63),
+  'dallas': GeoPoint(32.78, -96.80),
+  'denver': GeoPoint(39.74, -104.99),
+  'detroit': GeoPoint(42.33, -83.05),
+  'houston': GeoPoint(29.76, -95.37),
+  'los angeles': GeoPoint(34.05, -118.24),
+  'mcallen': GeoPoint(26.20, -98.23),
+  'miami': GeoPoint(25.76, -80.19),
+  'new york': GeoPoint(40.71, -74.01),
+  'phoenix': GeoPoint(33.45, -112.07),
+  'raleigh': GeoPoint(35.78, -78.64),
+  'salt lake city': GeoPoint(40.76, -111.89),
+  'san jose': GeoPoint(37.34, -121.89),
+  'seattle': GeoPoint(47.61, -122.33),
+  'secaucus': GeoPoint(40.79, -74.06),
+  'buenos aires': GeoPoint(-34.60, -58.38),
+  'nairobi': GeoPoint(-1.29, 36.82),
+  'quito': GeoPoint(-0.18, -78.47),
+  'cairo': GeoPoint(30.04, 31.24),
+  'mumbai': GeoPoint(19.08, 72.88),
+  'ho chi minh city': GeoPoint(10.82, 106.63),
+  'hanoi': GeoPoint(21.03, 105.85),
+};
+
+const countryPoints = <String, GeoPoint>{
+  'AE': GeoPoint(24.45, 54.38),
+  'AL': GeoPoint(41.33, 19.82),
+  'AR': GeoPoint(-34.60, -58.38),
+  'AT': GeoPoint(48.21, 16.37),
+  'AU': GeoPoint(-33.87, 151.21),
+  'BA': GeoPoint(43.86, 18.41),
+  'BE': GeoPoint(50.85, 4.35),
+  'BG': GeoPoint(42.70, 23.32),
+  'BR': GeoPoint(-23.55, -46.63),
+  'CA': GeoPoint(43.65, -79.38),
+  'CH': GeoPoint(47.38, 8.54),
+  'CL': GeoPoint(-33.45, -70.67),
+  'CO': GeoPoint(4.71, -74.07),
+  'CY': GeoPoint(35.17, 33.36),
+  'CZ': GeoPoint(50.08, 14.44),
+  'DE': GeoPoint(50.11, 8.68),
+  'DK': GeoPoint(55.68, 12.57),
+  'EE': GeoPoint(59.44, 24.75),
+  'EG': GeoPoint(30.04, 31.24),
+  'ES': GeoPoint(40.42, -3.70),
+  'FI': GeoPoint(60.17, 24.94),
+  'FR': GeoPoint(48.86, 2.35),
+  'GB': GeoPoint(51.51, -0.13),
+  'GR': GeoPoint(37.98, 23.73),
+  'HK': GeoPoint(22.32, 114.17),
+  'HR': GeoPoint(45.81, 15.98),
+  'HU': GeoPoint(47.50, 19.04),
+  'ID': GeoPoint(-6.21, 106.85),
+  'IE': GeoPoint(53.35, -6.26),
+  'IL': GeoPoint(32.09, 34.78),
+  'IN': GeoPoint(19.08, 72.88),
+  'IS': GeoPoint(64.15, -21.94),
+  'IT': GeoPoint(45.46, 9.19),
+  'JP': GeoPoint(35.68, 139.69),
+  'KE': GeoPoint(-1.29, 36.82),
+  'KR': GeoPoint(37.57, 126.98),
+  'LT': GeoPoint(54.69, 25.28),
+  'LU': GeoPoint(49.61, 6.13),
+  'LV': GeoPoint(56.95, 24.11),
+  'MD': GeoPoint(47.01, 28.86),
+  'MK': GeoPoint(41.99, 21.43),
+  'MX': GeoPoint(19.43, -99.13),
+  'MY': GeoPoint(3.14, 101.69),
+  'NG': GeoPoint(6.52, 3.38),
+  'NL': GeoPoint(52.37, 4.90),
+  'NO': GeoPoint(59.91, 10.75),
+  'NZ': GeoPoint(-36.85, 174.76),
+  'PE': GeoPoint(-12.05, -77.04),
+  'PH': GeoPoint(14.60, 120.98),
+  'PL': GeoPoint(52.23, 21.01),
+  'PR': GeoPoint(18.47, -66.11),
+  'PT': GeoPoint(38.72, -9.14),
+  'RO': GeoPoint(44.43, 26.10),
+  'RS': GeoPoint(44.79, 20.45),
+  'SE': GeoPoint(59.33, 18.07),
+  'SG': GeoPoint(1.35, 103.82),
+  'SI': GeoPoint(46.06, 14.51),
+  'SK': GeoPoint(48.15, 17.11),
+  'TH': GeoPoint(13.76, 100.50),
+  'TR': GeoPoint(41.01, 28.98),
+  'TW': GeoPoint(25.03, 121.57),
+  'UA': GeoPoint(50.45, 30.52),
+  'US': GeoPoint(39.83, -98.58),
+  'VN': GeoPoint(10.82, 106.63),
+  'ZA': GeoPoint(-26.20, 28.05),
+  'EC': GeoPoint(-0.18, -78.47),
+  'GE': GeoPoint(41.72, 44.79),
+  'AM': GeoPoint(40.18, 44.51),
+  'IR': GeoPoint(35.69, 51.39),
+  'CN': GeoPoint(39.90, 116.40),
+  'RU': GeoPoint(55.76, 37.62),
+  'KZ': GeoPoint(43.24, 76.89),
+};

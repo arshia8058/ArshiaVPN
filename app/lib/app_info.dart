@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'update_manifest.dart';
-import 'core/announcements.dart';
+import 'engine/announcements.dart';
 
 export 'update_manifest.dart';
 

@@ -24,6 +24,7 @@ class CoreProcess {
   /// The core stopped soon after starting; it is not started again until
   /// [retryNow], so a lasting problem (a taken port) does not loop.
   bool _failedFast = false;
+
   /// The core's stderr, as both ends: a crash says why on its first line
   /// and then prints a stack of dozens, so keeping only the last lines keeps
   /// only the stack's tail - which is what a crash report needs least.
@@ -58,9 +59,7 @@ class CoreProcess {
     final sep = Platform.pathSeparator;
     final dir = File(Platform.resolvedExecutable).parent.path;
     if (Platform.isMacOS) return '$dir${sep}arman-vpn-core';
-    final name = Platform.isWindows
-        ? 'arman-vpn-core.exe'
-        : 'arman-vpn-core';
+    final name = Platform.isWindows ? 'arman-vpn-core.exe' : 'arman-vpn-core';
     return '$dir${sep}core$sep$name';
   }
 
@@ -119,10 +118,7 @@ class CoreProcess {
       if (error != null && error.code == 'dashboard_port_in_use') {
         throw CoreUnavailable(CoreProblem.portInUse, error.detail);
       }
-      throw CoreUnavailable(
-        CoreProblem.exited,
-        error?.detail ?? _stderrDetail,
-      );
+      throw CoreUnavailable(CoreProblem.exited, error?.detail ?? _stderrDetail);
     }
     if (!File(executable).existsSync()) {
       throw CoreUnavailable(CoreProblem.noCore, executable);

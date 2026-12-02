@@ -106,10 +106,23 @@ class AndroidCore {
   /// A Quick Settings long-press returns the existing UI to Home.
   static final homeRequests = ValueNotifier<int>(0);
 
+  /// The auto-connect notification asks the app to connect.
+  static final connectRequests = ValueNotifier<int>(0);
+
   static void listenForHomeRequests() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openHome') homeRequests.value++;
+      if (call.method == 'connect') connectRequests.value++;
     });
+  }
+
+  /// The intent that opened the app, such as the auto-connect notification's.
+  static Future<String?> launchAction() async {
+    try {
+      return await _channel.invokeMethod<String>('launchAction');
+    } on Exception {
+      return null;
+    }
   }
 
   /// The core's data folder inside the app's private storage.

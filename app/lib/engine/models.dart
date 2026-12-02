@@ -492,7 +492,8 @@ class CoreStatus {
       noNetwork = _bool(j['no_network']),
       upstreamProxy = _str(j['upstream_proxy']),
       networkChangedAt = _time(j['network_changed_at']),
-      dataDir = _str(j['data_dir']);
+      dataDir = _str(j['data_dir']),
+      dns = _str(j['dns']);
 
   final EngineState state;
   final ProxyInfo? proxy;
@@ -603,6 +604,10 @@ class CoreStatus {
   final String selection;
   final String selectionName;
   final String dataDir;
+
+  /// The engine's own resolver for its connections to Mozilla (DNS over
+  /// HTTPS by default), as the core describes it.
+  final String dns;
 
   int get totalAccounts => accountCounts['total'] ?? 0;
   int get readyAccounts => accountCounts[AccountStatus.ready] ?? 0;

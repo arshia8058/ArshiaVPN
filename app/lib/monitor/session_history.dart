@@ -4,11 +4,33 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'core_controller.dart';
-import 'models.dart';
+import '../engine/core_controller.dart';
+import '../engine/models.dart';
 
-/// One connection: when it started and ended, and the server location it
-/// used. Nothing sensitive is kept: no IP address, account, or traffic.
+/// Why a connection ended, as far as the app can tell.
+abstract final class EndReason {
+  /// The user turned the VPN off (the app, the tile, the notification).
+  static const user = 'user';
+
+  /// The phone lost its network and the connection was not confirmed again.
+  static const network = 'network';
+
+  /// The engine gave up connecting (its failure code is not kept).
+  static const failed = 'failed';
+
+  /// The connection stopped being confirmed for another reason.
+  static const lost = 'lost';
+
+  /// Another location was chosen: the next connection began.
+  static const switched = 'switched';
+
+  /// The app was closed while connected; the end is when it was last seen.
+  static const unknown = 'unknown';
+}
+
+/// One connection: when it started and ended, the server location it
+/// used, why it ended and how many bytes went through it. Nothing about
+/// what was visited is kept: no IP address, account, or destination.
 class HistoryEntry {
   HistoryEntry({
     required this.start,
@@ -17,6 +39,9 @@ class HistoryEntry {
     required this.countryName,
     this.city = '',
     this.transport = '',
+    this.reason = '',
+    this.bytesDown = 0,
+    this.bytesUp = 0,
   });
 
   factory HistoryEntry.fromJson(Map<String, Object?> j) => HistoryEntry(
@@ -28,6 +53,9 @@ class HistoryEntry {
     countryName: j['country_name'] as String? ?? '',
     city: j['city'] as String? ?? '',
     transport: j['transport'] as String? ?? '',
+    reason: j['reason'] as String? ?? '',
+    bytesDown: (j['down'] as num?)?.toInt() ?? 0,
+    bytesUp: (j['up'] as num?)?.toInt() ?? 0,
   );
 
   final DateTime start;
@@ -36,6 +64,13 @@ class HistoryEntry {
   String countryName;
   String city;
   String transport;
+
+  /// Why it ended (EndReason), empty while it runs.
+  String reason;
+
+  /// Bytes through the VPN during the connection (the engine's counters).
+  int bytesDown;
+  int bytesUp;
 
   Duration get duration => (end ?? DateTime.now()).difference(start).abs();
 
@@ -46,6 +81,9 @@ class HistoryEntry {
     'country_name': countryName,
     if (city.isNotEmpty) 'city': city,
     if (transport.isNotEmpty) 'transport': transport,
+    if (reason.isNotEmpty) 'reason': reason,
+    if (bytesDown > 0) 'down': bytesDown,
+    if (bytesUp > 0) 'up': bytesUp,
   };
 }
 
@@ -108,6 +146,7 @@ class ConnectionHistory extends ChangeNotifier {
           // it ended at the last moment the app saw it.
           final seen = j['last_seen'];
           for (final e in entries) {
+            if (e.end == null && e.reason.isEmpty) e.reason = EndReason.unknown;
             e.end ??= seen is num
                 ? DateTime.fromMillisecondsSinceEpoch(seen.toInt())
                 : e.start;
@@ -138,6 +177,7 @@ class ConnectionHistory extends ChangeNotifier {
   @visibleForTesting
   void observe(CoreStatus? s, {required bool connected, DateTime? now}) {
     final at = now ?? DateTime.now();
+    _count(s);
     final proxy = s?.proxy;
     final country = proxy?.countryCode ?? s?.exit?.countryCode ?? '';
     final current = _current;
@@ -149,7 +189,7 @@ class ConnectionHistory extends ChangeNotifier {
           current.country.isNotEmpty &&
           country.toLowerCase() != current.country.toLowerCase()) {
         // Another location: one connection ends, the next begins.
-        _end(at);
+        _end(at, EndReason.switched);
         _start(s, at);
       } else {
         if (current.country.isEmpty && country.isNotEmpty) {
@@ -162,11 +202,47 @@ class ConnectionHistory extends ChangeNotifier {
     }
     if (current == null) return;
     if (s == null || !s.proxyOn) {
-      _end(at);
+      final byUser =
+          _userOffAt != null && at.difference(_userOffAt!) < _userOffWindow;
+      _end(
+        at,
+        byUser
+            ? EndReason.user
+            : (s?.connectFailure.isNotEmpty ?? false)
+            ? EndReason.failed
+            : EndReason.user,
+      );
       return;
     }
     final since = _unconfirmedSince ??= at;
-    if (at.difference(since) >= grace) _end(since);
+    if (at.difference(since) >= grace) {
+      _end(since, s.noNetwork ? EndReason.network : EndReason.lost);
+    }
+  }
+
+  /// The user asked to disconnect: the end that follows is theirs.
+  void markUserDisconnect([DateTime? at]) => _userOffAt = at ?? DateTime.now();
+  DateTime? _userOffAt;
+  static const _userOffWindow = Duration(seconds: 30);
+
+  /// The engine's byte counters at the last status, to add what went
+  /// through since to the connection in progress. They start again from
+  /// zero when the proxy restarts, which counts as nothing new.
+  int? _lastDown, _lastUp;
+
+  void _count(CoreStatus? s) {
+    final t = s?.traffic;
+    if (t == null) {
+      _lastDown = _lastUp = null;
+      return;
+    }
+    final e = _current;
+    if (e != null && _lastDown != null && _lastUp != null) {
+      if (t.down >= _lastDown!) e.bytesDown += t.down - _lastDown!;
+      if (t.up >= _lastUp!) e.bytesUp += t.up - _lastUp!;
+    }
+    _lastDown = t.down;
+    _lastUp = t.up;
   }
 
   void _start(CoreStatus? s, DateTime at) {
@@ -196,10 +272,12 @@ class ConnectionHistory extends ChangeNotifier {
       ..transport = proxy?.transport ?? '';
   }
 
-  void _end(DateTime at) {
+  void _end(DateTime at, String reason) {
     final e = _current;
     if (e == null) return;
     e.end = at.isBefore(e.start) ? e.start : at;
+    e.reason = reason;
+    _userOffAt = null;
     _current = null;
     _unconfirmedSince = null;
     notifyListeners();
@@ -218,7 +296,7 @@ class ConnectionHistory extends ChangeNotifier {
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsString(
         jsonEncode({
-          'version': 1,
+          'version': 2,
           'last_seen': at.millisecondsSinceEpoch,
           'entries': [for (final e in entries) e.toJson()],
         }),

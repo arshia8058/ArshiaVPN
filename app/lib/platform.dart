@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'core/android_core.dart';
+import 'engine/android_core.dart';
 import 'desktop/desktop_bridge.dart';
 
 /// Opens [url] in the system's handler: the browser, or the app for a
