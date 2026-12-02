@@ -738,7 +738,6 @@ class CoreService : VpnService() {
 
         /** Starts the core, with the proxy [on] or off, if it does not run. */
         @Synchronized
-        @Synchronized
         fun startCore(context: Context, on: Boolean): String? {
             if (com.arshia.vpn.core.mobile.Mobile.running()) return null
             if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
