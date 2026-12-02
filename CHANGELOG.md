@@ -70,6 +70,9 @@ action, needs upstream's secrets), `.github/updates.json`.
 8. Strict analysis (`strict-casts`, `strict-inference`, `strict-raw-types`) enabled; two inference issues fixed.
 9. staticcheck: no correctness bug in the core; two intentional patterns annotated.
 10. Test harness: settings taps under the navigation bar (now scrolled into view).
+11. **Data race in the core's network watcher** (found by the new `go test -race` step) — `watchNetwork` read the
+    test-replaceable `networkNow`/`networkWatchInterval` from a goroutine that can outlive `Daemon.Run`; Run now
+    passes them in.
 
 ## 2.0.0 — 2026-12-02
 
