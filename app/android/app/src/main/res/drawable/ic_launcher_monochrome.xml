@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's monochrome layer (Android 13+ themed icons): the
+     ArshiaVPN shield and globe (ic_stat_logo.xml's paths) on the adaptive
+     icon's 108 dp canvas, about as large as the foreground's symbol and
+     centred. The launcher tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="29"
+        android:translateY="29"
+        android:scaleX="0.048828"
+        android:scaleY="0.048828">
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="64"
+            android:strokeLineJoin="round"
+            android:pathData="M512,92C420,150 300,176 196,182L196,470C196,700 336,852 512,936C688,852 828,700 828,470L828,182C724,176 604,150 512,92Z" />
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="44"
+            android:pathData="M298,492a214,214 0,1 1,428,0a214,214 0,1 1,-428,0ZM405,492a107,214 0,1 1,214,0a107,214 0,1 1,-214,0ZM512,278L512,706M298,492L726,492" />
+    </group>
+</vector>

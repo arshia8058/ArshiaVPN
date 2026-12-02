@@ -738,6 +738,7 @@ class CoreService : VpnService() {
 
         /** Starts the core, with the proxy [on] or off, if it does not run. */
         @Synchronized
+        @Synchronized
         fun startCore(context: Context, on: Boolean): String? {
             if (com.arshia.vpn.core.mobile.Mobile.running()) return null
             if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -748,6 +749,18 @@ class CoreService : VpnService() {
                 File(context.getExternalFilesDir(null), "import").takeIf { it.exists() }?.deleteRecursively()
             }
             return try {
+                // The phone's time zone: Go keeps UTC on Android, and a day
+                // of data usage would start at UTC midnight (03:30 in Tehran).
+                java.util.TimeZone.getDefault().let {
+                    com.arshia.vpn.core.mobile.Mobile.setTimeZone(it.id, it.getOffset(System.currentTimeMillis()) / 1000)
+                }
+                // The WARP backup's engine (Aether) ships as libaether.so, an
+                // executable the core runs; Android unpacks it into the
+                // native library folder (useLegacyPackaging). Missing, the
+                // app has no WARP backup and says so.
+                com.arshia.vpn.core.mobile.Mobile.setWarpEngine(
+                    File(context.applicationInfo.nativeLibraryDir, "libaether.so").absolutePath,
+                )
                 com.arshia.vpn.core.mobile.Mobile.start(dataDir(context).absolutePath, on)
                 null
             } catch (e: Exception) {
@@ -784,6 +797,8 @@ class CoreService : VpnService() {
 
         @Synchronized
         fun stopCore() {
+            // Turned on again meanwhile (the app reopened): the core stays.
+            if (on) return
             Tun2Socks.stop()
             if (com.arshia.vpn.core.mobile.Mobile.running()) com.arshia.vpn.core.mobile.Mobile.stop()
         }

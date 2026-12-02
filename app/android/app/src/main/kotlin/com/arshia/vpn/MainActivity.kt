@@ -114,7 +114,9 @@ class MainActivity : FlutterActivity() {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "dataDir" -> result.success(CoreService.dataDir(this).absolutePath)
-                "startCore" -> result.success(CoreService.startCore(this, on = false))
+                // Off the UI thread: a core still stopping (the app was
+                // closed a moment ago) holds the start until it is gone.
+                "startCore" -> inBackground(result) { CoreService.startCore(applicationContext, on = false) }
                 "dashboardAddress" -> result.success(com.arshia.vpn.core.mobile.Mobile.dashboardAddress())
                 "setOn" -> {
                     if (call.argument<Boolean>("on") != true) {
@@ -359,13 +361,18 @@ class MainActivity : FlutterActivity() {
 
     /** Runs [work] off the UI thread and answers with its value. */
     private fun inBackground(result: Result, work: () -> Any?) {
-        worker.execute {
-            val value = try {
-                work()
-            } catch (e: Exception) {
-                null
+        try {
+            worker.execute {
+                val value = try {
+                    work()
+                } catch (e: Exception) {
+                    null
+                }
+                main.post { result.success(value) }
             }
-            main.post { result.success(value) }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            // The activity is being destroyed.
+            result.error("destroyed", "the app is closing", null)
         }
     }
 
@@ -486,8 +493,14 @@ class MainActivity : FlutterActivity() {
         } ?: uri.lastPathSegment ?: ""
 
     override fun onDestroy() {
-        // Off, nothing needs the core once the UI is gone.
-        if (isFinishing && !CoreService.on) CoreService.stopCore()
+        // Off, nothing needs the core once the UI is gone. Stopping it waits
+        // for the core (up to 15 s, and the WARP backup's engine), so not on
+        // the UI thread.
+        if (isFinishing && !CoreService.on) {
+            Thread({ CoreService.stopCore() }, "stop-core").start()
+        }
+        // This activity's thread goes with it; the next one has its own.
+        worker.shutdown()
         super.onDestroy()
     }
 
