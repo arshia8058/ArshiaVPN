@@ -11,4 +11,7 @@
     <string name="widget_description">Kết nối hoặc ngắt kết nối chỉ với một chạm</string>
     <string name="widget_connect">Chạm để kết nối</string>
     <string name="widget_disconnect">Chạm để ngắt kết nối</string>
+    <string name="notification_reconnecting">Reconnecting…</string>
+    <string name="automation_channel">Auto-connect</string>
+    <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
 </resources>

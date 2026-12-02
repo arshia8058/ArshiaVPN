@@ -20,6 +20,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.service.quicksettings.TileService
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
@@ -44,6 +45,8 @@ class MainActivity : FlutterActivity() {
     private var pendingSave: Pair<ByteArray, Result>? = null
     // A backup being picked to open.
     private var pendingOpen: Result? = null
+    // The location permission being asked (the Wi-Fi's name).
+    private var pendingLocation: Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         holdPhoneUpright(resources.configuration)
@@ -57,6 +60,9 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         if (intent.action == TileService.ACTION_QS_TILE_PREFERENCES) {
             androidChannel?.invokeMethod("openHome", null)
+        }
+        if (intent.action == ACTION_CONNECT) {
+            androidChannel?.invokeMethod("connect", null)
         }
     }
 
@@ -129,6 +135,57 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "isRunning" -> result.success(com.arshia.vpn.core.mobile.Mobile.running())
+                // Opened from the auto-connect notification: the UI connects.
+                "launchAction" -> {
+                    result.success(intent?.action)
+                    if (intent?.action == ACTION_CONNECT) intent?.action = Intent.ACTION_MAIN
+                }
+                "protectionInfo" -> result.success(
+                    mapOf(
+                        "sdk" to Build.VERSION.SDK_INT,
+                        "vpn_permission" to (VpnService.prepare(this) == null),
+                        "service_on" to CoreService.on,
+                        "tunnel_up" to CoreService.tunnelUp,
+                        "mode" to CoreService.connectionMode(this),
+                        "always_on" to CoreService.alwaysOn(),
+                        "lockdown" to CoreService.lockdown(),
+                        // The VPN routes ::/0 into its interface (CoreService.startTunnel).
+                        "ipv6_routed" to CoreService.tunnelUp,
+                        "dns_server" to if (CoreService.tunnelUp) "172.19.0.2" else "",
+                        "location_permission" to Automation.hasLocation(this),
+                        "network" to Automation.network(this),
+                    ),
+                )
+                "openVpnSettings" -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                        result.success(true)
+                    } catch (e: ActivityNotFoundException) {
+                        result.success(false)
+                    }
+                }
+                "requestLocation" -> {
+                    if (Automation.hasLocation(this)) {
+                        result.success(true)
+                    } else {
+                        pendingLocation?.success(false)
+                        pendingLocation = result
+                        requestPermissions(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                            LOCATION_REQUEST,
+                        )
+                    }
+                }
+                "setAutomation" -> {
+                    Automation.configure(
+                        this,
+                        untrustedWifi = call.argument<Boolean>("untrusted_wifi") == true,
+                        mobileData = call.argument<Boolean>("mobile_data") == true,
+                        reconnect = call.argument<Boolean>("reconnect") != false,
+                        trusted = (call.argument<List<String>>("trusted") ?: emptyList()).toSet(),
+                    )
+                    result.success(null)
+                }
                 "connectionMode" -> result.success(CoreService.connectionMode(this))
                 "showSpeed" -> result.success(CoreService.showSpeed(this))
                 "setShowSpeed" -> {
@@ -434,7 +491,17 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LOCATION_REQUEST) {
+            pendingLocation?.success(Automation.hasLocation(this))
+            pendingLocation = null
+        }
+    }
+
     companion object {
+        const val ACTION_CONNECT = "com.arshia.vpn.CONNECT"
+        private const val LOCATION_REQUEST = 10
         private const val VPN_REQUEST = 7
         private const val SAVE_REQUEST = 8
         private const val OPEN_REQUEST = 9

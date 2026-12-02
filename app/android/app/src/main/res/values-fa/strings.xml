@@ -11,4 +11,7 @@
     <string name="widget_description">اتصال یا قطع اتصال با یک ضربه</string>
     <string name="widget_connect">برای اتصال ضربه بزنید</string>
     <string name="widget_disconnect">برای قطع اتصال ضربه بزنید</string>
+    <string name="notification_reconnecting">در حال اتصال دوباره…</string>
+    <string name="automation_channel">اتصال خودکار</string>
+    <string name="automation_offer">شبکهٔ ناامن: برای اتصال ArshiaVPN ضربه بزنید</string>
 </resources>

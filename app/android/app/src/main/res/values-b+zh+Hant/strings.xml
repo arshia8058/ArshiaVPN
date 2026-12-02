@@ -11,4 +11,7 @@
     <string name="widget_description">輕觸一下即可連線或中斷連線</string>
     <string name="widget_connect">輕觸以連線</string>
     <string name="widget_disconnect">輕觸以中斷連線</string>
+    <string name="notification_reconnecting">Reconnecting…</string>
+    <string name="automation_channel">Auto-connect</string>
+    <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
 </resources>

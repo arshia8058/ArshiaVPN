@@ -72,11 +72,27 @@ class CoreService : VpnService() {
                 turnOff(this@CoreService)
                 return
             }
-            // The core finished its attempts: the VPN and its notification go too.
+            // The core finished its attempts. With auto-reconnect the VPN
+            // interface stays up (apps' traffic waits in it, nothing leaks
+            // beside it) and the core tries again after a growing pause;
+            // otherwise the VPN and its notification go.
             if (!com.arshia.vpn.core.mobile.Mobile.isOn()) {
-                Log.w(TAG, "the connect was given up; turning the VPN off")
-                turnOff(this@CoreService)
-                return
+                if (!Automation.reconnect(this@CoreService) || !usesVpn(this@CoreService)) {
+                    Log.w(TAG, "the connect was given up; turning the VPN off")
+                    turnOff(this@CoreService)
+                    return
+                }
+                val now = System.currentTimeMillis()
+                if (reconnectAt == 0L) {
+                    reconnectAt = now + reconnectDelay
+                    Log.w(TAG, "the connect was given up; trying again in ${reconnectDelay / 1000} s")
+                } else if (now >= reconnectAt) {
+                    reconnectAt = 0L
+                    reconnectDelay = (reconnectDelay * 2).coerceAtMost(RECONNECT_MAX_MS)
+                    com.arshia.vpn.core.mobile.Mobile.connect()
+                }
+            } else if (reconnectAt != 0L) {
+                reconnectAt = 0L
             }
             // It could not start: without it the VPN would hold the phone's
             // traffic and carry none of it.
@@ -92,25 +108,31 @@ class CoreService : VpnService() {
                 else -> ""
             }
             connected = on && code.length == 2
+            if (connected) reconnectDelay = RECONNECT_FIRST_MS
             ConnectWidget.updateAll(this@CoreService)
             // Proxy mode names the address apps connect to; the VPN needs none.
             val proxy = if (usesVpn(this@CoreService) || !com.arshia.vpn.core.mobile.Mobile.running()) "" else com.arshia.vpn.core.mobile.Mobile.proxyAddress()
-            val speed = if (showSpeed(this@CoreService) && !offline && com.arshia.vpn.core.mobile.Mobile.running()) speedText(com.arshia.vpn.core.mobile.Mobile.speed()) else ""
-            if (code != shownCountry || proxy != shownProxy || speed != shownSpeed) {
-                shownCountry = code
+            val speed = if (showSpeed(this@CoreService) && !offline && com.arshia.vpn.core.mobile.Mobile.running()) trafficText(com.arshia.vpn.core.mobile.Mobile.traffic()) else ""
+            val shownCode = if (reconnectAt != 0L) RECONNECTING else code
+            if (shownCode != shownCountry || proxy != shownProxy || speed != shownSpeed) {
+                shownCountry = shownCode
                 shownProxy = proxy
                 shownSpeed = speed
-                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(code))
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(shownCode))
             }
             if (on && usesVpn(this@CoreService) && routingEnabled(this@CoreService) && appMode(this@CoreService) == MODE_EXCLUDE) {
                 checkSuggested()
             }
             // The speed changes all the time: shown, it is read more often.
-            main.postDelayed(this, if (showSpeed(this@CoreService)) SPEED_POLL_MS else COUNTRY_POLL_MS)
+            main.postDelayed(this, if (showSpeed(this@CoreService) || reconnectAt != 0L) SPEED_POLL_MS else COUNTRY_POLL_MS)
         }
     }
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    /** When the next automatic reconnect runs (0: none waiting), and the pause before it. */
+    private var reconnectAt = 0L
+    private var reconnectDelay = RECONNECT_FIRST_MS
 
     /**
      * Tells the core about the phone's network (apps may not read the route
@@ -247,6 +269,8 @@ class CoreService : VpnService() {
             return START_NOT_STICKY
         }
         on = true
+        instance = this
+        Automation.clearOffer(this)
         offline = reportedDown
         QuickTile.refresh(this)
         ConnectWidget.updateAll(this)
@@ -263,6 +287,7 @@ class CoreService : VpnService() {
 
     override fun onDestroy() {
         destroyed = true
+        if (instance === this) instance = null
         main.removeCallbacks(watchCountry)
         // A notification posted at the last moment goes too.
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
@@ -304,6 +329,7 @@ class CoreService : VpnService() {
                 return false
             }
             tunnelUpAt = System.currentTimeMillis()
+            tunnelUp = true
             true
         } catch (e: Throwable) { // An Error too: the native library may not load.
             Log.e(TAG, "the VPN did not start", e)
@@ -407,6 +433,7 @@ class CoreService : VpnService() {
     private fun notification(code: String): Notification {
         val state = when {
             code == NO_NETWORK -> getString(R.string.notification_no_network)
+            code == RECONNECTING -> getString(R.string.notification_reconnecting)
             code.length == 2 -> "${flag(code)}  ${Locale.Builder().setRegion(code).build().displayCountry}"
             else -> getString(R.string.notification_connecting)
         }
@@ -458,6 +485,39 @@ class CoreService : VpnService() {
         const val MODE_PROXY = "proxy"
 
         private const val NO_NETWORK = "-"
+        private const val RECONNECTING = "+"
+        private const val RECONNECT_FIRST_MS = 5_000L
+        private const val RECONNECT_MAX_MS = 120_000L
+
+        /** The running service, for what Android tells only it (Always-on, lockdown). */
+        @Volatile
+        var instance: CoreService? = null
+            private set
+
+        /** The VPN interface and its tunnel run. */
+        @Volatile
+        var tunnelUp = false
+            private set
+
+        /** Always-on VPN is set for this app, null when Android does not tell (before 10, or not running). */
+        fun alwaysOn(): Boolean? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) instance?.isAlwaysOn else null
+
+        /** "Block connections without VPN" is on, null when Android does not tell. */
+        fun lockdown(): Boolean? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) instance?.isLockdownEnabled else null
+
+        /** "↓ 1.2 MB/s  ↑ 35 KB/s  ·  412 MB" from the core's "down,up,downRate,upRate". */
+        fun trafficText(text: String): String {
+            val p = text.split(",").map { it.toLongOrNull() ?: 0 }
+            if (p.size < 4) return ""
+            return "↓ ${rate(p[2])}  ↑ ${rate(p[3])}  ·  ${size(p[0] + p[1])}"
+        }
+
+        private fun size(bytes: Long): String = when {
+            bytes >= 1L shl 30 -> String.format(Locale.US, "%.2f GB", bytes / 1073741824.0)
+            bytes >= 1L shl 20 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+            bytes >= 1024 -> "${bytes / 1024} KB"
+            else -> "$bytes B"
+        }
 
         private const val SHOW_SPEED = "show_speed"
 
@@ -660,6 +720,7 @@ class CoreService : VpnService() {
 
         /** Ends the VPN's tunnel and its device, and the core's side of it. */
         private fun stopTunnel() {
+            tunnelUp = false
             Tun2Socks.stop()
             com.arshia.vpn.core.mobile.Mobile.stopTun()
         }

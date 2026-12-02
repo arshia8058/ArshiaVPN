@@ -11,4 +11,7 @@
     <string name="widget_description">الاتصال أو قطع الاتصال بضغطة واحدة</string>
     <string name="widget_connect">اضغط للاتصال</string>
     <string name="widget_disconnect">اضغط لقطع الاتصال</string>
+    <string name="notification_reconnecting">Reconnecting…</string>
+    <string name="automation_channel">Auto-connect</string>
+    <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
 </resources>

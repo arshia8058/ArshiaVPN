@@ -11,4 +11,7 @@
     <string name="widget_description">Conecte ou desconecte com um toque</string>
     <string name="widget_connect">Toque para conectar</string>
     <string name="widget_disconnect">Toque para desconectar</string>
+    <string name="notification_reconnecting">Reconnecting…</string>
+    <string name="automation_channel">Auto-connect</string>
+    <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
 </resources>

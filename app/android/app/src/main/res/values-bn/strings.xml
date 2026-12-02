@@ -11,4 +11,7 @@
     <string name="widget_description">এক ট্যাপে সংযোগ বা সংযোগ বিচ্ছিন্ন করুন</string>
     <string name="widget_connect">সংযোগ করতে ট্যাপ করুন</string>
     <string name="widget_disconnect">সংযোগ বিচ্ছিন্ন করতে ট্যাপ করুন</string>
+    <string name="notification_reconnecting">Reconnecting…</string>
+    <string name="automation_channel">Auto-connect</string>
+    <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
 </resources>
