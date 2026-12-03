@@ -72,17 +72,29 @@ class CoreService : VpnService() {
                 turnOff(this@CoreService)
                 return
             }
+            // A core that stopped answering is not a core that stopped: the
+            // tunnel stays up, carries nothing, and Running() still says true.
+            if (coreStalled()) {
+                restartStalledCore()
+                return
+            }
+            val code = when {
+                com.arshia.vpn.core.mobile.Mobile.connectPending() -> ""
+                offline -> NO_NETWORK
+                else -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
+            }
+            connected = on && com.arshia.vpn.core.mobile.Mobile.connected()
+            val now = System.currentTimeMillis()
             // The core's switch, not the tunnel: off means the user turned it
             // off (or auto-connect gave up); a connection that is merely
             // failing leaves it on and retries. The tunnel's own state is
-            // Mobile.connected() below.
+            // Mobile.connected() above.
             if (!com.arshia.vpn.core.mobile.Mobile.isOn()) {
                 if (!Automation.reconnect(this@CoreService) || !usesVpn(this@CoreService)) {
                     Log.w(TAG, "the connect was given up; turning the VPN off")
                     turnOff(this@CoreService)
                     return
                 }
-                val now = System.currentTimeMillis()
                 if (reconnectAt == 0L) {
                     reconnectAt = now + reconnectDelay
                     Log.w(TAG, "the connect was given up; trying again in ${reconnectDelay / 1000} s")
@@ -91,8 +103,25 @@ class CoreService : VpnService() {
                     reconnectDelay = (reconnectDelay * 2).coerceAtMost(RECONNECT_MAX_MS)
                     com.arshia.vpn.core.mobile.Mobile.connect()
                 }
-            } else if (reconnectAt != 0L) {
+            } else if (connected) {
+                reconnectDelay = RECONNECT_FIRST_MS
                 reconnectAt = 0L
+                unconfirmedAt = 0L
+            } else if (!offline && tunnelUp) {
+                // The tunnel is up over a network, and nothing confirms it: the
+                // core's session is stuck. Ask it for another one, waiting
+                // longer after each try, instead of leaving the phone with a
+                // tunnel that carries nothing until the user notices.
+                if (unconfirmedAt == 0L) unconfirmedAt = now
+                if (reconnectAt == 0L && now - unconfirmedAt >= UNCONFIRMED_WAIT_MS) {
+                    reconnectAt = now + reconnectDelay
+                    Log.w(TAG, "the tunnel is up but the core confirms nothing; retrying in ${reconnectDelay / 1000} s")
+                } else if (reconnectAt != 0L && now >= reconnectAt) {
+                    reconnectAt = 0L
+                    reconnectDelay = (reconnectDelay * 2).coerceAtMost(RECONNECT_MAX_MS)
+                    unconfirmedAt = now
+                    com.arshia.vpn.core.mobile.Mobile.connect()
+                }
             }
             // It could not start: without it the VPN would hold the phone's
             // traffic and carry none of it.
@@ -101,14 +130,6 @@ class CoreService : VpnService() {
                 turnOff(this@CoreService)
                 return
             }
-            val code = when {
-                com.arshia.vpn.core.mobile.Mobile.connectPending() -> ""
-                offline -> NO_NETWORK
-                com.arshia.vpn.core.mobile.Mobile.running() -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
-                else -> ""
-            }
-            connected = on && com.arshia.vpn.core.mobile.Mobile.connected()
-            if (connected) reconnectDelay = RECONNECT_FIRST_MS
             ConnectWidget.updateAll(this@CoreService)
             // Proxy mode names the address apps connect to; the VPN needs none.
             val proxy = if (usesVpn(this@CoreService) || !com.arshia.vpn.core.mobile.Mobile.running()) "" else com.arshia.vpn.core.mobile.Mobile.proxyAddress()
@@ -118,13 +139,21 @@ class CoreService : VpnService() {
                 shownCountry = shownCode
                 shownProxy = proxy
                 shownSpeed = speed
+                shownChangedAt = now
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(shownCode))
             }
             if (on && usesVpn(this@CoreService) && routingEnabled(this@CoreService) && appMode(this@CoreService) == MODE_EXCLUDE) {
                 checkSuggested()
             }
-            // The speed changes all the time: shown, it is read more often.
-            main.postDelayed(this, if (showSpeed(this@CoreService) || reconnectAt != 0L) SPEED_POLL_MS else COUNTRY_POLL_MS)
+            // The speed changes all the time: shown, it is read more often. A
+            // notification that has not changed for a while is checked far
+            // less often: every poll is a wake-up on a phone often in a pocket.
+            val interval = when {
+                showSpeed(this@CoreService) || reconnectAt != 0L -> SPEED_POLL_MS
+                now - shownChangedAt < BUSY_WINDOW_MS -> COUNTRY_POLL_MS
+                else -> IDLE_POLL_MS
+            }
+            main.postDelayed(this, interval)
         }
     }
 
@@ -137,6 +166,58 @@ class CoreService : VpnService() {
     /** When the next automatic reconnect runs (0: none waiting), and the pause before it. */
     private var reconnectAt = 0L
     private var reconnectDelay = RECONNECT_FIRST_MS
+
+    /** When the tunnel came up with nothing confirming it (0: not waiting). */
+    private var unconfirmedAt = 0L
+
+    /** When the notification last changed; a quiet one is polled less. */
+    private var shownChangedAt = 0L
+
+    /** Restarts given to a core that stopped answering since it last answered. */
+    private var stalledRestarts = 0
+
+    /**
+     * Whether the core stopped answering: its heartbeat moves every couple of
+     * seconds by taking the daemon's lock, so a hung daemon stops it while
+     * Mobile.running() still says true (the tunnel stays up carrying nothing).
+     */
+    private fun coreStalled(): Boolean {
+        val beat = com.arshia.vpn.core.mobile.Mobile.lastBeat()
+        // 0: an older core, or one that just started; nothing to judge.
+        if (beat == 0L) return false
+        if (System.currentTimeMillis() - beat < WATCHDOG_MS) {
+            stalledRestarts = 0
+            return false
+        }
+        return true
+    }
+
+    /**
+     * Restarts a core that stopped answering, and after [WATCHDOG_ATTEMPTS]
+     * gives up and turns the VPN off: a tunnel that carries nothing is worse
+     * than one that is honestly off and says so. Runs off the main thread:
+     * the daemon's own stop may block on the lock it is stuck holding.
+     */
+    private fun restartStalledCore() {
+        stalledRestarts++
+        val giveUp = stalledRestarts > WATCHDOG_ATTEMPTS
+        Log.e(TAG, if (giveUp) "the core did not come back; turning the VPN off" else "the core stopped answering; restarting it")
+        worker.execute {
+            try {
+                if (giveUp) {
+                    turnOff(this)
+                    return@execute
+                }
+                com.arshia.vpn.core.mobile.Mobile.stop()
+                startCore(this, on = true)?.let { throw IllegalStateException(it) }
+                main.post {
+                    if (on && usesVpn(this) && !startTunnel()) Log.e(TAG, "the tunnel did not come back")
+                }
+            } catch (e: Throwable) {
+                Log.e(TAG, "restarting the stalled core failed", e)
+            }
+        }
+    }
 
     /**
      * Tells the core about the phone's network (apps may not read the route
@@ -323,6 +404,20 @@ class CoreService : VpnService() {
         }
     }
 
+    /**
+     * The MTU the tunnel should use: the underlying network's own, less the
+     * room the tunnel's headers take, capped at the usual 1500 and floored
+     * where smaller values stop being useful. Android does no path-MTU
+     * discovery for a VPN, so too large a value only shows up as pages that
+     * stop half-way; too small a one costs throughput.
+     */
+    private fun underlyingMTU(): Int {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return MTU
+        val path = underlying?.let { connectivity.getLinkProperties(it)?.mtu } ?: 0
+        if (path !in 576..9000) return MTU
+        return (path - TUNNEL_OVERHEAD).coerceIn(1200, MTU)
+    }
+
     /** Sets up the VPN interface and runs the tunnel to the core on its device. */
     private fun startTunnel(): Boolean {
         if (prepare(this) != null) {
@@ -331,8 +426,10 @@ class CoreService : VpnService() {
             return false
         }
         return try {
-            // tun.mtu when the user set one, else the app's own.
-            val mtu = com.arshia.vpn.core.mobile.Mobile.tunMTU().takeIf { it > 0 } ?: MTU
+            // tun.mtu when the user set one, else what the network under the
+            // VPN allows: a fixed 1500 under a 1492 path (PPPoE, some mobile
+            // networks) loses the big packets, and pages stop half-way.
+            val mtu = com.arshia.vpn.core.mobile.Mobile.tunMTU().takeIf { it > 0 } ?: underlyingMTU()
             val config = com.arshia.vpn.core.mobile.Mobile.tunConfig(mtu)
             val builder = Builder()
                 .setSession(getString(R.string.app_name))
@@ -516,6 +613,15 @@ class CoreService : VpnService() {
         private const val RECONNECT_FIRST_MS = 5_000L
         private const val RECONNECT_MAX_MS = 120_000L
 
+        /** How long the tunnel may be up with nothing confirming it before a retry. */
+        private const val UNCONFIRMED_WAIT_MS = 20_000L
+
+        /** A core that has not answered for this long is taken as hung. */
+        private const val WATCHDOG_MS = 45_000L
+
+        /** Restarts given to a hung core before the VPN is turned off instead. */
+        private const val WATCHDOG_ATTEMPTS = 2
+
         /** The running service, for what Android tells only it (Always-on, lockdown). */
         @Volatile
         var instance: CoreService? = null
@@ -693,6 +799,12 @@ class CoreService : VpnService() {
         private const val COUNTRY_POLL_MS = 3000L
         private const val SPEED_POLL_MS = 2000L
 
+        /** The notification is checked this often after a couple of quiet minutes. */
+        private const val IDLE_POLL_MS = 15_000L
+
+        /** How long after a change the notification is still polled closely. */
+        private const val BUSY_WINDOW_MS = 120_000L
+
         /** A country's flag emoji: its code in regional indicator letters. */
         fun flag(code: String): String =
             code.uppercase().filter { it in 'A'..'Z' }
@@ -701,6 +813,9 @@ class CoreService : VpnService() {
 
         /** The VPN interface's MTU, which the tunnel gets too. */
         private const val MTU = 1500
+
+        /** What the tunnel's own headers take from the path's MTU. */
+        private const val TUNNEL_OVERHEAD = 80
 
         /** The core was last told that no network is connected. */
         @Volatile
@@ -793,6 +908,16 @@ class CoreService : VpnService() {
                 com.arshia.vpn.core.mobile.Mobile.setWarpEngine(
                     File(context.applicationInfo.nativeLibraryDir, "libaether.so").absolutePath,
                 )
+                // The key the stored passwords are encrypted under: a seed the
+                // app keeps wrapped by the Android Keystore, so a copy of the
+                // data folder cannot decrypt them (secret.key alone did).
+                try {
+                    com.arshia.vpn.core.mobile.Mobile.setSecretSeed(SecretSeed.base64(context))
+                } catch (e: Exception) {
+                    // No keystore (rare): the core keeps its key file, and the
+                    // passwords stay as they were.
+                    Log.w(TAG, "the keystore seed is unavailable; passwords stay under the key file", e)
+                }
                 com.arshia.vpn.core.mobile.Mobile.start(dataDir(context).absolutePath, on)
                 null
             } catch (e: Exception) {

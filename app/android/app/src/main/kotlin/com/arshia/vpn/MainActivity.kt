@@ -502,6 +502,18 @@ class MainActivity : FlutterActivity() {
         } ?: uri.lastPathSegment ?: ""
 
     override fun onDestroy() {
+        // A call waiting on a system dialog this activity no longer owns is
+        // answered here: without it the app waits on a future that can never
+        // complete, and its button looks dead. (The decoupled launcher API
+        // needs a ComponentActivity; FlutterActivity is not one.)
+        if (isFinishing) {
+            pendingOn?.error("vpn_denied", "the screen closed before the VPN was allowed", null)
+            pendingSave?.second?.success(null)
+            pendingOpen?.success(null)
+            pendingOn = null
+            pendingSave = null
+            pendingOpen = null
+        }
         // Off, nothing needs the core once the UI is gone. Stopping it waits
         // for the core (up to 15 s, and the WARP backup's engine), so not on
         // the UI thread.

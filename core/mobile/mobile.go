@@ -8,6 +8,7 @@
 package mobile
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net"
@@ -16,8 +17,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
 	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 	"github.com/arshia8058/ArshiaVPN/core/internal/netstate"
@@ -86,6 +89,36 @@ func SetTimeZone(name string, offsetSeconds int32) {
 // file that is not there, leaves WARP unavailable.
 func SetWarpEngine(path string) { warp.SetBinary(path) }
 
+// SetSecretSeed gives the core the 32-byte seed, base64, that the app keeps in
+// the Android Keystore: stored account passwords are encrypted under a key
+// derived from it, so a copy of the data folder (a backup, a pulled app dir)
+// cannot decrypt them. Called before Start. Without it - the desktop - the
+// core falls back to a key file beside the accounts.
+func SetSecretSeed(seedBase64 string) {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(seedBase64))
+	if err != nil || len(raw) != 32 {
+		logx.Warn("the app's secret seed is not 32 base64 bytes; stored passwords stay under the key file")
+		return
+	}
+	if err := accounts.UseHostKey(raw); err != nil {
+		logx.Warn("using the app's secret seed failed: %s", logx.Err(err))
+	}
+}
+
+// beatInterval is how often the watchdog's heartbeat moves while the daemon
+// answers.
+const beatInterval = 2 * time.Second
+
+// lastBeat is when the daemon last answered, in Unix milliseconds. The app
+// restarts a core whose beat stopped, which is the only way to notice a hung
+// daemon: Running() would still say true.
+var lastBeat atomic.Int64
+
+// LastBeat is the watchdog's heartbeat in Unix milliseconds, 0 before Start.
+// It moves every couple of seconds by asking the daemon for its lock, so a
+// daemon stuck holding it stops the beat.
+func LastBeat() int64 { return lastBeat.Load() }
+
 func Start(dataDir string, on bool) error {
 	mu.Lock()
 	defer mu.Unlock()
@@ -126,6 +159,22 @@ func Start(dataDir string, on bool) error {
 	running, done = d, make(chan struct{})
 	stopErr = nil
 	finished := done
+	lastBeat.Store(time.Now().UnixMilli())
+	go func() {
+		t := time.NewTicker(beatInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-finished:
+				return
+			case <-t.C:
+				// Asking the daemon for its lock is the point: a daemon stuck
+				// holding it never answers, and the beat stops with it.
+				d.IsOn()
+				lastBeat.Store(time.Now().UnixMilli())
+			}
+		}
+	}()
 	go func() {
 		defer close(finished)
 		err := d.Run()

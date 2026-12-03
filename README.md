@@ -2,7 +2,7 @@
   <img src="docs/images/logo.png" width="128" alt="ArshiaVPN logo">
 </p>
 
-<h1 align="center">ArshiaVPN 2.1</h1>
+<h1 align="center">ArshiaVPN 2.3</h1>
 
 <p align="center">
   Android VPN client for Mozilla's VPN network — sign in with a free Firefox Account, no server of your own.<br>
@@ -120,13 +120,13 @@ allowance per account; the app shows how much is used. No server, subscription o
    **From 1.x:** uninstall 1.x first — 2.x is signed with a new release key, so Android refuses to install it over
    1.x ("App not installed" / "package conflicts"). You will sign in again after installing.
 2. Download from [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest):
-   `ArshiaVPN-2.2.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.2.0-universal.apk`
+   `ArshiaVPN-2.3.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.3.0-universal.apk`
    (any phone).
 3. Open it and allow "Install unknown apps" for your browser / file manager when asked.
 4. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request (and the
    notification permission on Android 13+).
 
-Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.2.0-arm64-v8a.apk` must show the
+Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk` must show the
 certificate SHA-256 `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
 
 ### Build
@@ -148,8 +148,8 @@ Releases are signed outside CI from the unsigned artifact:
 
 ```bash
 apksigner sign --ks arshiavpn-release.jks --ks-key-alias arshiavpn \
-  --out ArshiaVPN-2.2.0-arm64-v8a.apk ArshiaVPN-2.2.0-arm64-v8a-unsigned.apk
-apksigner verify --verbose --print-certs ArshiaVPN-2.2.0-arm64-v8a.apk
+  --out ArshiaVPN-2.3.0-arm64-v8a.apk ArshiaVPN-2.3.0-arm64-v8a-unsigned.apk
+apksigner verify --verbose --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk
 ```
 
 Alternatively add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (and optionally `ANDROID_KEY_ALIAS`) as
@@ -263,7 +263,7 @@ VPN داخلی فایرفاکس استفاده می‌کند. هر جا در ب�
 ۱. **از نسخه ۲.۰:** نسخه ۲.۱ مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند. **از نسخه ۱:** اول نسخه ۱ را
 حذف کنید؛ نسخه ۲ با کلید امضای جدید امضا شده و اندروید آن را روی نسخه ۱ نصب نمی‌کند.
 ۲. از [صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) فایل
-`ArshiaVPN-2.2.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.2.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
+`ArshiaVPN-2.3.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.3.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
 ۳. فایل را باز کنید و اجازه نصب از منبع ناشناس را بدهید.
 ۴. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید را تایید کنید.
 

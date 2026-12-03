@@ -1,4 +1,4 @@
-# ArshiaVPN 2.1 — Architecture
+# ArshiaVPN 2.3 — Architecture
 
 ArshiaVPN has exactly one VPN engine: the Mozilla/Firefox engine inherited from
 [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client). Since 2.1 it has an optional **backup

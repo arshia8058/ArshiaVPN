@@ -10,6 +10,7 @@
         <exclude domain="file" path="core/servers.json" />
         <exclude domain="file" path="core/status.json" />
         <exclude domain="file" path="core/local-api.token" />
+        <exclude domain="file" path="core/secret.seed" />
         <exclude domain="file" path="core/tun2socks.yml" />
         <exclude domain="file" path="core/update/" />
     </cloud-backup>
@@ -20,6 +21,7 @@
         <exclude domain="file" path="core/servers.json" />
         <exclude domain="file" path="core/status.json" />
         <exclude domain="file" path="core/local-api.token" />
+        <exclude domain="file" path="core/secret.seed" />
         <exclude domain="file" path="core/tun2socks.yml" />
         <exclude domain="file" path="core/update/" />
     </device-transfer>

@@ -2,39 +2,72 @@
 
 ## Unreleased
 
+(nothing yet)
+
+## 2.3.0 — 2026-12-03
+
+### Security / امنیت
+
+- **en:** The accounts folder is out of Android's Auto Backup, cloud backup and device-to-device transfer: it holds
+  the Firefox Account's OAuth tokens, the encrypted password and the key that decrypts it. Settings still travel; a
+  sign-in does not.
+- **en:** Stored passwords no longer sit under a key file beside them: the core derives the key from a seed the app
+  keeps wrapped by the Android Keystore (`SecretSeed`), so a copy of the data folder - a backup, a pulled app
+  directory - cannot decrypt them. A password written before this is re-encrypted the first time it is read; losing
+  the keystore key (a factory reset) asks for the password again instead of exposing it.
+- **fa:** پوشه‌ی حساب‌ها از پشتیبان خودکار اندروید، پشتیبان ابری و انتقال دستگاه بیرون رفت: توکن‌های OAuth، رمز
+  رمزشده و کلید رمزگشایی در آن هستند. تنظیمات منتقل می‌شوند، ورود نه.
+- **fa:** رمزهای ذخیره‌شده دیگر زیر کلیدِ کنار خودشان نیستند: هسته کلید را از بذری می‌سازد که برنامه با Android
+  Keystore می‌پیچد (`SecretSeed`)، پس یک کپی از پوشه‌ی داده نمی‌تواند رمزها را باز کند. رمزهای قبلی در نخستین
+  خواندن دوباره رمز می‌شوند؛ از دست رفتن کلید keystore یعنی پرسیدن دوباره‌ی رمز، نه افشای آن.
+
 ### Fixes / رفع اشکال
 
 - **en:** The notification, the home-screen widget and the Quick Settings tile show *connected* only when the tunnel
-  actually carries traffic (a passing connection test on the running proxy, by the same rule the app's own screens
-  use), not because the exit country was known: that country stays set while a session is replaced, so through an
-  outage the widget stayed green. `Mobile.connected()` answers from the core (`Daemon.TunnelConnected`).
-- **en:** The accounts folder is no longer in Android's Auto Backup, cloud backup or device-to-device transfer: it
-  holds the Firefox Account's OAuth tokens, the encrypted password and the key that decrypts it
-  (`accounts/secret.key`). Settings still travel; a sign-in does not, and the user signs in again on the new phone.
-- **en:** The VPN is as metered as the network under it (`setMetered`), so Android and the apps stop treating a
-  mobile-data VPN as Wi-Fi and running background updates and large downloads on the data plan.
-- **en:** `proguard-rules.pro` is wired into the release build. Shrinking stays off — `Tun2Socks` binds
-  hev-socks5-tunnel's native methods by name and gomobile/Flutter are reached reflectively — but the rules that keep
-  them can no longer be forgotten when it is turned on.
-- **fa:** نوتیفیکیشن، ویجت و کاشی تنظیمات سریع فقط وقتی «متصل» را نشان می‌دهند که تونل واقعاً ترافیک می‌برد
-  (تست موفق اتصال روی پروکسیِ در حال اجرا، با همان قاعده‌ای که صفحه‌های خود برنامه استفاده می‌کنند)، نه به‌خاطر
-  دانستن کشور خروج: آن کشور هنگام جایگزینی سشن باقی می‌ماند و ویجت در طول قطعی سبز می‌ماند.
-  `Mobile.connected()` پاسخ را از هسته می‌گیرد (`Daemon.TunnelConnected`).
-- **fa:** پوشه‌ی حساب‌ها دیگر در پشتیبان‌گیری خودکار اندروید، پشتیبان ابری و انتقال دستگاه‌به‌دستگاه نیست: توکن‌های
-  OAuth حساب فایرفاکس، رمز رمزشده و کلید رمزگشایی (`accounts/secret.key`) در آن هستند. تنظیمات منتقل می‌شوند،
-  ورود نه؛ کاربر روی گوشی تازه دوباره وارد می‌شود.
-- **fa:** VPN به‌اندازه‌ی شبکه‌ی زیرش «داده‌بر» شمرده می‌شود (`setMetered`)، تا اندروید و برنامه‌ها VPN روی داده
-  همراه را Wi-Fi نگیرند و آپدیت‌ها و دانلودهای پس‌زمینه را روی بسته‌ی داده اجرا نکنند.
-- **fa:** `proguard-rules.pro` به بیلد release وصل شد. کوچک‌سازی روشن نمی‌شود — `Tun2Socks` متدهای native را با
-  نام bind می‌کند و gomobile و Flutter بازتابی صدا زده می‌شوند — ولی قواعدی که آن‌ها را نگه می‌دارند دیگر فراموش
-  نمی‌شوند.
+  actually carries traffic (`Daemon.TunnelConnected`, the same rule the app's screens use), not because the exit
+  country was known - that country stays set while a session is replaced, which kept the widget green through an
+  outage.
+- **en:** A tunnel that is up but confirmed by nothing is retried with a growing pause instead of staying silent until
+  the user notices, and the core's switch (`isOn`) is no longer read as the tunnel's state.
+- **en:** A core that stops answering (a deadlock, not a crash) is restarted by a watchdog fed by its own lock, and
+  after two failed restarts the VPN turns itself off and says so rather than holding traffic it cannot carry.
+- **en:** The app stops polling while it is off screen, and the notification service polls a quiet notification every
+  15 s instead of every 3 s: the two pollers were the app's steady background cost.
+- **en:** The VPN is as metered as the network under it, so a mobile-data VPN is no longer treated as Wi-Fi by Android
+  and the apps.
+- **en:** The tunnel's MTU follows the underlying network's (less the tunnel's overhead) instead of a fixed 1500,
+  which lost the big packets under a 1492 path and left pages half-loaded.
+- **en:** Auto-connect tells Wi-Fi networks apart without a location permission (the network's handle), so moving from
+  one untrusted network to another connects again.
+- **en:** A pending system dialog (the VPN consent, save, open) is answered when the screen goes away, instead of
+  leaving the app waiting on a future that never completes.
+- **en:** Proxy mode accepts 1024 connections instead of 256, which a browser with many tabs reached.
+- **en:** `proguard-rules.pro` is wired into the release build, so the rules that keep `Tun2Socks`'s JNI names cannot
+  be forgotten when shrinking is turned on.
+- **fa:** نوتیفیکیشن، ویجت و کاشی تنظیمات سریع فقط وقتی «متصل» را نشان می‌دهند که تونل واقعاً ترافیک می‌برد، نه
+  به‌خاطر دانستن کشور خروج.
+- **fa:** تونلی که بالا است ولی چیزی تاییدش نمی‌کند با فاصله‌ی روبه‌رشد دوباره تلاش می‌شود؛ کلید روشن/خاموش هسته
+  دیگر به‌جای وضعیت تونل خوانده نمی‌شود.
+- **fa:** هسته‌ای که پاسخ نمی‌دهد (قفل‌شدن، نه کرش) با یک نگهبان که از قفل خودش تغذیه می‌شود راه‌اندازی مجدد
+  می‌شود و پس از دو تلاش، VPN خودش را خاموش می‌کند و می‌گوید.
+- **fa:** برنامه بیرون از صفحه polling نمی‌کند و سرویس اعلان یک اعلان بی‌تغییر را هر ۱۵ ثانیه می‌پرسد، نه هر ۳
+  ثانیه.
+- **fa:** VPN به‌اندازه‌ی شبکه‌ی زیرش metered است؛ MTU از شبکه‌ی زیرین می‌آید، نه ۱۵۰۰ ثابت؛ auto-connect شبکه‌های
+  Wi-Fi را بدون مجوز موقعیت از هم جدا می‌کند؛ پاسخ دیالوگ‌های معلق هنگام بسته شدن صفحه داده می‌شود؛ سقف حالت
+  پروکسی ۱۰۲۴ شد؛ و `proguard-rules.pro` به بیلد وصل شد.
+
+### Build / ساخت
+
+- **en:** `intl` is pinned to the version the lock file had; the version is 2.3.0 (versionCode 2300).
+- **fa:** نسخه `intl` پین شد؛ نسخه 2.3.0 (versionCode 2300).
 
 ### Tests / تست‌ها
 
-- **en:** `TestTunnelConfirmed` pins every branch of the connected rule (no test, failed test, a test older than the
-  proxy or the last network change, a failed wake after it, connect pending, no network, starting, WARP searching or
-  lost).
-- **fa:** `TestTunnelConfirmed` همه‌ی شاخه‌های قاعده‌ی «متصل» را ثابت می‌کند.
+- **en:** `TestTunnelConfirmed` pins every branch of the connected rule; `hostkey_test.go` pins that the host key
+  encrypts, that the key file cannot open what it wrote, and that a password written under the old key is
+  re-encrypted on read.
+- **fa:** `TestTunnelConfirmed` شاخه‌های قاعده‌ی «متصل» را ثابت می‌کند و `hostkey_test.go` رمزنگاری با کلید میزبان
+  و مهاجرت رمزهای قدیمی را.
 
 ## 2.2.0 — 2026-12-03
 

@@ -112,6 +112,21 @@ class CoreController extends ChangeNotifier {
     refresh();
   }
 
+  /// Stops the poll while the app is off screen: a phone in a pocket does not
+  /// need a status read (and an accounts read) every two seconds, and the
+  /// core keeps its own connection without the UI watching it. [resume] reads
+  /// once at once, so nothing on screen is stale when the user comes back.
+  void pause() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Starts the poll again after [pause].
+  void resume() {
+    if (_disposed) return;
+    start();
+  }
+
   /// Reads the status, and the accounts every third tick (the core reads
   /// them from disk). [accountsToo] reads them now.
   Future<void> refresh({bool accountsToo = false}) async {

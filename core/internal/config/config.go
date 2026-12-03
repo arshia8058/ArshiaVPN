@@ -397,8 +397,11 @@ func Default() Config {
 			Transport:           "h2",
 			IPVersion:           "auto",
 			UpstreamConnections: 1,
-			MaxConnections:      256,
-			IdleSleep:           Duration(DefaultIdleSleep),
+			// The proxy-mode listener's limit (the VPN's TUN listener has
+			// its own, 4096): a browser with many tabs reaches 256, and a
+			// refused connection looks like a dead site.
+			MaxConnections: 1024,
+			IdleSleep:      Duration(DefaultIdleSleep),
 		},
 		Accounts: Accounts{
 			SwitchThresholdPercent: DefaultSwitchThresholdPercent,

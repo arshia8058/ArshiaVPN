@@ -2,7 +2,7 @@ name: arshia_vpn
 description: "ArshiaVPN — Android client for the Go VPN core"
 publish_to: 'none'
 
-version: 2.2.0+2005
+version: 2.3.0+2300
 
 environment:
   sdk: ^3.13.5
@@ -14,7 +14,9 @@ dependencies:
     sdk: flutter
   flutter_svg: 2.4.0
   file_selector: ^1.1.0
-  intl: any
+  # Pinned, as the lock file had it: "any" makes two builds of the same
+  # commit resolve differently.
+  intl: 0.20.3
   material_ui: 1.11.0
   webview_flutter: ^4.14.1
   webview_windows: ^0.4.0

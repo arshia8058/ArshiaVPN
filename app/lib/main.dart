@@ -45,9 +45,20 @@ Future<void> main() async {
   if (prefs.autoConnectOnLaunch || fromNotification) _connectOnLaunch(core);
   AndroidCore.connectRequests.addListener(() => _connectOnLaunch(core));
   AppLifecycleListener(
-    onResume: core.retryNow,
-    onShow: () => core.onScreen = true,
-    onHide: () => core.onScreen = false,
+    onResume: () {
+      core.resume();
+      core.retryNow();
+    },
+    onShow: () {
+      core.onScreen = true;
+      core.resume();
+    },
+    // Off screen the poll stops: the notification service keeps the core
+    // watched, and a pocketed phone does not need a status read every 2 s.
+    onHide: () {
+      core.onScreen = false;
+      core.pause();
+    },
   );
   runApp(
     VpnApp(core: core, settings: settings, prefs: prefs, history: history),
