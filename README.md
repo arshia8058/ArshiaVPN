@@ -1,305 +1,845 @@
-<p align="center">
-  <img src="docs/images/logo.png" width="128" alt="ArshiaVPN logo">
-</p>
-
-<h1 align="center">ArshiaVPN 2.3</h1>
+<div dir="rtl">
 
 <p align="center">
-  Android VPN client for Mozilla's VPN network — sign in with a free Firefox Account, no server of your own.<br>
-  <a href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><b>Download the latest APK</b></a>
-  · <a href="#فارسی">فارسی</a>
+  <img src="docs/images/logo.png" width="128" alt="لوگوی ArshiaVPN">
+</p>
+
+<h1 align="center">ArshiaVPN</h1>
+
+<p align="center">
+  <b>کلاینت اندرویدی برای شبکه‌ی VPN موزیلا؛ فقط با یک حساب رایگان فایرفاکس، بدون نیاز به سرور شخصی 🛡️</b>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/v2/home_connected_en_large.png" width="250" alt="Home">
-  <img src="docs/screenshots/v2/home_warp_en_large.png" width="250" alt="Home via the WARP backup">
-  <img src="docs/screenshots/v2/servers_map_en_large.png" width="250" alt="Servers map">
-  <img src="docs/screenshots/v2/security_en_large.png" width="250" alt="Security Center">
+  <a href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><img src="https://img.shields.io/github/v/release/arshia8058/ArshiaVPN?label=%D8%A2%D8%AE%D8%B1%DB%8C%D9%86%20%D9%86%D8%B3%D8%AE%D9%87" alt="آخرین نسخه"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/arshia8058/ArshiaVPN" alt="مجوز GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white" alt="اندروید ۸ به بالا">
+  <a href="https://github.com/arshia8058/ArshiaVPN/actions/workflows/android.yml"><img src="https://github.com/arshia8058/ArshiaVPN/actions/workflows/android.yml/badge.svg" alt="وضعیت CI"></a>
 </p>
-<p align="center"><sub>Screenshots are rendered by the widget tests (<code>app/test/screenshots_test.dart</code>) with a
-fake engine; the figures in them are test fixtures, not a real session.</sub></p>
 
-> **Unofficial.** ArshiaVPN is not affiliated with, endorsed by, or supported by Mozilla.
-> Using Mozilla's service may be subject to [Mozilla's terms](https://www.mozilla.org/about/legal/terms/).
+<p align="center">
+  <a href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><b>⬇️ دانلود آخرین نسخه</b></a>
+  ·
+  <a href="#install">راهنمای نصب</a>
+  ·
+  <a href="#faq">پرسش‌های متداول</a>
+  ·
+  <a href="#english-summary">English summary</a>
+</p>
+
+> ❗ **مهم:** **ArshiaVPN غیررسمی است** و هیچ وابستگی، تأیید یا پشتیبانی‌ای از سوی Mozilla یا Cloudflare ندارد. استفاده از سرویس موزیلا ممکن است تابع [شرایط استفاده‌ی موزیلا](https://www.mozilla.org/about/legal/terms/services/) باشد و رعایت آن و قوانین محل زندگی‌تان بر عهده‌ی خودتان است.
 
 ---
 
-## English
+<a id="toc"></a>
 
-### What it is
+## 📑 فهرست مطالب
 
-ArshiaVPN is an Android app (Android 8.0+, package `com.arshia.vpn`) that carries your phone's traffic through
-Mozilla's VPN proxy network — the network Firefox's built-in VPN uses. **It has one engine only: the
-Mozilla/Firefox engine** (Firefox Account → Guardian proxy pass → Mozilla's TLS / HTTP/2 / HTTP/3 MASQUE proxies).
-There is no VLESS, VMess, Reality, sing-box or any other protocol, and no admin backend or server of ours: the app
-talks only to Mozilla's services and the proxies Mozilla runs — and, only as an optional backup when Mozilla is
-blocked on your network, to Cloudflare WARP (see below).
+1. [معرفی](#about)
+2. [امکانات](#features)
+3. [تصاویر برنامه](#screenshots)
+4. [فناوری‌های استفاده‌شده](#tech)
+5. [معماری](#architecture)
+6. [پیش‌نیازها](#requirements)
+7. [نصب و استفاده](#install)
+8. [ساخت از روی سورس (برای توسعه‌دهندگان)](#build)
+9. [امنیت و حریم خصوصی](#security)
+10. [دانلود و نسخه‌ها](#downloads)
+11. [مشارکت در پروژه](#contributing)
+12. [پرسش‌های متداول](#faq)
+13. [مجوز و منابع](#license)
+14. [پشتیبانی و ارتباط](#support)
+15. [English summary](#english-summary)
 
-It is a fork of [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3) with an
-Android-only focus, a new name and a redesigned interface.
+---
 
-**About "Fenix".** Fenix is Mozilla's codename for Firefox for Android. ArshiaVPN is *not* Firefox, *not* Fenix and
-*not* the paid Mozilla VPN app (WireGuard). It contains no Firefox code; its Go core signs in to Firefox Accounts as a
-Firefox client and uses the same proxy service that Firefox's built-in VPN uses. Where the app says "Mozilla VPN
-network (Fenix)" it means that engine.
+<a id="about"></a>
 
-### What's new in 2.1
+## 👋 معرفی
 
-- **Backup connection (Cloudflare WARP)** — ported from upstream Arman VPN 1.0.21. When Mozilla's servers do not
-  answer directly on your network, the core starts Cloudflare WARP (the [Aether](https://github.com/CluvexStudio/Aether)
-  engine, bundled as `libaether.so`) and reaches Mozilla *through* it. Mozilla stays the engine and the exit: sites
-  still see Mozilla's address. Settings → *Backup connection (Cloudflare WARP)*, on by default as upstream; details,
-  a WARP test and its log under *WARP backup details*. There is no "WARP only" mode and no site is sent past Mozilla.
-- Home and the Security Center show which engine is in use: *Mozilla · direct* or *Mozilla · via WARP backup*;
-  Statistics and History record it per session. Connected is never shown while the WARP backup has lost its tunnel.
-- Upstream 1.0.21 fixes: upstream-proxy detection (SOCKS5/HTTP) and test, Guardian route remembered per network,
-  edge-scan and repeated-failure fixes, the phone's time zone in the core (data usage days start at local midnight),
-  Android 13 themed launcher icon, more flags.
-- Debug pass: see [CHANGELOG.md](CHANGELOG.md).
-- **Updates in place over 2.0** (same signing key).
+**ArshiaVPN** یک برنامه‌ی اندرویدی (اندروید ۸ به بالا، نام بسته‌ی `com.arshia.vpn`) است که ترافیک گوشی را از شبکه‌ی پروکسی موزیلا عبور می‌دهد؛ همان شبکه‌ای که VPN داخلی مرورگر فایرفاکس از آن استفاده می‌کند.
 
-#### How the WARP backup works (and what it means for privacy)
+### چه مشکلی را حل می‌کند؟
 
-1. A connection to Mozilla is tried directly first. If it has not got through after a few seconds, the WARP engine
-   starts beside it; if the direct one fails, the connection is made again through WARP.
-2. On first use the engine registers a free WARP device identity with Cloudflare's API and keeps it in the app's
-   private storage.
-3. Through WARP, Cloudflare sees that you connect, and to which Mozilla server — but only encrypted TLS/MASQUE
-   traffic to Mozilla, never the sites you visit. Mozilla sees the same as without WARP.
-4. WARP stops when you disconnect, when you change networks (the next connection tries Mozilla directly again), or
-   when you turn the switch off. An upstream proxy you set yourself takes precedence over WARP.
+بیشتر VPNها یا پولی‌اند، یا به سرور و فایل کانفیگ شخصی نیاز دارند. ArshiaVPN فقط به یک **حساب رایگان فایرفاکس (Firefox Account)** نیاز دارد: وارد حساب می‌شوید، دکمه را می‌زنید و ترافیک گوشی به‌صورت رمزگذاری‌شده از پروکسی‌های موزیلا عبور می‌کند. اگر در شبکه‌ی شما دسترسی مستقیم به موزیلا مسدود باشد، برنامه می‌تواند به‌صورت خودکار از مسیر **Cloudflare WARP** به موزیلا برسد.
 
-### What's new in 2.0
+### این برنامه برای چه کسانی است؟
 
-| Area | What you get |
+- کاربرانی که یک VPN ساده، بدون اشتراک و بدون سرور شخصی می‌خواهند؛
+- کاربرانی که در شبکه‌های محدودشده (مثلاً اینترنت ایران) به ابزارهایی مثل اتصال پشتیبان، رله‌ی شخصی یا فرگمنت TLS نیاز دارند؛
+- توسعه‌دهندگانی که به یک کلاینت متن‌باز (GPLv3) با کد خوانا و آزمون‌شده علاقه دارند.
+
+### چند نکته‌ی مهم
+
+- **فقط یک موتور دارد: موتور موزیلا/فایرفاکس** (حساب فایرفاکس ← مجوز سرویس Guardian موزیلا ← پروکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE موزیلا). هیچ پروتکل دیگری مثل VLESS، VMess، Reality یا sing-box ندارد و هیچ سرور یا پنل مدیریتی از طرف ما در کار نیست.
+- **Cloudflare WARP فقط یک مسیر پشتیبان برای رسیدن به موزیلاست**، نه یک خروجی جداگانه؛ حالت «فقط WARP» وجود ندارد و سایت‌ها همچنان آدرس موزیلا را می‌بینند.
+- این پروژه فورکی از [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (با مجوز GPLv3) است که فقط روی اندروید تمرکز دارد و نام و رابط کاربری تازه‌ای گرفته است.
+- **درباره‌ی «Fenix»:** ‏Fenix نام رمز فایرفاکس اندروید است. ArshiaVPN نه فایرفاکس است، نه Fenix و نه برنامه‌ی پولی Mozilla VPN (مبتنی بر WireGuard). کدی از فایرفاکس ندارد؛ هسته‌ی Go آن مانند یک کلاینت فایرفاکس وارد حساب می‌شود و از همان سرویس پروکسی VPN داخلی فایرفاکس استفاده می‌کند. هر جا در برنامه «شبکه‌ی Mozilla VPN (Fenix)» آمده، منظور همین موتور است.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="features"></a>
+
+## ✨ امکانات
+
+همه‌ی موارد زیر در کد فعلی شاخه‌ی `main` (نسخه‌ی ۲.۳.۰) پیاده‌سازی شده‌اند. آزمون روی گوشی واقعی برای بخشی از آن‌ها هنوز انجام نشده است؛ جزئیات در [بخش امنیت](#unverified) و [docs/TESTING.md](docs/TESTING.md).
+
+### 🔌 اتصال و موتور
+
+| امکان | توضیح | فایده برای شما |
+|---|---|---|
+| **موتور موزیلا** | ورود با Firefox Account، گرفتن مجوز از Guardian ‏(`vpn.mozilla.org`)، فهرست سرورها از Remote Settings موزیلا و اتصال به پروکسی‌های موزیلا با HTTP/2 (پیش‌فرض)، HTTP/3 (QUIC) یا HTTP/1.1 (TLS) | VPN رایگان بدون نیاز به سرور یا کانفیگ |
+| **وضعیت واقعی اتصال** | «متصل» فقط زمانی نمایش داده می‌شود که موتور روشن باشد و یک تست اتصال از درون تونل موفق شده باشد؛ نوتیفیکیشن، ویجت و کاشی تنظیمات سریع هم از همین قاعده پیروی می‌کنند | وضعیت گمراه‌کننده نمی‌بینید |
+| **اتصال پشتیبان (Cloudflare WARP)** | اگر سرورهای موزیلا مستقیم جواب ندهند، هسته موتور WARP (‏[Aether](https://github.com/CluvexStudio/Aether)، فایل `libaether.so`) را اجرا می‌کند و از راه آن به موزیلا وصل می‌شود. به‌طور پیش‌فرض روشن است | اتصال در شبکه‌هایی که موزیلا را مسدود کرده‌اند |
+| **نمایش موتور فعال** | خانه و مرکز امنیت نشان می‌دهند اتصال «موزیلا · مستقیم» است یا «موزیلا · از راه پشتیبان WARP»؛ آمار و تاریخچه هم آن را برای هر نشست ثبت می‌کنند | همیشه می‌دانید ترافیک از چه مسیری می‌رود |
+| **حالت اتصال** | «VPN · همه برنامه‌ها» یا «فقط پراکسی محلی» (پراکسی روی خود گوشی برای برنامه‌هایی که دستی تنظیمش می‌کنند) | انعطاف در نحوه‌ی استفاده |
+| **اتصال دوباره‌ی خودکار** | پس از قطع، سرویس با فاصله‌ی افزایشی دوباره تلاش می‌کند؛ هسته‌ای که هنگ کند با یک ناظر (watchdog) دوباره راه‌اندازی می‌شود | اتصال پایدارتر بدون دخالت شما |
+
+### 🌍 سرورها و مکان‌ها
+
+| امکان | توضیح |
 |---|---|
-| Home | Orbit connect button, real status (Connected only after the engine's connection test passes), timer, live download/upload speed, public IP, favorites |
-| Servers | List and dotted world map, cities per country, real delay tests ("Test ping"), favorites, Smart select (delay + this phone's own success history; Mozilla publishes no server load) |
-| Security Center | Encrypted tunnel, kill switch (Always-on + Block connections without VPN, read from Android), DNS through the tunnel, IPv6 leak protection, public IP and exit location — each marked Verified, Configured, Unavailable or Off; never guessed |
-| Statistics | Session and total traffic from the engine's counters, speed chart, connection-test history |
-| Per-app usage | Each app's data (Wi-Fi + mobile; today / 7 days / this month) from Android's own count, after the user allows Usage access. Device-wide: Android does not split out the VPN's share |
-| History | Local session log (start, end, duration, location, data) |
-| Automation | Connect on untrusted Wi-Fi / on mobile data, trusted Wi-Fi list, reconnect with backoff, restart watch after boot |
-| Split tunnel | All apps / only selected apps / bypass selected apps |
-| Everywhere | 5-tab navigation, English and Persian (RTL), small-phone layouts tested |
+| **فهرست و نقشه** | نمایش مکان‌ها به‌صورت فهرست یا روی نقشه‌ی نقطه‌ای جهان، همراه با شهرهای هر کشور |
+| **جستجو** | جستجوی کشور یا شهر |
+| **پیشنهاد موزیلا** | موزیلا مکان را برایتان انتخاب می‌کند |
+| **انتخاب هوشمند** | رتبه‌بندی مکان‌ها بر اساس تأخیر اندازه‌گیری‌شده، سابقه‌ی موفقیت اتصال روی همین گوشی و دسترس‌پذیری (موزیلا میزان بار سرورها را منتشر نمی‌کند، پس برنامه هم آن را نشان نمی‌دهد) |
+| **تست پینگ** | اندازه‌گیری تأخیر واقعی سرورها |
+| **برگزیده‌ها و اخیر** | دسترسی سریع به مکان‌های پرکاربرد |
 
-### Architecture
+> شما **کشور** را انتخاب می‌کنید و موتور، شهر و سرور داخل آن کشور را از فهرست موزیلا و بر اساس آنچه کار می‌کند انتخاب می‌کند؛ برنامه شهری را که واقعاً در حال استفاده است نشان می‌دهد.
+
+### 👤 حساب‌ها
+
+- **چند حساب فایرفاکس** با ترتیب‌پذیری و **تعویض خودکار حساب** وقتی مصرف یک حساب به درصد تعیین‌شده برسد (پیش‌فرض هسته: ۹۵٪)؛
+- **دو روش ورود:** «ورود مستقیم» (ایمیل و رمز، با پشتیبانی از کد ایمیلی، کد برنامه‌ی Authenticator و CAPTCHA) و «ورود با مرورگر» روی صفحه‌ی ورود خود موزیلا داخل برنامه؛
+- **نمایش حجم مصرف‌شده‌ی هر حساب** طبق اعلام موزیلا؛
+- **گرفتن و ایمپورت بک‌آپ حساب‌ها** (فایل zip) برای انتقال به دستگاه دیگر.
+
+### 🔐 مرکز امنیت
+
+هر مورد با یکی از سطوح «تأییدشده»، «طبق پیکربندی»، «نیاز به توجه»، «خاموش» یا «نامشخص» نمایش داده می‌شود و **هیچ چیزی حدسی گزارش نمی‌شود**؛ مواردی که اندروید یا موتور گزارش نمی‌دهند «نامشخص» می‌مانند:
+
+- تونل رمزگذاری‌شده و پروتکل انتقال فعلی؛
+- **کلید قطع اضطراری (Kill switch):** وضعیت «Always-on VPN» و «Block connections without VPN» را از اندروید می‌خواند (اندروید ۱۰ به بالا) و دکمه‌ی «باز کردن تنظیمات VPN اندروید» دارد؛
+- DNS داخل تونل، جلوگیری از نشت IPv6، IP عمومی از درون تونل و مکان خروجی (و مقایسه‌ی آن با مکان انتخاب‌شده)؛
+- **عیب‌یابی:** اجرای تست اتصال و مشاهده‌ی «گزارش‌های موتور» (لاگ).
+
+### 📊 آمار و پایش
+
+- **ترافیک زنده:** سرعت دانلود و آپلود با نمودار؛
+- **این نشست:** حجم دریافت‌شده و ارسال‌شده، مدت، پینگ، نوسان (Jitter) و پایداری؛
+- **حجم مصرفی از طریق موزیلا:** امروز و ۳۰ روز اخیر؛
+- **تاریخچه‌ی اتصال:** شروع، پایان، مدت، مکان، حجم و دلیل قطع هر نشست؛ فقط روی گوشی؛
+- **مصرف هر برنامه** (از نسخه‌ی ۲.۲): حجم Wi-Fi و داده‌ی همراه هر برنامه (امروز / ۷ روز اخیر / این ماه) از شمارش خود اندروید (`NetworkStatsManager`) پس از اینکه «دسترسی به داده‌های استفاده» (Usage access) را خودتان روشن کنید.
+
+> ℹ️ **توجه:** آمار «مصرف هر برنامه» **مربوط به کل دستگاه** است، نه فقط VPN. اندروید ترافیک VPN را به حساب برنامه‌ی سازنده‌اش روی شبکه‌ی زیرین می‌گذارد و راه عمومی برای جدا کردن سهم VPN هر برنامه ندارد؛ به همین دلیل برنامه هیچ عدد تخمینی برای «فقط VPN» نشان نمی‌دهد.
+
+### 🧭 مسیریابی و تونل‌زنی تفکیکی
+
+- **تونل‌زنی تفکیکی (Split tunneling):** همه‌ی برنامه‌ها از VPN، فقط برنامه‌های انتخابی، یا همه به‌جز برنامه‌های انتخابی؛ با جستجوی برنامه، نمایش برنامه‌های سیستمی و فهرست «پیشنهادی برای منطقه‌ی شما» (در حالت استثنا کردن)؛
+- **قوانین مسیریابی** (در «تنظیمات پیشرفته‌ی موتور ← مسیریابی»): قوانین «مستقیم» و «مسدود» بر اساس دامنه، کلمه، IP/شبکه و برچسب‌های فایل‌های Geo. منطقه‌ی پیش‌فرض هسته **ایران** است، یعنی سایت‌های داخلی طبق قوانین آن منطقه مستقیم (بدون VPN) باز می‌شوند. ابزار «بررسی مسیر یک سایت» هم نشان می‌دهد یک آدرس مستقیم می‌رود، از VPN عبور می‌کند یا مسدود است.
+
+### 🧱 ابزارهای عبور از محدودیت (تنظیمات پیشرفته‌ی موتور)
+
+| ابزار | کاربرد |
+|---|---|
+| **سرور رله‌ی شخصی** | اگر ورود، گرفتن مجوز یا فهرست سرورها مستقیم جواب نگیرد (مثلاً خطای `HTTP 451: unavailable_in_region`)، این درخواست‌ها از رله‌ی خودتان (آدرس `https://`) عبور می‌کنند؛ ترافیک اصلی همچنان از تونل می‌رود. راهنمای ساخت رله با ورکر کلادفلر یا PHP: [docs/relay/README.md](docs/relay/README.md) (متن از پروژه‌ی اصلی) |
+| **پروکسی بالادستی** | رسیدن به موزیلا از راه پروکسی SOCKS5 یا HTTP خودتان؛ اگر روشن باشد، بر WARP اولویت دارد |
+| **فرگمنت TLS** | خودکار، خاموش، «بایت اول»، «نام سرور (SNI)» یا «دو تکه کردن TLS» |
+| **DNS** | DNS رمزگذاری‌شده (DoH)؛ پیش‌فرض: Cloudflare، Google و Quad9 با امکان بازگشت به DNS سیستم؛ امکان سرور سفارشی و «تست DNS» |
+| **نسخه‌ی IP و پروتکل** | انتخاب بین IPv4/IPv6/هر دو، و بین HTTP/2، HTTP/3 و HTTP/1.1 |
+
+> گزینه‌ی «رله‌ی اشتراکی» در رابط وجود دارد، اما نسخه‌ای که از همین مخزن ساخته می‌شود هیچ رله‌ی اشتراکی‌ای ندارد و از آن استفاده نمی‌کند (`core/internal/evasion`).
+
+### ⚡ خودکارسازی و دسترسی سریع
+
+- **خودکارسازی:** اتصال هنگام باز شدن برنامه، اتصال در Wi-Fi ناامن، اتصال روی داده‌ی همراه، اتصال دوباره‌ی خودکار، و فهرست «شبکه‌های Wi-Fi امن»؛
+- **کاشی تنظیمات سریع (Quick Settings)** و **ویجت صفحه‌ی اصلی** برای روشن/خاموش کردن VPN؛
+- **آمار زنده در نوتیفیکیشن** (قابل خاموش کردن)؛
+- پس از راه‌اندازی دوباره‌ی گوشی، پایش شبکه دوباره فعال می‌شود (خود VPN را «Always-on VPN» اندروید روشن می‌کند)؛
+- پشتیبانی از لانچر **Android TV** در مانیفست و رابط کاربری (روی تلویزیون واقعی هنوز آزموده نشده است).
+
+### 🎨 ظاهر و تجربه‌ی کاربری
+
+- فارسی (راست‌به‌چپ، فونت وزیرمتن) و انگلیسی (فونت Inter)، یا پیروی از زبان سیستم؛
+- پنج بخش اصلی: **خانه، سرورها، امنیت، آمار، تنظیمات**؛
+- چهار رنگ تأکیدی و بازخورد لمسی قابل تنظیم؛ چیدمان برای گوشی‌های کوچک هم آزموده شده است (در تست‌های ویجت)؛
+- صفحه‌ی «درباره‌ی ArshiaVPN» با نسخه‌ی برنامه، موتور، مجوز، پیوند کد منبع و مجوزهای متن‌باز.
+
+> برنامه خودش را به‌روزرسانی نمی‌کند و مجوز نصب بسته هم ندارد؛ نسخه‌های جدید را از [صفحه‌ی Releases](https://github.com/arshia8058/ArshiaVPN/releases) دانلود کنید.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="screenshots"></a>
+
+## 📸 تصاویر برنامه
+
+<p align="center">
+  <img src="docs/screenshots/v2/home_connected_fa_large.png" width="200" alt="خانه - متصل">
+  <img src="docs/screenshots/v2/home_warp_fa_large.png" width="200" alt="خانه - اتصال از راه پشتیبان WARP">
+  <img src="docs/screenshots/v2/servers_list_fa_large.png" width="200" alt="سرورها - فهرست">
+  <img src="docs/screenshots/v2/servers_map_fa_large.png" width="200" alt="سرورها - نقشه">
+</p>
+<p align="center">
+  <img src="docs/screenshots/v2/security_fa_large.png" width="200" alt="مرکز امنیت">
+  <img src="docs/screenshots/v2/statistics_fa_large.png" width="200" alt="آمار">
+  <img src="docs/screenshots/v2/app_usage_fa_large.png" width="200" alt="مصرف هر برنامه">
+  <img src="docs/screenshots/v2/settings_fa_large.png" width="200" alt="تنظیمات">
+</p>
+
+<details>
+<summary><b>تصاویر بیشتر</b> (حساب‌ها، تونل‌زنی تفکیکی، خودکارسازی، تاریخچه و …)</summary>
+<br>
+<p align="center">
+  <img src="docs/screenshots/v2/home_off_fa_large.png" width="200" alt="خانه - قطع">
+  <img src="docs/screenshots/v2/home_connecting_fa_large.png" width="200" alt="خانه - در حال اتصال">
+  <img src="docs/screenshots/v2/servers_location_sheet_fa_large.png" width="200" alt="انتخاب مکان">
+  <img src="docs/screenshots/v2/security_warp_fa_large.png" width="200" alt="مرکز امنیت - پشتیبان WARP">
+</p>
+<p align="center">
+  <img src="docs/screenshots/v2/account_fa_large.png" width="200" alt="حساب‌ها">
+  <img src="docs/screenshots/v2/split_tunneling_fa_large.png" width="200" alt="تونل‌زنی تفکیکی">
+  <img src="docs/screenshots/v2/automation_fa_large.png" width="200" alt="خودکارسازی">
+  <img src="docs/screenshots/v2/history_fa_large.png" width="200" alt="تاریخچه‌ی اتصال">
+</p>
+<p align="center">
+  <img src="docs/screenshots/v2/app_usage_access_fa_large.png" width="200" alt="درخواست دسترسی به داده‌های استفاده">
+  <img src="docs/screenshots/v2/advanced_fa_large.png" width="200" alt="تنظیمات پیشرفته‌ی موتور">
+  <img src="docs/screenshots/v2/about_fa_large.png" width="200" alt="درباره‌ی برنامه">
+</p>
+<p align="center">نسخه‌ی انگلیسی همین تصاویر در <a href="docs/screenshots/v2/">docs/screenshots/v2</a> (فایل‌های <code>*_en_*.png</code>) موجود است.</p>
+</details>
+
+<sub>این تصاویر با تست‌های ویجت (`app/test/screenshots_test.dart`) و یک موتور جعلی ساخته شده‌اند؛ اعداد، ایمیل‌ها و IPهای داخل آن‌ها داده‌ی آزمایشی‌اند، نه یک نشست واقعی.</sub>
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="tech"></a>
+
+## 🧰 فناوری‌های استفاده‌شده
+
+| فناوری | نسخه (طبق فایل‌های مخزن) | نقش |
+|---|---|---|
+| **Flutter / Dart** | Flutter `3.50.1` (در CI)، Dart SDK `^3.13.5` | رابط کاربری، منطق نمایش، آمار، تاریخچه و تنظیمات کاربر (`app/lib`) |
+| **Kotlin (اندروید)** | Kotlin Gradle Plugin `2.4.0`، JVM target 17 | `VpnService`، نوتیفیکیشن، خودکارسازی، کاشی و ویجت، ارتباط با Flutter از طریق MethodChannel (`app/android/.../kotlin/com/arshia/vpn`) |
+| **Go** | `go 1.27.2` (`core/go.mod`) | هسته‌ی VPN: ورود به حساب فایرفاکس، Guardian، جلسه‌های HTTP/2 و HTTP/3 (MASQUE)، SOCKS5، DoH، مسیریابی (`core/`) |
+| **gomobile** | `v0.0.0-20260908204917-8b95e45f8d3e` | تبدیل هسته‌ی Go به کتابخانه‌ی اندرویدی `core.aar` |
+| **hev-socks5-tunnel** (C، با NDK) | `2.19.3` | تبدیل ترافیک رابط TUN اندروید به SOCKS5 برای هسته |
+| **Aether** (موتور WARP) | انتشار `arman-v2.4.0-1` از [arman-org/Aether](https://github.com/arman-org/Aether) | اتصال پشتیبان از طریق Cloudflare WARP؛ به‌صورت برنامه‌ی جداگانه (`libaether.so`) اجرا می‌شود |
+| **Gradle / AGP** | Gradle `9.3.1`، Android Gradle Plugin `9.1.1` | ساخت APK |
+| **Android NDK** | `30.0.16248370` | کامپایل کد بومی (hev-socks5-tunnel و gomobile) |
+| **کتابخانه‌های کلیدی Go** | `quic-go`، `utls`، `golang.org/x/net`، `golang.org/x/crypto`، `sagernet/sing-tun` و … | HTTP/3 و QUIC، اثر انگشت TLS شبیه فایرفاکس، HTTP/2، رمزنگاری |
+| **کتابخانه‌های کلیدی Flutter** | `webview_flutter`، `flutter_svg`، `intl`، `file_selector` | ورود با مرورگر، پرچم‌ها و آیکون‌ها، بومی‌سازی، انتخاب فایل بک‌آپ |
+| **GitHub Actions** | `.github/workflows/android.yml` | آزمون‌ها و ساخت خودکار APK |
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="architecture"></a>
+
+## 🏗️ معماری
+
+برنامه از سه لایه‌ی اصلی تشکیل شده است:
+
+| لایه | مسیر | مسئولیت |
+|---|---|---|
+| **رابط Flutter** | `app/lib/ui` | پنج تب (خانه، سرورها، امنیت، آمار، تنظیمات) و صفحه‌های فرعی (حساب‌ها، تاریخچه، خودکارسازی، تونل‌زنی تفکیکی، تنظیمات پیشرفته، درباره) |
+| **منطق برنامه (Dart)** | `app/lib/engine`، `servers`، `monitor`، `security`، `storage` | `CoreApi` (API محلی هسته)، `CoreController` (ماشین حالت اتصال)، `AndroidCore` (کانال‌های اندروید)، کاتالوگ سرورها و انتخاب هوشمند، `StatsMonitor` و `SessionHistory`، `SecurityReport`، تنظیمات کاربر |
+| **لایه‌ی اندروید (Kotlin)** | `app/android/app/src/main/kotlin/com/arshia/vpn` | `MainActivity` (کانال‌ها)، `CoreService` (‏`VpnService`، نوتیفیکیشن، اتصال دوباره)، `Automation`، `Tun2Socks`، `QuickTile`، `ConnectWidget`، `AppUsage`، `SecretSeed` |
+| **هسته‌ی Go** | `core/` (برای اندروید: `core/mobile`) | ورود به FxA، Guardian، فهرست سرورها، جلسه‌های H2/H3 MASQUE، SOCKS5، DoH، مسیریابی، WARP |
+
+**مسیر ترافیک:** اندروید یک رابط TUN به `CoreService` می‌دهد ← `hev-socks5-tunnel` بسته‌ها را به اتصال‌های SOCKS5 تبدیل می‌کند ← هسته‌ی Go آن‌ها را با قوانین مسیریابی بررسی و از طریق TLS / HTTP/2 / HTTP/3 به پروکسی‌های موزیلا می‌فرستد. رابط Flutter از طریق یک API محلی روی loopback (با توکن) وضعیت هسته را می‌خواند و آن را کنترل می‌کند.
+
+**مسیر پشتیبان:** اگر موزیلا مستقیم در دسترس نباشد، هسته موتور Aether را اجرا می‌کند؛ اتصال‌ها به موزیلا از مسیر «هسته ← WARP ‏(SOCKS5 روی 127.0.0.1) ← Cloudflare ← پروکسی موزیلا» می‌روند و موزیلا همچنان خروجی است.
+
+<div dir="ltr">
 
 ```mermaid
 flowchart LR
-  subgraph Phone
-    UI[Flutter UI<br/>Home · Servers · Security · Statistics · Settings]
-    Logic[lib/engine · servers · monitor · security · storage]
-    K[Kotlin: MainActivity channels,<br/>CoreService VpnService, Automation]
-    T[hev-socks5-tunnel<br/>TUN → SOCKS5]
-    Core[Go core (gomobile aar)<br/>SOCKS5, DoH, H2/H3 sessions]
+  subgraph Phone["Android phone"]
+    UI["Flutter UI<br/>Home · Servers · Security · Statistics · Settings"]
+    Logic["Dart logic<br/>engine · servers · monitor · security · storage"]
+    K["Kotlin<br/>MainActivity · CoreService (VpnService) · Automation"]
+    T["hev-socks5-tunnel<br/>TUN to SOCKS5"]
+    Core["Go core (gomobile core.aar)<br/>SOCKS5 · DoH · H2/H3 MASQUE"]
+    AE["Aether (libaether.so)<br/>WARP backup"]
   end
-  FxA[(Firefox Accounts)]
-  G[(Guardian<br/>vpn.mozilla.org)]
-  RS[(Remote Settings<br/>server list)]
-  P[(Mozilla proxies<br/>TLS · HTTP/2 · HTTP/3 MASQUE)]
+  FxA[("Firefox Accounts")]
+  G[("Guardian<br/>vpn.mozilla.org")]
+  RS[("Remote Settings<br/>server list")]
+  P[("Mozilla proxies<br/>TLS · HTTP/2 · HTTP/3")]
+  CF[("Cloudflare WARP")]
   UI --> Logic --> K
-  K -->|VpnService fd| T --> Core
-  Logic <-->|local API| Core
+  Logic <-->|"local API + token"| Core
+  K -->|"VpnService fd"| T -->|"SOCKS5"| Core
   Core --> FxA
   Core --> G
   Core --> RS
-  Core ==>|your traffic| P
+  Core ==>|"your traffic"| P
+  Core -.->|"backup only"| AE -.-> CF -.-> P
 ```
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is tested where: [docs/TESTING.md](docs/TESTING.md).
+</div>
 
-### Requirement: a Firefox Account
+**قواعدی که کد رعایت می‌کند:**
 
-You need a free Firefox Account (create one at <https://accounts.firefox.com>). Mozilla grants a monthly data
-allowance per account; the app shows how much is used. No server, subscription or config file.
+- **بدون وضعیت جعلی:** `CoreController` فقط وقتی «متصل» گزارش می‌دهد که هسته در حال اجرا باشد و تست اتصال از درون آن موفق شده باشد (و در مسیر WARP، تونل WARP برقرار باشد). همه‌ی اعداد خانه و آمار از وضعیت هسته یا شمارنده‌های ترافیک آن می‌آیند؛ هیچ عددی تخمینی یا نمایشی نیست.
+- **ناشناخته، ناشناخته می‌ماند:** در مرکز امنیت، موارد «نامشخص» در امتیاز محافظت نصف حساب می‌شوند، هرگز به‌عنوان «موفق».
 
-### Install
+> کد هسته‌ی Go بخش‌های دسکتاپ (ویندوز، لینوکس و macOS) را هم از پروژه‌ی اصلی به ارث برده است، اما ArshiaVPN فقط برای اندروید ساخته و منتشر می‌شود.
 
-1. **From 2.0:** 2.1 installs over it in place (same signing key); your accounts and settings stay.
-   **From 1.x:** uninstall 1.x first — 2.x is signed with a new release key, so Android refuses to install it over
-   1.x ("App not installed" / "package conflicts"). You will sign in again after installing.
-2. Download from [Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest):
-   `ArshiaVPN-2.3.0-arm64-v8a.apk` (most phones from the last ~8 years) or `ArshiaVPN-2.3.0-universal.apk`
-   (any phone).
-3. Open it and allow "Install unknown apps" for your browser / file manager when asked.
-4. Open ArshiaVPN → sign in with your Firefox Account → tap the big button → accept Android's VPN request (and the
-   notification permission on Android 13+).
+جزئیات بیشتر (انگلیسی): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) و نقشه‌ی بسته‌های هسته در [core/doc/ARCHITECTURE.md](core/doc/ARCHITECTURE.md).
 
-Check the signature (optional): `apksigner verify --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk` must show the
-certificate SHA-256 `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
 
-### Build
+---
 
-CI does it: every push to `main` runs `go vet`/`go test -race`/staticcheck and `flutter analyze`/`flutter test`,
-downloads the pinned WARP engine (`.github/actions/warp-engine`, SHA-256 checked) and builds the APKs
-(`.github/workflows/android.yml`). Artifacts:
+<a id="requirements"></a>
 
-- `ArshiaVPN-android` — release APKs per ABI and universal, plus `ArshiaVPN-<v>-debug.apk` (arm64-v8a)
-- `ArshiaVPN-android-unsigned` — universal and arm64-v8a release APKs with the signature removed and zipaligned
+## 📋 پیش‌نیازها
 
-Locally (x86_64 Linux/macOS with Go from `core/go.mod`, Flutter 3.50.1, JDK 17+, Android SDK and the NDK named in
-`app/android/app/build.gradle.kts`): `scripts/build-android.sh`.
+### برای کاربران
 
-### Signing
+| مورد | جزئیات |
+|---|---|
+| **نسخه‌ی اندروید** | اندروید ۸٫۰ (API 26) یا بالاتر (`minSdk = 26`) |
+| **حساب فایرفاکس** | یک حساب رایگان از <https://accounts.firefox.com>. حجم مجاز هر حساب را موزیلا تعیین می‌کند و برنامه میزان مصرف را نشان می‌دهد |
+| **اجازه‌ی VPN** | باید یک بار درخواست VPN اندروید را تأیید کنید |
+| **اینترنت** | برنامه وقتی اینترنت گوشی از قبل از یک VPN دیگر عبور کند، هشدار می‌دهد؛ VPN دیگر را خاموش کنید |
+| **اجازه‌های اختیاری** | نوتیفیکیشن (اندروید ۱۳ به بالا)، موقعیت مکانی برای خواندن نام Wi-Fi در «شبکه‌های Wi-Fi امن»، «دسترسی به داده‌های استفاده» برای «مصرف هر برنامه» |
 
-Without repository signing secrets, CI signs with its throwaway debug key and a tag does **not** publish those APKs.
-Releases are signed outside CI from the unsigned artifact:
+### برای توسعه‌دهندگان
+
+| ابزار | نسخه / منبع |
+|---|---|
+| سیستم‌عامل ساخت | لینوکس یا macOS با پردازنده‌ی x86_64 (طبق `scripts/build-android.sh`) |
+| Flutter | `3.50.1` (کانال stable؛ متغیر `FLUTTER_VERSION` در workflow) |
+| Go | `1.27.2` (`core/go.mod`) |
+| JDK | ۱۷ یا بالاتر (CI از Temurin 21 استفاده می‌کند) |
+| Android SDK | با متغیر محیطی `ANDROID_HOME`؛ `compileSdk` و `targetSdk` از پیش‌فرض‌های Flutter می‌آیند |
+| Android NDK | `30.0.16248370` (‏`ndkVersion` در `app/android/app/build.gradle.kts`) |
+| gomobile / gobind | `v0.0.0-20260908204917-8b95e45f8d3e` |
+| ابزارهای دیگر | `git`، `curl`، `sha256sum` یا `shasum`، `tar` |
+| وابستگی خارجی اختیاری | موتور WARP (Aether) که اسکریپت ساخت از [انتشار `arman-v2.4.0-1`](https://github.com/arman-org/Aether/releases/tag/arman-v2.4.0-1) دانلود و SHA-256 آن را بررسی می‌کند |
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="install"></a>
+
+## 📲 نصب و استفاده
+
+### ۱. دانلود
+
+از صفحه‌ی [آخرین انتشار](https://github.com/arshia8058/ArshiaVPN/releases/latest) یکی از فایل‌ها را دانلود کنید (راهنمای انتخاب در [بخش دانلود](#downloads)):
+
+- **بیشتر گوشی‌ها:** [`ArshiaVPN-2.3.0-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-arm64-v8a.apk)
+- **اگر مطمئن نیستید (همه‌ی گوشی‌ها):** [`ArshiaVPN-2.3.0-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-universal.apk)
+
+### ۲. نصب
+
+1. فایل APK را باز کنید و اگر اندروید پرسید، اجازه‌ی «نصب برنامه‌های ناشناس» را برای مرورگر یا مدیر فایل بدهید.
+2. **اگر نسخه‌ی ۲.x دارید:** نسخه‌ی جدید مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند (کلید امضا یکسان است).
+3. **اگر نسخه‌ی ۱.x دارید:** اول آن را حذف کنید؛ نسخه‌ی ۲ با کلید امضای جدیدی امضا شده و اندروید آن را روی نسخه‌ی ۱ نصب نمی‌کند (خطای «App not installed» یا «package conflicts»). پس از نصب باید دوباره وارد حساب شوید.
+
+### ۳. اولین اجرا و ورود به حساب
+
+1. برنامه را باز کنید. در خانه کارت **«برای شروع وارد شوید»** را می‌بینید؛ با لمس آن (یا از «تنظیمات ← حساب فایرفاکس») صفحه‌ی حساب‌ها باز می‌شود. دکمه‌ی **«افزودن حساب»** را بزنید.
+2. ایمیل و رمز حساب فایرفاکس را وارد کنید. اگر موزیلا کد ایمیلی، کد برنامه‌ی Authenticator یا CAPTCHA خواست، همان‌جا وارد کنید.
+3. اگر ورود مستقیم پذیرفته نشد یا حسابتان با Google/Apple ساخته شده و رمز ندارد، در صفحه‌ی حساب‌ها **«روش ورود»** را روی **«ورود با مرورگر»** بگذارید.
+
+### ۴. اتصال و قطع اتصال
+
+1. در تب **خانه** دکمه‌ی بزرگ وسط صفحه (**«اتصال»**) را بزنید.
+2. درخواست VPN اندروید را تأیید کنید (در اندروید ۱۳ به بالا، اجازه‌ی نوتیفیکیشن را هم بدهید).
+3. وضعیت از «در حال اتصال…» به «در حال تأیید اتصال…» و سپس **«متصل»** تغییر می‌کند.
+4. برای قطع، همان دکمه (**«قطع»**) را بزنید. کاشی تنظیمات سریع و ویجت صفحه‌ی اصلی هم همین کار را می‌کنند.
+
+### ۵. انتخاب سرور
+
+1. به تب **سرورها** بروید و بین نمای **«فهرست»** و **«نقشه»** جابه‌جا شوید.
+2. یکی از این‌ها را انتخاب کنید: **«انتخاب هوشمند»**، **«پیشنهاد موزیلا»**، یا یک کشور از فهرست (با کادر «جستجوی کشور یا شهر»).
+3. روی کشور بزنید و **«استفاده از این مکان»** را انتخاب کنید. با **«تست پینگ»** تأخیر واقعی را بسنجید و با ستاره، مکان را به **برگزیده‌ها** اضافه کنید.
+
+### ۶. مشاهده‌ی اطلاعات اتصال
+
+- **خانه:** مکان و پینگ فعلی، زمان اتصال، سرعت دانلود و آپلود، IP عمومی و موتور فعال (مثلاً «موتور: موزیلا · مستقیم»)؛
+- **امنیت:** وضعیت تونل، کلید قطع اضطراری، DNS، IPv6، IP و مکان خروجی، تست اتصال و گزارش‌های موتور؛
+- **آمار:** ترافیک زنده، آمار نشست، حجم مصرفی، تاریخچه‌ی اتصال و «مصرف هر برنامه».
+
+### ۷. امکانات مهم دیگر
+
+- **کلید قطع اضطراری:** برنامه‌ها نمی‌توانند آن را روشن کنند. مسیر: تنظیمات اندروید ← شبکه ← VPN ← چرخ‌دنده‌ی کنار ArshiaVPN ← «Always-on VPN» و «Block connections without VPN» (دکمه‌ی میان‌بر آن در مرکز امنیت هست).
+- **تونل‌زنی تفکیکی:** تنظیمات ← اتصال ← «تونل‌زنی تفکیکی».
+- **خودکارسازی:** تنظیمات ← اتصال ← «خودکارسازی».
+- **اتصال پشتیبان WARP:** تنظیمات ← اتصال ← «اتصال پشتیبان (Cloudflare WARP)»؛ جزئیات، تست و لاگ آن در «جزئیات پشتیبان WARP».
+- **تنظیمات پیشرفته:** تنظیمات ← «تنظیمات پیشرفته موتور» (اتصال، مسیریابی، DNS، WARP، سرور رله، فرگمنت TLS، پروکسی بالادستی، مصرف داده).
+- **زبان و ظاهر:** تنظیمات ← ظاهر.
+
+### محدودیت‌های اندروید که باید بدانید
+
+- **اتصال خودکار:** اندروید ۱۲ به بالا اجرای سرویس از پس‌زمینه را محدود می‌کند. اگر اندروید اجازه ندهد، ArshiaVPN نوتیفیکیشنی نشان می‌دهد که با لمس آن برنامه باز و وصل می‌شود. اجازه‌ی VPN باید قبلاً یک بار در برنامه داده شده باشد.
+- **نام Wi-Fi** (برای شبکه‌های امن) فقط با اجازه‌ی موقعیت مکانی و روشن بودن موقعیت خوانده می‌شود؛ بدون آن، Wi-Fi ناامن حساب می‌شود.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="build"></a>
+
+## 🛠️ ساخت از روی سورس (برای توسعه‌دهندگان)
+
+### ۱. دریافت کد
+
+<div dir="ltr">
 
 ```bash
-apksigner sign --ks arshiavpn-release.jks --ks-key-alias arshiavpn \
+git clone https://github.com/arshia8058/ArshiaVPN.git
+cd ArshiaVPN
+```
+
+</div>
+
+ساختار اصلی مخزن:
+
+| مسیر | محتوا |
+|---|---|
+| `app/` | برنامه‌ی Flutter (‏`lib/`)، پروژه‌ی اندروید (‏`android/`)، تست‌ها (‏`test/`) و ابزارها (‏`tool/`) |
+| `core/` | هسته‌ی Go و مستندات آن (‏`core/doc/`) |
+| `scripts/` | `build-android.sh` (ساخت محلی) و `strip_apk_signature.py` (حذف امضای APK در CI) |
+| `docs/` | معماری، تست، ورود با مرورگر، راهنمای رله و تصاویر |
+| `.github/` | workflow ساخت و action دانلود موتور WARP |
+
+### ۲. آماده‌سازی محیط
+
+<div dir="ltr">
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"          # your Android SDK path
+sdkmanager "ndk;30.0.16248370"                   # the NDK named in build.gradle.kts
+flutter --version                                # expected: 3.50.1
+go version                                       # expected: go1.27.2 (core/go.mod)
+```
+
+</div>
+
+### ۳. ساخت سریع APKهای release (مثل CI)
+
+اسکریپت زیر موتور WARP را دانلود و بررسی می‌کند، هسته‌ی Go را با gomobile به `core.aar` تبدیل می‌کند و APKها را می‌سازد:
+
+<div dir="ltr">
+
+```bash
+./scripts/build-android.sh
+# output: dist/ArshiaVPN-<version>-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk
+```
+
+</div>
+
+### ۴. ساخت دستی و نسخه‌ی debug
+
+<div dir="ltr">
+
+```bash
+# 1) gomobile (the version pinned in .github/workflows/android.yml)
+go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260908204917-8b95e45f8d3e \
+           golang.org/x/mobile/cmd/gobind@v0.0.0-20260908204917-8b95e45f8d3e
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+
+# 2) the Go core -> app/android/app/libs/core.aar
+mkdir -p app/android/app/libs
+(cd core && gomobile bind -target=android -androidapi 26 -javapkg=com.arshia.vpn.core -trimpath \
+   -o ../app/android/app/libs/core.aar ./mobile)
+
+# 3) the Flutter app
+cd app
+flutter pub get
+flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION=2.3.0   # debug APK
+flutter run                                                                                # or run on a connected device
+flutter build apk --release --split-per-abi --dart-define=APP_VERSION=2.3.0                # release APKs per ABI
+flutter build apk --release --dart-define=APP_VERSION=2.3.0                                # universal release APK
+```
+
+</div>
+
+- خروجی‌ها در `app/build/app/outputs/flutter-apk/` قرار می‌گیرند.
+- **موتور WARP:** در ساخت دستی، فایل `libaether.so` را باید در `app/android/app/src/main/jniLibs/<abi>/` بگذارید (اسکریپت `build-android.sh` این کار را با بررسی SHA-256 انجام می‌دهد). بدون آن برنامه ساخته می‌شود، اما گزینه‌ی پشتیبان WARP غیرفعال است.
+- نسخه‌ی برنامه از `app/pubspec.yaml` خوانده می‌شود (فعلاً `2.3.0+2300`).
+
+### ۵. امضای APK
+
+> 🚫 **احتیاط:** هرگز keystore، رمز آن یا فایل `key.properties` را در مخزن commit نکنید (این فایل‌ها در `.gitignore` هستند).
+
+- **ساخت محلی با کلید خودتان:** فایل `app/android/key.properties` را با کلیدهای `storeFile`، `storePassword`، `keyAlias` و `keyPassword` بسازید. بدون این فایل، APK release با کلید debug محلی شما امضا می‌شود که نمی‌تواند نسخه‌ی رسمی نصب‌شده را به‌روزرسانی کند.
+- **در GitHub Actions:** اگر secretهای `ANDROID_KEYSTORE_BASE64`، `ANDROID_KEYSTORE_PASSWORD` و (اختیاری) `ANDROID_KEY_ALIAS` تعریف شده باشند، APKها با همان کلید امضا می‌شوند. بدون آن‌ها CI با کلید debug موقت امضا می‌کند و یک tag، آن APKها را منتشر **نمی‌کند**.
+- **امضای بیرون از CI:** آرتیفکت `ArshiaVPN-android-unsigned` شامل APKهای universal و arm64-v8a بدون امضا و zipalign‌شده است که می‌توان آن‌ها را با `apksigner` امضا کرد:
+
+<div dir="ltr">
+
+```bash
+apksigner sign --ks <your-release.jks> --ks-key-alias <alias> \
   --out ArshiaVPN-2.3.0-arm64-v8a.apk ArshiaVPN-2.3.0-arm64-v8a-unsigned.apk
 apksigner verify --verbose --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk
 ```
 
-Alternatively add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (and optionally `ANDROID_KEY_ALIAS`) as
-repository secrets, or `app/android/key.properties` locally. Never commit a keystore or its password.
+</div>
 
-### Tests
+### ۶. اجرای تست‌ها
+
+<div dir="ltr">
 
 ```bash
-cd core && go vet ./... && go test ./...          # CI also: go test -race, staticcheck
+cd core && go vet ./... && go test ./...      # CI also runs: go test -race ./... and staticcheck
 cd app && flutter analyze && flutter test
-ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # docs/screenshots/v2
+ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # regenerates docs/screenshots/v2
 ```
 
-### Security notes
+</div>
 
-- Your Firefox Account password goes only to Mozilla's account servers at sign-in; afterwards the core keeps OAuth
-  tokens in the app's private storage.
-- Traffic to Mozilla's proxies is encrypted (TLS 1.3 / QUIC). Mozilla, as the proxy operator, can see which sites
-  you connect to (not HTTPS contents) — the same trust model as Firefox's built-in VPN.
-- Connected is shown only when the engine is running **and** a connection test through it passed. The Security
-  Center marks what Android or the engine does not report as *Unavailable* instead of guessing.
-- The upstream shared relay list is disabled. A relay or upstream proxy you configure yourself sees your traffic
-  metadata.
-- The WARP backup (on by default) involves Cloudflare only when Mozilla is not reachable directly; see "How the
-  WARP backup works". Turn it off in Settings if you never want Cloudflare in the path.
-- History, statistics and per-app usage stay on the phone. Updates are only offered (from this repository's releases), never
-  installed silently.
+### ۷. CI (GitHub Actions)
 
-### Android limitations
+با هر push به `main` و هر pull request (به‌جز تغییرهایی که فقط فایل‌های Markdown، `docs/` یا `LICENSE` را عوض می‌کنند)، workflow ‏[`android.yml`](.github/workflows/android.yml) این مراحل را اجرا می‌کند:
 
-- **Kill switch:** apps cannot turn it on. Use Android Settings → Network → VPN → ⚙ ArshiaVPN → *Always-on VPN* +
-  *Block connections without VPN*. The Security Center reads whether it is on (Android 10+).
-- **Auto-connect:** Android 12+ restricts starting services from the background. When Android refuses, ArshiaVPN shows
-  a notification that opens the app to connect. The VPN permission must have been granted once in the app.
-- **Wi-Fi name** (trusted networks) needs the location permission and location turned on; without it, every Wi-Fi
-  counts as untrusted.
-- **City:** you pick a country (location); the engine chooses the city/server inside it from Mozilla's list and what
-  works. The app shows the city actually in use.
-- Real VPN traffic, kill switch and automation were verified on CI by build and unit/widget tests only — see
-  [docs/TESTING.md](docs/TESTING.md) for what still needs a real device.
+1. **test:** ‏`go vet`، `go test -race`، staticcheck، `flutter analyze` و `flutter test`؛
+2. **android:** دانلود موتور WARP با SHA-256 ثابت، `gomobile bind`، ساخت APKهای هر ABI، universal و debug، و ساخت نسخه‌های بدون امضا؛
+3. **release:** فقط برای tagهای `v*` و فقط وقتی secretهای کلید انتشار وجود داشته باشند.
 
-### License and attribution
+آرتیفکت‌ها: `ArshiaVPN-android` (APKها به همراه `SHA256SUMS.txt`) و `ArshiaVPN-android-unsigned`.
 
-GNU General Public License v3 ([LICENSE](LICENSE)). Based on
-[armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3). Bundled:
-[hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT), lwIP (BSD), libyaml (MIT), flag-icons (MIT),
-Inter and Vazirmatn fonts (SIL OFL 1.1), and the WARP backup's engine
-[Aether](https://github.com/CluvexStudio/Aether) (GNU AGPLv3) as a separate program (`libaether.so`), built by
-[arman-org/Aether](https://github.com/arman-org/Aether) release `arman-v2.4.0-1` (source there). See [NOTICE](NOTICE).
-
-### Disclaimer
-
-Unofficial software, without warranty. Not affiliated with or endorsed by Mozilla or Cloudflare. "Firefox" and
-"Mozilla" are trademarks of the Mozilla Foundation; "Cloudflare" and "WARP" are trademarks of Cloudflare, Inc. You are responsible for following Mozilla's terms and the laws where you live.
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
 
 ---
 
-<div dir="rtl">
+<a id="security"></a>
 
-## فارسی
+## 🔒 امنیت و حریم خصوصی
 
-### این برنامه چیست؟
+> ⚠️ **هشدار:** هیچ VPNی «۱۰۰٪ امن» یا «کاملاً ناشناس» نیست و این پروژه چنین ادعایی ندارد. ArshiaVPN ممیزی امنیتی مستقل نشده است. موزیلا، به‌عنوان اپراتور پروکسی، می‌تواند ببیند به چه سایت‌هایی وصل می‌شوید (نه محتوای HTTPS را)؛ این همان مدل اعتماد VPN داخلی فایرفاکس است. سیاست نگهداری لاگ در سرورهای موزیلا و Cloudflare در اختیار این پروژه نیست.
 
-ArshiaVPN یک برنامه اندرویدی (اندروید ۸ به بالا، بسته `com.arshia.vpn`) است که ترافیک گوشی را از شبکه پروکسی
-موزیلا عبور می‌دهد؛ همان شبکه‌ای که VPN داخلی فایرفاکس استفاده می‌کند. **فقط یک موتور دارد: موتور موزیلا/فایرفاکس**
-(حساب فایرفاکس ← مجوز Guardian ← پروکسی‌های TLS / HTTP/2 / HTTP/3 MASQUE موزیلا). هیچ پروتکل دیگری مثل VLESS،
-VMess، Reality یا sing-box ندارد و هیچ سرور یا پنل مدیریتی از طرف ما در کار نیست. فقط به‌عنوان پشتیبان اختیاری،
-وقتی موزیلا در اینترنت شما مسدود باشد، از Cloudflare WARP برای رسیدن به موزیلا استفاده می‌شود.
+### چه داده‌هایی روی گوشی ذخیره می‌شود؟
 
-این برنامه فورکی از [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) با مجوز GPLv3 است.
+همه‌ی داده‌ها در حافظه‌ی خصوصی برنامه روی خود گوشی می‌مانند و این پروژه هیچ سروری برای جمع‌آوری داده ندارد.
 
-**درباره «Fenix».** Fenix نام رمز فایرفاکس اندروید است. ArshiaVPN نه فایرفاکس است، نه Fenix و نه برنامه پولی
-Mozilla VPN. کدی از فایرفاکس ندارد؛ هسته Go آن مثل یک کلاینت فایرفاکس وارد حساب می‌شود و از همان سرویس پروکسی
-VPN داخلی فایرفاکس استفاده می‌کند. هر جا در برنامه «شبکه Mozilla VPN (Fenix)» آمده، منظور همین موتور است.
+| داده | محل و نحوه‌ی نگهداری |
+|---|---|
+| توکن‌های OAuth حساب فایرفاکس | پوشه‌ی `accounts` در داده‌های هسته؛ فایل‌ها فقط برای مالک قابل خواندن‌اند |
+| رمز حساب فایرفاکس | برای ورود دوباره‌ی خودکار، با **AES-256-GCM** رمز می‌شود. کلید آن از یک بذر (seed) ساخته می‌شود که با کلیدی در **Android Keystore** محافظت شده است (‏`SecretSeed`، از نسخه‌ی ۲.۳)؛ پس کپی پوشه‌ی داده به‌تنهایی برای باز کردن رمز کافی نیست. با از دست رفتن کلید Keystore (مثلاً ریست کارخانه)، برنامه رمز را دوباره می‌پرسد |
+| تنظیمات هسته، لاگ‌ها، فهرست سرورها، فایل‌های Geo | داده‌های هسته در حافظه‌ی خصوصی برنامه |
+| تنظیمات رابط (برگزیده‌ها، اخیرها، رنگ، خودکارسازی، Wi-Fiهای امن، سابقه‌ی موفقیت مکان‌ها) | `arshia_prefs.json` |
+| تاریخچه‌ی اتصال | `arshia_history.json` (تعداد محدود) |
 
-### تازه‌های نسخه ۲.۱
+- **پشتیبان‌گیری اندروید:** پوشه‌ی حساب‌ها (توکن‌ها، رمز رمزشده و کلیدها)، بذر رمز، توکن API محلی، لاگ‌ها و کش‌ها از Auto Backup، پشتیبان ابری و انتقال دستگاه‌به‌دستگاه **مستثنا** هستند (`backup_rules.xml` و `data_extraction_rules.xml`). تنظیمات منتقل می‌شوند، اما ورود به حساب نه.
+- **فایل بک‌آپ حساب‌ها** که خودتان می‌گیرید، شامل اطلاعات ورود است؛ هر کسی آن را داشته باشد می‌تواند از حساب‌ها استفاده کند. آن را فقط از مسیر امن منتقل کنید.
+- **API محلی** هسته فقط روی loopback در دسترس است و با یک توکن محلی محافظت می‌شود.
 
-- **اتصال پشتیبان (Cloudflare WARP)** از نسخه ۱.۰.۲۱ آرمان VPN: اگر سرورهای موزیلا مستقیم جواب ندهند، هسته WARP
-  کلودفلر (موتور [Aether](https://github.com/CluvexStudio/Aether)) را روشن می‌کند و از راه آن به موزیلا وصل می‌شود.
-  موتور و خروجی همچنان موزیلاست و سایت‌ها آدرس موزیلا را می‌بینند. تنظیمات ← «اتصال پشتیبان (Cloudflare WARP)»؛ مثل
-  نسخه اصلی به‌طور پیش‌فرض روشن است. حالت «فقط WARP» وجود ندارد.
-- خانه و مرکز امنیت نشان می‌دهند کدام موتور فعال است: «موزیلا · مستقیم» یا «موزیلا · از راه پشتیبان WARP»؛ آمار و
-  تاریخچه هم آن را ثبت می‌کنند. وقتی تونل WARP قطع است، «متصل» نمایش داده نمی‌شود.
-- اصلاحات نسخه ۱.۰.۲۱ و رفع اشکال‌ها (جزئیات در [CHANGELOG.md](CHANGELOG.md)).
-- **روی نسخه ۲.۰ مستقیم نصب می‌شود** (همان کلید امضا).
+### ارتباط با سرویس‌های خارجی
 
-درباره حریم خصوصی: در اولین استفاده یک شناسه رایگان WARP از کلودفلر گرفته می‌شود. از راه WARP، کلودفلر فقط
-ترافیک رمزگذاری‌شده شما به موزیلا را می‌بیند، نه سایت‌هایی که باز می‌کنید. با قطع اتصال یا عوض شدن شبکه، WARP خاموش
-می‌شود. اگر نمی‌خواهید کلودفلر در مسیر باشد، این گزینه را در تنظیمات خاموش کنید.
+| سرویس | چه زمانی | چه چیزی ارسال می‌شود یا دیده می‌شود |
+|---|---|---|
+| **حساب‌های فایرفاکس** (‏`accounts.firefox.com` و API آن) | ورود و تمدید توکن | ایمیل و رمز فقط هنگام ورود به سرورهای حساب موزیلا فرستاده می‌شود؛ پس از آن توکن‌ها استفاده می‌شوند |
+| **Guardian** (‏`vpn.mozilla.org`) | گرفتن مجوز اتصال و خواندن سهمیه | توکن حساب |
+| **Remote Settings موزیلا** | گرفتن فهرست سرورها | درخواست عمومی فهرست |
+| **پروکسی‌های موزیلا** | هنگام اتصال | همه‌ی ترافیک شما، رمزگذاری‌شده (TLS 1.3 / QUIC). موزیلا مقصدها را می‌بیند، نه محتوای HTTPS را |
+| **Cloudflare WARP** | فقط وقتی پشتیبان WARP روشن است و موزیلا مستقیم در دسترس نیست | در اولین استفاده یک شناسه‌ی رایگان WARP از API کلودفلر گرفته و در حافظه‌ی خصوصی برنامه نگه داشته می‌شود. کلودفلر می‌بیند که شما به کدام سرور موزیلا وصل می‌شوید، اما فقط ترافیک رمزگذاری‌شده به موزیلا را می‌بیند، نه سایت‌هایی که باز می‌کنید |
+| **DNS رمزگذاری‌شده** | حل نام‌ها | به‌طور پیش‌فرض Cloudflare ‏(`1.1.1.1`)، Google ‏(`8.8.8.8`) و Quad9 ‏(`9.9.9.9`) از طریق DoH، با امکان بازگشت به DNS سیستم |
+| **تست اتصال و IP عمومی** | پس از اتصال و در مرکز امنیت | درخواست به `www.google.com/generate_204`، `1.1.1.1/cdn-cgi/trace` و `api.ip.sb` (از درون تونل) |
+| **فایل‌های Geo** | به‌روزرسانی قوانین مسیریابی | دانلود از مخزن [Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) روی GitHub |
+| **رله یا پروکسی بالادستی شخصی** | فقط اگر خودتان تنظیم کنید | آن سرور فراداده‌ی ترافیک مسیر خودش را می‌بیند |
 
-### امکانات نسخه ۲
+> برای اینکه کلودفلر هرگز در مسیر نباشد، «اتصال پشتیبان (Cloudflare WARP)» را در تنظیمات خاموش کنید. WARP با قطع اتصال، تغییر شبکه یا خاموش کردن همین گزینه متوقف می‌شود.
 
-- **خانه:** دکمه اتصال مداری، وضعیت واقعی («متصل» فقط بعد از موفقیت تست اتصال موتور)، زمان‌سنج، سرعت دانلود و
-  آپلود، IP عمومی و علاقه‌مندی‌ها
-- **سرورها:** فهرست و نقشه جهان، شهرهای هر کشور، تست تاخیر واقعی، انتخاب هوشمند بر اساس تاخیر و سابقه موفقیت
-  همین گوشی (موزیلا بار سرورها را منتشر نمی‌کند)
-- **مرکز امنیت:** تونل رمزگذاری‌شده، کیل‌سوییچ، DNS داخل تونل، جلوگیری از نشت IPv6، IP و موقعیت خروجی؛ هر مورد با
-  وضعیت «تایید شده»، «تنظیم شده»، «نامشخص» یا «خاموش»؛ هیچ چیزی حدسی نشان داده نمی‌شود
-- **آمار و تاریخچه:** حجم و سرعت از شمارنده‌های خود موتور، تاریخچه نشست‌ها فقط روی گوشی
-- **مصرف هر برنامه:** حجم Wi-Fi و داده همراه هر برنامه (امروز / ۷ روز / این ماه) از شمارش خود اندروید، پس از اجازه «دسترسی به داده‌های استفاده»؛ کل دستگاه است و اندروید سهم VPN را جدا نمی‌کند
-- **خودکارسازی:** اتصال روی Wi-Fi ناامن یا داده همراه، فهرست Wi-Fi مطمئن، اتصال مجدد با فاصله افزایشی
-- **تونل‌زنی تفکیکی:** همه برنامه‌ها، فقط برنامه‌های انتخابی یا همه به جز برنامه‌های انتخابی
-- ناوبری پنج‌بخشی، فارسی (راست‌به‌چپ) و انگلیسی
+### مجوزهای اندروید
 
-### پیش‌نیاز: حساب رایگان فایرفاکس
+| مجوز | دلیل |
+|---|---|
+| `INTERNET`، `ACCESS_NETWORK_STATE` | اتصال به شبکه و تشخیص تغییر شبکه |
+| `BIND_VPN_SERVICE` (برای سرویس) | ساخت VPN با `VpnService` |
+| `FOREGROUND_SERVICE`، `FOREGROUND_SERVICE_SPECIAL_USE` | اجرای VPN به‌صورت سرویس پیش‌زمینه |
+| `POST_NOTIFICATIONS` | نوتیفیکیشن وضعیت و آمار (اندروید ۱۳ به بالا) |
+| `ACCESS_WIFI_STATE`، `ACCESS_FINE_LOCATION`، `ACCESS_COARSE_LOCATION` | خواندن نام Wi-Fi برای خودکارسازی (با توضیح، داخل برنامه درخواست می‌شود) |
+| `RECEIVE_BOOT_COMPLETED` | فعال کردن دوباره‌ی پایش شبکه پس از روشن شدن گوشی |
+| `QUERY_ALL_PACKAGES` | فهرست برنامه‌ها برای تونل‌زنی تفکیکی (شامل برنامه‌های سیستمی) |
+| `PACKAGE_USAGE_STATS` | «مصرف هر برنامه»؛ فقط خود کاربر در تنظیمات اندروید می‌تواند آن را روشن کند |
 
-یک حساب رایگان فایرفاکس لازم است (<https://accounts.firefox.com>). موزیلا برای هر حساب سهمیه ماهانه داده می‌دهد.
+### اقدامات امنیتی پیاده‌شده
 
-### نصب
+- رمزنگاری رمز ذخیره‌شده با AES-256-GCM و کلید محافظت‌شده با Android Keystore؛
+- مستثنا کردن اطلاعات ورود از پشتیبان‌گیری اندروید؛
+- فایل‌های حساس با دسترسی فقط-مالک (‏`0600`) نوشته می‌شوند؛
+- نمایش «متصل» فقط پس از تست موفق از درون تونل؛ گزارش نکردن هیچ وضعیت حدسی در مرکز امنیت؛
+- مسیریابی کل IPv6 (‏`::/0`) به داخل تونل و پاسخ DNS از درون تونل؛
+- بررسی SHA-256 موتور WARP هنگام ساخت؛ و غیرفعال بودن حالت «فقط WARP».
 
-۱. **از نسخه ۲.۰:** نسخه ۲.۱ مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند. **از نسخه ۱:** اول نسخه ۱ را
-حذف کنید؛ نسخه ۲ با کلید امضای جدید امضا شده و اندروید آن را روی نسخه ۱ نصب نمی‌کند.
-۲. از [صفحه Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) فایل
-`ArshiaVPN-2.3.0-arm64-v8a.apk` (بیشتر گوشی‌ها) یا `ArshiaVPN-2.3.0-universal.apk` (همه گوشی‌ها) را دانلود کنید.
-۳. فایل را باز کنید و اجازه نصب از منبع ناشناس را بدهید.
-۴. برنامه را باز کنید ← با حساب فایرفاکس وارد شوید ← دکمه بزرگ را بزنید ← درخواست VPN اندروید را تایید کنید.
+<a id="unverified"></a>
 
-### ساخت و امضا
+### ⚠️ مواردی که هنوز روی دستگاه واقعی تأیید نشده‌اند
 
-GitHub Actions با هر push تست‌ها را اجرا می‌کند و APKها را می‌سازد؛ آرتیفکت `ArshiaVPN-android-unsigned` شامل
-APKهای بدون امضا و zipalign‌شده است که بیرون از CI با `apksigner` و کلید انتشار امضا می‌شوند. کلید و رمز آن هرگز
-نباید وارد مخزن شوند.
+طبق [docs/TESTING.md](docs/TESTING.md)، این موارد فقط با ساخت، تست‌های واحد و تست‌های ویجت در CI بررسی شده‌اند و هنوز روی گوشی واقعی آزموده نشده‌اند:
 
-### نکات امنیتی
+- ورود با حساب واقعی و نمایش سهمیه؛
+- اجرای WARP روی اندروید ۸ تا ۱۵، ثبت‌نام در کلودفلر و رسیدن به موزیلا از راه آن در شبکه‌ای که موزیلا را مسدود کرده است؛
+- عبور واقعی ترافیک از H2 و H3 و درستی اعداد آمار؛
+- کلید قطع اضطراری و خواندن آن در مرکز امنیت؛
+- رفتار نشت IPv6 و DNS (مثلاً با یک تست نشت خارجی)؛
+- خودکارسازی، اتصال دوباره پس از قطع شبکه، تونل‌زنی تفکیکی با برنامه‌های واقعی، کاشی و ویجت؛
+- آیکون تم‌دار اندروید ۱۳ و چیدمان راست‌به‌چپ روی دستگاه‌های واقعی.
 
-- رمز حساب فایرفاکس فقط هنگام ورود به سرورهای حساب موزیلا فرستاده می‌شود.
-- ترافیک تا سرورهای موزیلا رمزگذاری می‌شود؛ موزیلا به‌عنوان اپراتور می‌بیند به چه سایت‌هایی وصل می‌شوید (نه محتوای
-HTTPS را).
-- «متصل» فقط وقتی نمایش داده می‌شود که موتور روشن باشد و تست اتصال از داخل آن موفق شده باشد.
-- تاریخچه و آمار فقط روی گوشی می‌ماند.
+اگر نتیجه‌ای روی دستگاه خود گرفتید، لطفاً آن را در [Issues](https://github.com/arshia8058/ArshiaVPN/issues) گزارش کنید.
 
-### محدودیت‌های اندروید
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
 
-- **کیل‌سوییچ** را برنامه نمی‌تواند روشن کند: تنظیمات اندروید ← شبکه ← VPN ← چرخ‌دنده کنار ArshiaVPN ←
-«Always-on VPN» و «Block connections without VPN».
-- **اتصال خودکار** در اندروید ۱۲ به بالا از پس‌زمینه محدود است؛ اگر اندروید اجازه ندهد، یک اعلان برای باز کردن برنامه
-و اتصال نمایش داده می‌شود.
-- **نام Wi-Fi** فقط با اجازه موقعیت مکانی خوانده می‌شود.
-- **شهر:** شما کشور را انتخاب می‌کنید و موتور شهر و سرور داخل آن را انتخاب می‌کند.
+---
 
-### مجوز و منبع
+<a id="downloads"></a>
 
-نرم‌افزار آزاد تحت **GNU GPL v3**، بر پایه [arman-vpn-client](https://github.com/armanlife/arman-vpn-client) از
-armanlife و [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT). موتور پشتیبان WARP برنامه
-جداگانه [Aether](https://github.com/CluvexStudio/Aether) با مجوز GNU AGPLv3 است (کد منبع نسخه همراه برنامه:
-[arman-org/Aether](https://github.com/arman-org/Aether)، نسخه `arman-v2.4.0-1`). جزئیات در [NOTICE](NOTICE).
+## ⬇️ دانلود و نسخه‌ها
 
-### سلب مسئولیت
+- **آخرین نسخه:** [v2.3.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v2.3.0)
+- **همه‌ی نسخه‌ها:** [صفحه‌ی Releases](https://github.com/arshia8058/ArshiaVPN/releases)
+- **تغییرات هر نسخه:** [CHANGELOG.md](CHANGELOG.md)
 
-این نرم‌افزار غیررسمی است، بدون ضمانت ارائه می‌شود و وابسته به Mozilla یا Cloudflare نیست. رعایت شرایط استفاده موزیلا و قوانین
-محل زندگی بر عهده خودتان است.
+### فایل‌های نسخه‌ی ۲.۳.۰
+
+| فایل | حجم تقریبی | مناسب برای |
+|---|---|---|
+| [`ArshiaVPN-2.3.0-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-arm64-v8a.apk) | ۲۱ مگابایت | **پیشنهاد برای بیشتر گوشی‌ها** (پردازنده‌ی ۶۴ بیتی ARM؛ تقریباً همه‌ی گوشی‌های چند سال اخیر) |
+| [`ArshiaVPN-2.3.0-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-universal.apk) | ۶۰ مگابایت | همه‌ی گوشی‌ها؛ وقتی نوع پردازنده را نمی‌دانید |
+| [`ArshiaVPN.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN.apk) | ۶۰ مگابایت | همان فایل universal با نام ثابت (هش یکسان) |
+| [`ArshiaVPN-2.3.0-armeabi-v7a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-armeabi-v7a.apk) | ۲۰ مگابایت | گوشی‌های قدیمی ۳۲ بیتی |
+| [`ArshiaVPN-2.3.0-x86_64.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-x86_64.apk) | ۲۲ مگابایت | شبیه‌سازها و دستگاه‌های x86_64 |
+| [`ArshiaVPN-2.3.0-debug.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-debug.apk) | ۹۲ مگابایت | **فقط برای تست و توسعه** (arm64، با کلید debug امضا شده؛ نمی‌تواند نسخه‌ی معمولی را به‌روزرسانی کند و برعکس) |
+| [`SHA256SUMS.txt`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/SHA256SUMS.txt) | — | هش SHA-256 همه‌ی فایل‌ها برای بررسی سلامت دانلود |
+
+> **تفاوت arm64 و universal:** فایل universal کتابخانه‌های بومی هر سه معماری (arm64-v8a، armeabi-v7a و x86_64) را دارد و به همین دلیل حدوداً سه برابر بزرگ‌تر است؛ فایل arm64 فقط کتابخانه‌های همان معماری را دارد. امکانات هر دو یکسان است و موتور WARP در همه‌ی فایل‌ها هست. برای به‌روزرسانی، بهتر است همان نوع فایلی را نصب کنید که قبلاً نصب کرده بودید.
+
+### بررسی امضا (اختیاری)
+
+فایل‌های release (به‌جز نسخه‌ی debug) با کلید انتشار پروژه امضا شده‌اند. گواهی امضا باید این SHA-256 را داشته باشد:
+
+<div dir="ltr">
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+apksigner verify --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk
+# Signer #1 certificate SHA-256 digest: e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c
+```
 
 </div>
+
+### تاریخچه‌ی نسخه‌ها (خلاصه)
+
+| نسخه | مهم‌ترین تغییرات |
+|---|---|
+| **۲.۳.۰** | محافظت از کلید رمز با Android Keystore، خروج حساب‌ها از پشتیبان‌گیری اندروید، نمایش «متصل» در نوتیفیکیشن/ویجت/کاشی فقط با تونل واقعی، راه‌اندازی دوباره‌ی هسته‌ی هنگ‌کرده، کاهش مصرف پس‌زمینه، MTU متناسب با شبکه، تشخیص شبکه‌های Wi-Fi بدون مجوز موقعیت در خودکارسازی |
+| **۲.۲.۰** | «مصرف هر برنامه» با شمارش خود اندروید، آیکون جدید، رفع اشکال‌ها |
+| **۲.۱.۰** | اتصال پشتیبان Cloudflare WARP (از Arman VPN 1.0.21)، نمایش موتور فعال، رفع اشکال‌ها |
+| **۲.۰.۰** | رابط کاربری کاملاً جدید با پنج تب، مرکز امنیت، آمار، تاریخچه، خودکارسازی و تونل‌زنی تفکیکی؛ کلید امضای جدید |
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="contributing"></a>
+
+## 🤝 مشارکت در پروژه
+
+از هر مشارکتی استقبال می‌شود! این مخزن فعلاً فایل `CONTRIBUTING.md` ندارد؛ راهنمای زیر بر اساس بررسی‌هایی است که CI انجام می‌دهد.
+
+### گزارش باگ
+
+یک [Issue جدید](https://github.com/arshia8058/ArshiaVPN/issues/new) باز کنید و این موارد را بنویسید:
+
+- نسخه‌ی برنامه (تنظیمات ← درباره‌ی ArshiaVPN) و نوع فایل APK؛
+- نسخه‌ی اندروید و مدل گوشی؛
+- مراحل بازتولید مشکل و نتیجه‌ی مورد انتظار؛
+- لاگ موتور (امنیت ← گزارش‌های موتور). **پیش از ارسال، لاگ را از نظر اطلاعات شخصی مرور کنید** و هرگز رمز، توکن یا فایل بک‌آپ حساب را منتشر نکنید.
+
+### پیشنهاد امکان جدید
+
+یک Issue با توضیح مشکلی که می‌خواهید حل شود و راه‌حل پیشنهادی باز کنید. توجه داشته باشید که پروژه عمداً **فقط یک موتور (موزیلا)** دارد و WARP فقط مسیر پشتیبان است.
+
+### ارسال Pull Request
+
+1. مخزن را fork کنید و یک شاخه‌ی جدید بسازید.
+2. تغییرات را اعمال کنید و پیش از ارسال، تست‌ها را اجرا کنید:
+
+<div dir="ltr">
+
+```bash
+cd core && go vet ./... && go test -race ./...
+cd app && flutter analyze && flutter test
+```
+
+</div>
+
+3. یک Pull Request به شاخه‌ی `main` بفرستید؛ CI همه‌ی تست‌ها را اجرا و APKها را می‌سازد.
+
+### استانداردهای کد
+
+- **Dart:** قواعد `flutter_lints` با تحلیل سخت‌گیرانه (`strict-casts`، `strict-inference`، `strict-raw-types`)؛ `flutter analyze` نباید هشداری داشته باشد.
+- **Go:** ‏`go vet`، `go test -race` و staticcheck باید بدون خطا باشند.
+- **متن‌های رابط:** هر متن جدید باید **هم فارسی و هم انگلیسی** داشته باشد (`app/lib/ui/strings.dart` و فایل‌های `app/lib/l10n/*.arb`).
+- **بدون وضعیت جعلی:** هیچ عدد یا وضعیتی که از موتور یا اندروید نیامده، نباید نمایش داده شود.
+- تغییرات را در بخش «Unreleased» فایل [CHANGELOG.md](CHANGELOG.md) بنویسید و اگر ظاهر صفحه‌ای تغییر کرد، تصاویر را دوباره بسازید.
+- هرگز کلید، رمز یا فایل keystore را commit نکنید.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="faq"></a>
+
+## ❓ پرسش‌های متداول
+
+<details>
+<summary><b>کدام فایل APK را دانلود کنم؟</b></summary>
+<br>
+
+برای بیشتر گوشی‌ها `ArshiaVPN-2.3.0-arm64-v8a.apk` مناسب است. اگر مطمئن نیستید، `ArshiaVPN-2.3.0-universal.apk` روی همه‌ی گوشی‌ها نصب می‌شود. فایل `debug` را فقط برای تست استفاده کنید.
+</details>
+
+<details>
+<summary><b>هنگام نصب خطای «App not installed» می‌گیرم.</b></summary>
+<br>
+
+- اگر نسخه‌ی ۱.x نصب است، اول آن را حذف کنید؛ نسخه‌ی ۲ با کلید امضای جدیدی امضا شده است.
+- اگر قبلاً نسخه‌ی `debug` یا نسخه‌ای ساخته‌شده با کلید دیگر نصب کرده‌اید، آن را حذف و دوباره نصب کنید.
+- مطمئن شوید اندروید شما ۸٫۰ یا بالاتر است و اجازه‌ی «نصب برنامه‌های ناشناس» را داده‌اید.
+</details>
+
+<details>
+<summary><b>آیا استفاده از برنامه رایگان است؟</b></summary>
+<br>
+
+برنامه رایگان و متن‌باز است و حساب فایرفاکس هم رایگان است. موزیلا برای هر حساب سهمیه‌ی داده تعیین می‌کند؛ میزان مصرف در صفحه‌ی حساب‌ها دیده می‌شود و اگر چند حساب اضافه کنید، برنامه می‌تواند خودکار بین آن‌ها جابه‌جا شود.
+</details>
+
+<details>
+<summary><b>چطور وصل شوم؟</b></summary>
+<br>
+
+وارد حساب فایرفاکس شوید، در تب خانه دکمه‌ی «اتصال» را بزنید و درخواست VPN اندروید را تأیید کنید. جزئیات در [بخش نصب و استفاده](#install).
+</details>
+
+<details>
+<summary><b>اتصال برقرار نمی‌شود؛ چه کنم؟</b></summary>
+<br>
+
+پیام خطای برنامه را بخوانید؛ راهکار هر پیام:
+
+| پیام | راهکار |
+|---|---|
+| «اینترنت وصل نیست…» | Wi-Fi یا داده‌ی همراه را بررسی کنید |
+| «این اینترنت از قبل از یک VPN عبور می‌کند…» | VPN یا پروکسی دیگر را خاموش کنید |
+| «حجم این ماه تمام شده…» | حساب فایرفاکس دیگری اضافه کنید |
+| «هیچ حسابی آماده نیست…» | به صفحه‌ی حساب‌ها بروید و دوباره وارد شوید یا یک حساب را روشن کنید |
+| «سرویس موزیلا در کشور شما ارائه نمی‌شود» (خطای `451`) | یک [رله‌ی شخصی](docs/relay/README.md) بسازید و در «تنظیمات پیشرفته موتور ← سرور رله» وارد کنید |
+
+راهکارهای دیگر: مطمئن شوید «اتصال پشتیبان (Cloudflare WARP)» روشن است؛ در تنظیمات پیشرفته پروتکل را بین HTTP/2 و HTTP/3 عوض کنید یا «فرگمنت TLS» را روی «خودکار» بگذارید؛ از «انتخاب هوشمند» یا مکان دیگری استفاده کنید؛ در مرکز امنیت «اجرای تست اتصال» را بزنید و «گزارش‌های موتور» را بررسی کنید.
+</details>
+
+<details>
+<summary><b>ورود به حساب انجام نمی‌شود.</b></summary>
+<br>
+
+سرورهای ورود موزیلا گاهی ورودهایی را که از مرورگر واقعی نیستند رد می‌کنند. در صفحه‌ی حساب‌ها «روش ورود» را روی «ورود با مرورگر» بگذارید. حساب‌هایی که با Google یا Apple ساخته شده‌اند و رمز ندارند هم باید از همین روش استفاده کنند. توضیحات بیشتر (انگلیسی، از پروژه‌ی اصلی): [docs/BROWSER-SIGNIN.md](docs/BROWSER-SIGNIN.md).
+</details>
+
+<details>
+<summary><b>چطور برنامه را به‌روزرسانی کنم؟</b></summary>
+<br>
+
+برنامه خودش به‌روزرسانی نمی‌شود. فایل جدید را از [صفحه‌ی Releases](https://github.com/arshia8058/ArshiaVPN/releases/latest) دانلود و روی نسخه‌ی فعلی نصب کنید (ترجیحاً همان نوع فایلی که قبلاً نصب کرده بودید). از ۲.x به نسخه‌ی جدیدتر، حساب‌ها و تنظیمات حفظ می‌شوند؛ از ۱.x باید ابتدا نسخه‌ی قدیمی را حذف کنید. برای باخبر شدن از نسخه‌های تازه، می‌توانید در GitHub گزینه‌ی **Watch ← Custom ← Releases** را برای این مخزن فعال کنید.
+</details>
+
+<details>
+<summary><b>چرا کلید قطع اضطراری را خود برنامه روشن نمی‌کند؟</b></summary>
+<br>
+
+اندروید به برنامه‌ها اجازه‌ی روشن کردن آن را نمی‌دهد. از تنظیمات اندروید ← شبکه ← VPN ← ArshiaVPN گزینه‌های «Always-on VPN» و «Block connections without VPN» را روشن کنید. مرکز امنیت وضعیت آن را در اندروید ۱۰ به بالا نشان می‌دهد.
+</details>
+
+<details>
+<summary><b>چرا «مصرف هر برنامه» با حجم VPN برابر نیست؟</b></summary>
+<br>
+
+چون آن آمار مربوط به کل دستگاه است و اندروید سهم VPN هر برنامه را جدا نمی‌کند. حجمی که از موزیلا عبور کرده را در بخش «حجم مصرفی از طریق موزیلا» در تب آمار ببینید.
+</details>
+
+<details>
+<summary><b>چطور مشکلی را گزارش کنم؟</b></summary>
+<br>
+
+در [Issues](https://github.com/arshia8058/ArshiaVPN/issues) یک گزارش جدید باز کنید و نسخه‌ی برنامه، نسخه‌ی اندروید، مدل گوشی، مراحل بازتولید و لاگ موتور (پس از حذف اطلاعات شخصی) را بنویسید. جزئیات در [بخش مشارکت](#contributing).
+</details>
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="license"></a>
+
+## 📜 مجوز و منابع
+
+این پروژه نرم‌افزار آزاد است و تحت **مجوز عمومی همگانی گنو نسخه‌ی ۳ (GNU GPL v3)** منتشر می‌شود؛ متن کامل در فایل [LICENSE](LICENSE).
+
+**پروژه‌ی پایه:** ArshiaVPN فورکی از [Arman VPN ‏(armanlife/arman-vpn-client)](https://github.com/armanlife/arman-vpn-client) با مجوز GPLv3 است و حق نشر آن متعلق به نویسندگانش است. نسخه‌ی ۲.۱ تغییرات Arman VPN 1.0.21، از جمله پشتیبان WARP، را در بر دارد.
+
+**نرم‌افزارهای همراه:**
+
+| نرم‌افزار | مجوز |
+|---|---|
+| [Aether](https://github.com/CluvexStudio/Aether) (موتور پشتیبان WARP، به‌صورت برنامه‌ی جداگانه `libaether.so`؛ ساخته‌شده از انتشار `arman-v2.4.0-1` در [arman-org/Aether](https://github.com/arman-org/Aether)، [کد منبع](https://github.com/arman-org/Aether/tree/arman-v2.4.0-1)) | GNU AGPLv3 |
+| [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) به همراه lwIP و libyaml | MIT / BSD / MIT |
+| [flag-icons](https://github.com/lipis/flag-icons) | MIT |
+| فونت‌های Inter و وزیرمتن | SIL Open Font License 1.1 |
+| ماژول‌های Go هسته | طبق مجوز هر ماژول در `core/go.mod` |
+
+جزئیات کامل در فایل [NOTICE](NOTICE). متن مجوز Aether داخل برنامه هم در «درباره ← مجوزهای متن‌باز» دیده می‌شود.
+
+**سلب مسئولیت:** این نرم‌افزار غیررسمی است و بدون هیچ ضمانتی ارائه می‌شود. «Mozilla» و «Firefox» علامت‌های تجاری بنیاد موزیلا، و «Cloudflare» و «WARP» علامت‌های تجاری Cloudflare, Inc. هستند. ArshiaVPN به هیچ‌کدام وابسته نیست و از سوی آن‌ها تأیید نشده است.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+---
+
+<a id="support"></a>
+
+## 💬 پشتیبانی و ارتباط
+
+| کانال | پیوند |
+|---|---|
+| مخزن پروژه | <https://github.com/arshia8058/ArshiaVPN> |
+| گزارش باگ و پیشنهاد | <https://github.com/arshia8058/ArshiaVPN/issues> |
+| دانلود نسخه‌ها | <https://github.com/arshia8058/ArshiaVPN/releases> |
+
+اگر این پروژه برایتان مفید بود، با دادن ⭐ به مخزن از آن حمایت کنید.
+
+<p align="left"><a href="#toc">↑ بازگشت به فهرست</a></p>
+
+</div>
+
+---
+
+<a id="english-summary"></a>
+
+<details>
+<summary><b>English summary</b></summary>
+
+**ArshiaVPN** is an unofficial Android app (Android 8.0+, package `com.arshia.vpn`) that carries the phone's traffic through Mozilla's VPN proxy network, the one Firefox's built-in VPN uses. You only need a free Firefox Account. It has one engine, Mozilla/Firefox (Firefox Account → Guardian → Mozilla's TLS / HTTP/2 / HTTP/3 MASQUE proxies), and an optional **Cloudflare WARP backup** (the Aether engine, `libaether.so`) used only as a way to reach Mozilla when Mozilla is blocked; Mozilla stays the exit. No VLESS/VMess/Reality/sing-box, and no server of ours.
+
+- **Download:** [latest release](https://github.com/arshia8058/ArshiaVPN/releases/latest): `ArshiaVPN-<version>-arm64-v8a.apk` (most phones) or `ArshiaVPN-<version>-universal.apk` (any phone). Upgrading from 1.x requires uninstalling first (new signing key). Release certificate SHA-256: `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
+- **Build:** `scripts/build-android.sh` (Go from `core/go.mod`, Flutter 3.50.1, JDK 17+, Android SDK, NDK `30.0.16248370`). Tests: `cd core && go vet ./... && go test ./...`, `cd app && flutter analyze && flutter test`.
+- **Docs:** [ARCHITECTURE](docs/ARCHITECTURE.md) · [TESTING](docs/TESTING.md) · [CHANGELOG](CHANGELOG.md) · [NOTICE](NOTICE)
+- **Not yet verified on a real device:** real VPN traffic, kill switch, automation, leak tests, WARP on a blocking network (see [docs/TESTING.md](docs/TESTING.md)).
+- **License:** GPL-3.0. Fork of [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client) (GPLv3). Not affiliated with or endorsed by Mozilla or Cloudflare.
+
+</details>
