@@ -175,7 +175,12 @@ jobs:
           if [ "$n" != 3 ]; then echo "::error::the universal APK has $n of 3 WARP engines"; exit 1; fi
           unzip -l "out/ArshiaVPN-$v-arm64-v8a.apk" | grep -q "lib/arm64-v8a/libaether.so"
           "$bt/aapt2" dump badging out/ArshiaVPN.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):"
-          "$bt/apksigner" verify --verbose --print-certs out/ArshiaVPN.apk | grep -E "Verified|Signer #1 certificate (DN|SHA-256)"
+          # apksigner prints "Signer #1 certificate DN:" and
+          # "Signer #1 certificate SHA-256 digest:"; the old pattern
+          # ("Signer #1 certificate (DN|SHA-256)") matched neither, so the
+          # signer's fingerprint never reached the log. It is the one line
+          # that tells a release key from the debug key.
+          "$bt/apksigner" verify --verbose --print-certs out/ArshiaVPN.apk | grep -E "Verifies|Verified|Signer #1 certificate"
       - name: Remove the key
         if: always()
         run: rm -f app/android/release.jks app/android/key.properties
