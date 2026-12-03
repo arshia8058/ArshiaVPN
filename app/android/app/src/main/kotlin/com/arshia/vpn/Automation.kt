@@ -10,8 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
-import android.net.ConnectivityManager.NetworkCallback
-import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
@@ -85,12 +83,13 @@ object Automation {
     fun network(c: Context): Map<String, Any> {
         val cm = c.getSystemService(ConnectivityManager::class.java)
         @Suppress("DEPRECATION")
-        val caps = cm.allNetworks
-            .mapNotNull { cm.getNetworkCapabilities(it) }
-            .firstOrNull {
-                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        val found = cm.allNetworks
+            .mapNotNull { network -> cm.getNetworkCapabilities(network)?.let { network to it } }
+            .firstOrNull { (_, caps) ->
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
             }
+        val caps = found?.second
         val type = when {
             caps == null -> "none"
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
@@ -103,6 +102,10 @@ object Automation {
             "type" to type,
             "ssid" to (ssid ?: ""),
             "ssid_known" to (ssid != null),
+            // Android gives each network its own handle: without a location
+            // permission the Wi-Fi's name is hidden, and two different
+            // networks would otherwise look the same.
+            "handle" to (found?.first?.networkHandle?.toString() ?: ""),
             "validated" to (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true),
         )
     }
@@ -124,7 +127,7 @@ object Automation {
     }
 
     /** A network came or changed: connect when the user's rules say so. */
-    fun evaluate(c: Context, network: Network? = null) {
+    fun evaluate(c: Context) {
         if (CoreService.on) return
         val net = network(c)
         val type = net["type"] as String
@@ -132,7 +135,7 @@ object Automation {
         // Without a location permission Android hides the Wi-Fi's name, so
         // every Wi-Fi looked the same ("wifi|"): moving from one untrusted
         // network to another never triggered. The handle tells them apart.
-        val name = if (net["ssid_known"] == true) net["ssid"] else network?.networkHandle?.toString() ?: ""
+        val name = if (net["ssid_known"] == true) net["ssid"] else net["handle"]
         val key = "$type|$name"
         val p = prefs(c)
         if (p.getString(LAST_NETWORK, "") == key) return
@@ -154,11 +157,6 @@ object Automation {
             Log.w(TAG, "auto-connect refused by Android: ${e.javaClass.simpleName}", e)
             offer(c)
         }
-    }
-
-    /** Forgets which network was last handled: the next one is judged afresh. */
-    fun forgetNetwork(c: Context) {
-        prefs(c).edit().remove(LAST_NETWORK).apply()
     }
 
     /** A notification that opens the app to connect. */
@@ -198,15 +196,7 @@ object Automation {
 /** Receives the network changes [Automation.register] asked for. */
 class NetworkReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        // A callback without a network is one being lost: forget which
-        // network was last handled, so the next one is judged on its own.
-        @Suppress("DEPRECATION")
-        val network = intent.getParcelableExtra(NetworkCallback.EXTRA_NETWORK) as? Network
-        if (network == null) {
-            Automation.forgetNetwork(context)
-        } else {
-            Automation.evaluate(context, network)
-        }
+        Automation.evaluate(context)
     }
 }
 
