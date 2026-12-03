@@ -134,3 +134,46 @@ func TestUseHostKeyRejectsAShortKey(t *testing.T) {
 		t.Fatal("a rejected key was kept")
 	}
 }
+
+// TestUpgradeFrom220KeepsTheSignIn is the 2.2.0 -> 2.3.x update as the phone
+// sees it: an account written by 2.2.0 (tokens, and a password under the key
+// file), then a new app that hands the core its keystore seed before it opens
+// the store. The account stays signed in with the same tokens, the password
+// still reads (and moves under the host key), and a later start reads it again.
+func TestUpgradeFrom220KeepsTheSignIn(t *testing.T) {
+	dir := t.TempDir()
+	old, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens := &fxa.SavedTokens{AccessToken: "a-220", RefreshToken: "r-220", ObtainedAt: time.Now(), ExpiresIn: 3600}
+	acc, _, err := old.Add("user@example.com", tokens, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.SetPassword(acc.ID, "pw-220"); err != nil {
+		t.Fatal(err)
+	}
+
+	hostKeyFor(t, 42) // 2.3.x: SetSecretSeed before Start
+	for start := range 2 {
+		store, err := OpenStore(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := store.List()
+		if err != nil || len(list) != 1 || list[0].ID != acc.ID {
+			t.Fatalf("start %d: accounts %v %v", start, list, err)
+		}
+		creds, err := store.Credentials(acc.ID)
+		if err != nil || creds.RefreshToken != "r-220" || creds.AccessToken != "a-220" {
+			t.Fatalf("start %d: tokens %+v %v", start, creds, err)
+		}
+		if !store.HasPassword(acc.ID) {
+			t.Fatalf("start %d: the password is gone", start)
+		}
+		if got, err := store.Password(acc.ID); err != nil || got != "pw-220" {
+			t.Fatalf("start %d: password %q %v", start, got, err)
+		}
+	}
+}

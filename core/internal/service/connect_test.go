@@ -132,3 +132,29 @@ func TestConnectKeepsGoingWhileWarpSearches(t *testing.T) {
 		t.Fatal("other failures did not end the connect")
 	}
 }
+
+// A connect asked for while the session is already up (the phone asks again
+// when nothing confirmed the tunnel for a while) clears the last test; it
+// must run another, or the tunnel can never be confirmed (TunnelConnected)
+// and the phone keeps asking. The fixture fails the test's destination, so
+// what is checked is that a result exists again, not that it passed.
+func TestConnectOnALiveSessionTestsAgain(t *testing.T) {
+	d, f := runLazyDaemon(t)
+	d.SetOn(false)
+	waitMessage(t, d, PhaseOff, "Proxy off")
+	tested := func() bool {
+		view, _ := d.StatusView()
+		return !view.ConnectPending && view.LastTest != nil
+	}
+	d.Connect()
+	waitForCondition(t, 10*time.Second, tested)
+	passes := f.passes.Load()
+	d.Connect() // the session is up: no new wake, no new session
+	if view, _ := d.StatusView(); view.LastTest != nil {
+		t.Fatal("Connect kept the old test")
+	}
+	waitForCondition(t, 10*time.Second, tested)
+	if got := f.passes.Load(); got != passes {
+		t.Fatalf("the second connect made a new session: %d pass requests, had %d", got, passes)
+	}
+}

@@ -17,6 +17,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import java.io.File
@@ -67,6 +68,20 @@ class CoreService : VpnService() {
             // now, between Android removing it and onDestroy, would leave it
             // behind with no service.
             if (!on) return
+            // A restart of a hung core is under way on the worker: the core is
+            // not running for a moment, which is not the core stopping.
+            if (restartingSince != 0L) {
+                if (SystemClock.uptimeMillis() - restartingSince > RESTART_GIVE_UP_MS) {
+                    Log.e(TAG, "restarting the core did not finish; turning the VPN off")
+                    restartingSince = 0L
+                    // Its own thread: the worker is the one that is stuck, and
+                    // the main thread must not wait on the core either.
+                    Thread { turnOff(this@CoreService) }.start()
+                    return
+                }
+                main.postDelayed(this, COUNTRY_POLL_MS)
+                return
+            }
             if (!com.arshia.vpn.core.mobile.Mobile.running()) {
                 Log.e(TAG, "the core stopped; turning the VPN off")
                 turnOff(this@CoreService)
@@ -76,14 +91,22 @@ class CoreService : VpnService() {
             // tunnel stays up, carries nothing, and Running() still says true.
             if (coreStalled()) {
                 restartStalledCore()
+                // Still watched: the restart's outcome, and a give-up, show here.
+                main.postDelayed(this, COUNTRY_POLL_MS)
                 return
             }
-            val code = when {
-                com.arshia.vpn.core.mobile.Mobile.connectPending() -> ""
-                offline -> NO_NETWORK
-                else -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
-            }
+            val pending = com.arshia.vpn.core.mobile.Mobile.connectPending()
             connected = on && com.arshia.vpn.core.mobile.Mobile.connected()
+            // The country is shown only for a tunnel the core confirmed: a
+            // known exit country stays set while a session is replaced or a
+            // network change is not yet tested, and a flag then would say
+            // "connected" when nothing is (it reads "Connecting…" instead).
+            val code = when {
+                pending -> ""
+                offline -> NO_NETWORK
+                connected -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
+                else -> ""
+            }
             val now = System.currentTimeMillis()
             // The core's switch, not the tunnel: off means the user turned it
             // off (or auto-connect gave up); a connection that is merely
@@ -107,7 +130,13 @@ class CoreService : VpnService() {
                 reconnectDelay = RECONNECT_FIRST_MS
                 reconnectAt = 0L
                 unconfirmedAt = 0L
-            } else if (!offline && tunnelUp) {
+            } else if (pending || offline) {
+                // A connect is being tried (it can take a minute on a slow
+                // network, longer through WARP), or there is no network: not
+                // a stuck session. Asking for another connect now would end
+                // the one under way, and on a slow network none would finish.
+                unconfirmedAt = 0L
+            } else if (tunnelUp) {
                 // The tunnel is up over a network, and nothing confirms it: the
                 // core's session is stuck. Ask it for another one, waiting
                 // longer after each try, instead of leaving the phone with a
@@ -176,6 +205,14 @@ class CoreService : VpnService() {
     /** Restarts given to a core that stopped answering since it last answered. */
     private var stalledRestarts = 0
 
+    /** The heartbeat last seen, and when (uptime) it was first seen at that value. */
+    private var beatSeen = 0L
+    private var beatSeenAt = 0L
+
+    /** When (uptime) a restart of a hung core began on the worker; 0: none. */
+    @Volatile
+    private var restartingSince = 0L
+
     /**
      * Whether the core stopped answering: its heartbeat moves every couple of
      * seconds by taking the daemon's lock, so a hung daemon stops it while
@@ -183,13 +220,19 @@ class CoreService : VpnService() {
      */
     private fun coreStalled(): Boolean {
         val beat = com.arshia.vpn.core.mobile.Mobile.lastBeat()
-        // 0: an older core, or one that just started; nothing to judge.
-        if (beat == 0L) return false
-        if (System.currentTimeMillis() - beat < WATCHDOG_MS) {
-            stalledRestarts = 0
+        // Judged by whether the beat moves, on the uptime clock: like the
+        // core's own ticker it stands still while the phone sleeps. Comparing
+        // the beat's wall-clock time with now counted a phone's sleep (or a
+        // clock change) as a hung core, and restarted a healthy one on wake.
+        val uptime = SystemClock.uptimeMillis()
+        // 0: no core runs, or an older one; nothing to judge.
+        if (beat == 0L || beat != beatSeen) {
+            if (beat != 0L && beatSeen != 0L) stalledRestarts = 0
+            beatSeen = beat
+            beatSeenAt = uptime
             return false
         }
-        return true
+        return uptime - beatSeenAt >= WATCHDOG_MS
     }
 
     /**
@@ -200,21 +243,34 @@ class CoreService : VpnService() {
      */
     private fun restartStalledCore() {
         stalledRestarts++
-        val giveUp = stalledRestarts > WATCHDOG_ATTEMPTS
-        Log.e(TAG, if (giveUp) "the core did not come back; turning the VPN off" else "the core stopped answering; restarting it")
+        // The next judgement starts from the restarted core's first beat.
+        beatSeen = 0L
+        restartingSince = SystemClock.uptimeMillis()
+        if (stalledRestarts > WATCHDOG_ATTEMPTS) {
+            Log.e(TAG, "the core did not come back; turning the VPN off")
+            // Off the main thread: turning the proxy off asks the hung daemon.
+            worker.execute {
+                try {
+                    turnOff(this)
+                } finally {
+                    restartingSince = 0L
+                }
+            }
+            return
+        }
+        Log.e(TAG, "the core stopped answering; restarting it")
         worker.execute {
             try {
-                if (giveUp) {
-                    turnOff(this)
-                    return@execute
-                }
                 com.arshia.vpn.core.mobile.Mobile.stop()
                 startCore(this, on = true)?.let { throw IllegalStateException(it) }
                 main.post {
                     if (on && usesVpn(this) && !startTunnel()) Log.e(TAG, "the tunnel did not come back")
                 }
             } catch (e: Throwable) {
+                // The poll sees a core that is not running and turns the VPN off.
                 Log.e(TAG, "restarting the stalled core failed", e)
+            } finally {
+                restartingSince = 0L
             }
         }
     }
@@ -388,23 +444,6 @@ class CoreService : VpnService() {
     }
 
     /**
-     * Whether the network the VPN rides on is metered. The VPN itself cannot
-     * be asked: it is the default network, and this is the flag being set.
-     * Before the tunnel is up (the first establish) the default network is
-     * still the real one.
-     */
-    private fun underlyingMetered(): Boolean {
-        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return true
-        val caps = underlying?.let { connectivity.getNetworkCapabilities(it) }
-        if (caps != null) return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-        return try {
-            connectivity.isActiveNetworkMetered
-        } catch (e: Exception) {
-            true // Unknown: a metered VPN is the safe mistake, an unmetered one is not.
-        }
-    }
-
-    /**
      * The MTU the tunnel should use: the underlying network's own, less the
      * room the tunnel's headers take, capped at the usual 1500 and floored
      * where smaller values stop being useful. Android does no path-MTU
@@ -442,11 +481,13 @@ class CoreService : VpnService() {
                 .addAddress("fdfe:dcba:9876::1", 126)
                 .addRoute("::", 0)
             applyApps(builder)
-            // A VPN that calls itself unmetered on mobile data makes Android
-            // and the apps treat it as Wi-Fi: background updates and downloads
-            // run on the user's data plan. It is as metered as the network
-            // under it.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(underlyingMetered())
+            // Not metered of its own: Android then takes the VPN's
+            // meteredness from the networks under it (setUnderlyingNetworks),
+            // so it is metered on mobile data and not on Wi-Fi, and follows
+            // every switch between them. setMetered(true) would make it
+            // metered on Wi-Fi too, and a value read here once would be wrong
+            // after the first switch (VpnService.Builder.setMetered).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
             val tun = builder.establish() ?: return false
             if (!Tun2Socks.start(config, tun)) {
                 Log.e(TAG, "the VPN's tunnel did not start")
@@ -621,6 +662,9 @@ class CoreService : VpnService() {
 
         /** Restarts given to a hung core before the VPN is turned off instead. */
         private const val WATCHDOG_ATTEMPTS = 2
+
+        /** A restart still running after this long is given up (Stop waits ~20 s at most). */
+        private const val RESTART_GIVE_UP_MS = 60_000L
 
         /** The running service, for what Android tells only it (Always-on, lockdown). */
         @Volatile

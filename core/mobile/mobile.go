@@ -114,10 +114,21 @@ const beatInterval = 2 * time.Second
 // daemon: Running() would still say true.
 var lastBeat atomic.Int64
 
-// LastBeat is the watchdog's heartbeat in Unix milliseconds, 0 before Start.
-// It moves every couple of seconds by asking the daemon for its lock, so a
-// daemon stuck holding it stops the beat.
-func LastBeat() int64 { return lastBeat.Load() }
+// LastBeat is the watchdog's heartbeat in Unix milliseconds, 0 while no core
+// runs (before Start, after Stop, or once the core ended): a beat left over
+// from a stopped core must not read as a hung one. It moves every couple of
+// seconds by asking the daemon for its lock, so a daemon stuck holding it
+// stops the beat. The app judges it by whether it moves, on its own clock:
+// a wall-clock difference would count the time the phone slept.
+func LastBeat() int64 {
+	mu.Lock()
+	d := running
+	mu.Unlock()
+	if d == nil {
+		return 0
+	}
+	return lastBeat.Load()
+}
 
 func Start(dataDir string, on bool) error {
 	mu.Lock()
@@ -171,7 +182,14 @@ func Start(dataDir string, on bool) error {
 				// Asking the daemon for its lock is the point: a daemon stuck
 				// holding it never answers, and the beat stops with it.
 				d.IsOn()
-				lastBeat.Store(time.Now().UnixMilli())
+				// A daemon that came unstuck after it was replaced does not
+				// speak for the one running now.
+				mu.Lock()
+				current := running == d
+				mu.Unlock()
+				if current {
+					lastBeat.Store(time.Now().UnixMilli())
+				}
 			}
 		}
 	}()
@@ -195,7 +213,7 @@ func Start(dataDir string, on bool) error {
 	return nil
 }
 
-// Stop shuts the daemon down and waits for it (bounded by the daemon).
+// Stop shuts the daemon down and waits for it, for a bounded time.
 func Stop() {
 	StopTun()
 	mu.Lock()
@@ -206,8 +224,19 @@ func Stop() {
 		return
 	}
 	d.Shutdown()
-	<-finished
+	// Shutdown is bounded; Run returning is not when the daemon is hung (the
+	// case the app's watchdog restarts it for). Waiting for ever would hold
+	// the app's worker thread, and the restart and the turn-off queued
+	// behind it would never run.
+	select {
+	case <-finished:
+	case <-time.After(stopWait):
+		logx.Warn("the core did not finish stopping; going on without it")
+	}
 }
+
+// stopWait is how long Stop waits for Run to return after Shutdown.
+var stopWait = 5 * time.Second
 
 // SetOn turns the proxy on or off; the daemon and its API keep running.
 func SetOn(on bool) {

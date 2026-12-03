@@ -341,8 +341,8 @@ flowchart LR
 
 از صفحه‌ی [آخرین انتشار](https://github.com/arshia8058/ArshiaVPN/releases/latest) یکی از فایل‌ها را دانلود کنید (راهنمای انتخاب در [بخش دانلود](#downloads)):
 
-- **بیشتر گوشی‌ها:** [`ArshiaVPN-2.3.0-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-arm64-v8a.apk)
-- **اگر مطمئن نیستید (همه‌ی گوشی‌ها):** [`ArshiaVPN-2.3.0-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-universal.apk)
+- **بیشتر گوشی‌ها:** [`ArshiaVPN-2.3.1-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-arm64-v8a.apk)
+- **اگر مطمئن نیستید (همه‌ی گوشی‌ها):** [`ArshiaVPN-2.3.1-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-universal.apk)
 
 ### ۲. نصب
 
@@ -462,17 +462,17 @@ mkdir -p app/android/app/libs
 # 3) the Flutter app
 cd app
 flutter pub get
-flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION=2.3.0   # debug APK
+flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION=2.3.1   # debug APK
 flutter run                                                                                # or run on a connected device
-flutter build apk --release --split-per-abi --dart-define=APP_VERSION=2.3.0                # release APKs per ABI
-flutter build apk --release --dart-define=APP_VERSION=2.3.0                                # universal release APK
+flutter build apk --release --split-per-abi --dart-define=APP_VERSION=2.3.1                # release APKs per ABI
+flutter build apk --release --dart-define=APP_VERSION=2.3.1                                # universal release APK
 ```
 
 </div>
 
 - خروجی‌ها در `app/build/app/outputs/flutter-apk/` قرار می‌گیرند.
 - **موتور WARP:** در ساخت دستی، فایل `libaether.so` را باید در `app/android/app/src/main/jniLibs/<abi>/` بگذارید (اسکریپت `build-android.sh` این کار را با بررسی SHA-256 انجام می‌دهد). بدون آن برنامه ساخته می‌شود، اما گزینه‌ی پشتیبان WARP غیرفعال است.
-- نسخه‌ی برنامه از `app/pubspec.yaml` خوانده می‌شود (فعلاً `2.3.0+2300`).
+- نسخه‌ی برنامه از `app/pubspec.yaml` خوانده می‌شود (فعلاً `2.3.1+23100`).
 
 ### ۵. امضای APK
 
@@ -486,8 +486,8 @@ flutter build apk --release --dart-define=APP_VERSION=2.3.0                     
 
 ```bash
 apksigner sign --ks <your-release.jks> --ks-key-alias <alias> \
-  --out ArshiaVPN-2.3.0-arm64-v8a.apk ArshiaVPN-2.3.0-arm64-v8a-unsigned.apk
-apksigner verify --verbose --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk
+  --out ArshiaVPN-2.3.1-arm64-v8a.apk ArshiaVPN-2.3.1-arm64-v8a-unsigned.apk
+apksigner verify --verbose --print-certs ArshiaVPN-2.3.1-arm64-v8a.apk
 ```
 
 </div>
@@ -602,7 +602,7 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # rege
 
 ## ⬇️ دانلود و نسخه‌ها
 
-- **آخرین نسخه:** [v2.3.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v2.3.0)
+- **آخرین نسخه:** [v2.3.1](https://github.com/arshia8058/ArshiaVPN/releases/tag/v2.3.1)
 - **همه‌ی نسخه‌ها:** [صفحه‌ی Releases](https://github.com/arshia8058/ArshiaVPN/releases)
 - **تغییرات هر نسخه:** [CHANGELOG.md](CHANGELOG.md)
 
@@ -610,13 +610,13 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # rege
 
 | فایل | حجم تقریبی | مناسب برای |
 |---|---|---|
-| [`ArshiaVPN-2.3.0-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-arm64-v8a.apk) | ۲۱ مگابایت | **پیشنهاد برای بیشتر گوشی‌ها** (پردازنده‌ی ۶۴ بیتی ARM؛ تقریباً همه‌ی گوشی‌های چند سال اخیر) |
-| [`ArshiaVPN-2.3.0-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-universal.apk) | ۶۰ مگابایت | همه‌ی گوشی‌ها؛ وقتی نوع پردازنده را نمی‌دانید |
-| [`ArshiaVPN.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN.apk) | ۶۰ مگابایت | همان فایل universal با نام ثابت (هش یکسان) |
-| [`ArshiaVPN-2.3.0-armeabi-v7a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-armeabi-v7a.apk) | ۲۰ مگابایت | گوشی‌های قدیمی ۳۲ بیتی |
-| [`ArshiaVPN-2.3.0-x86_64.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-x86_64.apk) | ۲۲ مگابایت | شبیه‌سازها و دستگاه‌های x86_64 |
-| [`ArshiaVPN-2.3.0-debug.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/ArshiaVPN-2.3.0-debug.apk) | ۹۲ مگابایت | **فقط برای تست و توسعه** (arm64، با کلید debug امضا شده؛ نمی‌تواند نسخه‌ی معمولی را به‌روزرسانی کند و برعکس) |
-| [`SHA256SUMS.txt`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.0/SHA256SUMS.txt) | — | هش SHA-256 همه‌ی فایل‌ها برای بررسی سلامت دانلود |
+| [`ArshiaVPN-2.3.1-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-arm64-v8a.apk) | ۲۱ مگابایت | **پیشنهاد برای بیشتر گوشی‌ها** (پردازنده‌ی ۶۴ بیتی ARM؛ تقریباً همه‌ی گوشی‌های چند سال اخیر) |
+| [`ArshiaVPN-2.3.1-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-universal.apk) | ۶۰ مگابایت | همه‌ی گوشی‌ها؛ وقتی نوع پردازنده را نمی‌دانید |
+| [`ArshiaVPN.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN.apk) | ۶۰ مگابایت | همان فایل universal با نام ثابت (هش یکسان) |
+| [`ArshiaVPN-2.3.1-armeabi-v7a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-armeabi-v7a.apk) | ۲۰ مگابایت | گوشی‌های قدیمی ۳۲ بیتی |
+| [`ArshiaVPN-2.3.1-x86_64.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-x86_64.apk) | ۲۲ مگابایت | شبیه‌سازها و دستگاه‌های x86_64 |
+| [`ArshiaVPN-2.3.1-debug.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/ArshiaVPN-2.3.1-debug.apk) | ۹۲ مگابایت | **فقط برای تست و توسعه** (arm64، با کلید debug امضا شده؛ نمی‌تواند نسخه‌ی معمولی را به‌روزرسانی کند و برعکس) |
+| [`SHA256SUMS.txt`](https://github.com/arshia8058/ArshiaVPN/releases/download/v2.3.1/SHA256SUMS.txt) | — | هش SHA-256 همه‌ی فایل‌ها برای بررسی سلامت دانلود |
 
 > **تفاوت arm64 و universal:** فایل universal کتابخانه‌های بومی هر سه معماری (arm64-v8a، armeabi-v7a و x86_64) را دارد و به همین دلیل حدوداً سه برابر بزرگ‌تر است؛ فایل arm64 فقط کتابخانه‌های همان معماری را دارد. امکانات هر دو یکسان است و موتور WARP در همه‌ی فایل‌ها هست. برای به‌روزرسانی، بهتر است همان نوع فایلی را نصب کنید که قبلاً نصب کرده بودید.
 
@@ -628,7 +628,7 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # rege
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-apksigner verify --print-certs ArshiaVPN-2.3.0-arm64-v8a.apk
+apksigner verify --print-certs ArshiaVPN-2.3.1-arm64-v8a.apk
 # Signer #1 certificate SHA-256 digest: e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c
 ```
 
@@ -703,7 +703,7 @@ cd app && flutter analyze && flutter test
 <summary><b>کدام فایل APK را دانلود کنم؟</b></summary>
 <br>
 
-برای بیشتر گوشی‌ها `ArshiaVPN-2.3.0-arm64-v8a.apk` مناسب است. اگر مطمئن نیستید، `ArshiaVPN-2.3.0-universal.apk` روی همه‌ی گوشی‌ها نصب می‌شود. فایل `debug` را فقط برای تست استفاده کنید.
+برای بیشتر گوشی‌ها `ArshiaVPN-2.3.1-arm64-v8a.apk` مناسب است. اگر مطمئن نیستید، `ArshiaVPN-2.3.1-universal.apk` روی همه‌ی گوشی‌ها نصب می‌شود. فایل `debug` را فقط برای تست استفاده کنید.
 </details>
 
 <details>

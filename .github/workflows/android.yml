@@ -175,6 +175,17 @@ jobs:
           if [ "$n" != 3 ]; then echo "::error::the universal APK has $n of 3 WARP engines"; exit 1; fi
           unzip -l "out/ArshiaVPN-$v-arm64-v8a.apk" | grep -q "lib/arm64-v8a/libaether.so"
           "$bt/aapt2" dump badging out/ArshiaVPN.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):"
+          # The update path: every APK carries pubspec's build number, so any
+          # of them installs over any earlier one, and that number is above
+          # the highest versionCode ever published (6300: 2.3.0's x86_64 APK,
+          # before the codes stopped depending on the ABI).
+          build="$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' app/pubspec.yaml)"
+          if [ -z "$build" ] || [ "$build" -le 6300 ]; then echo "::error::build number '$build' must be above 6300"; exit 1; fi
+          for f in out/ArshiaVPN-$v-universal.apk out/ArshiaVPN-$v-arm64-v8a.apk out/ArshiaVPN-$v-armeabi-v7a.apk out/ArshiaVPN-$v-x86_64.apk out/ArshiaVPN.apk; do
+            code="$("$bt/aapt2" dump badging "$f" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")"
+            echo "$f versionCode=$code"
+            if [ "$code" != "$build" ]; then echo "::error::$f has versionCode $code, not $build"; exit 1; fi
+          done
           "$bt/apksigner" verify --verbose --print-certs out/ArshiaVPN.apk | grep -E "Verified|Signer #1 certificate (DN|SHA-256)"
       - name: Remove the key
         if: always()

@@ -73,6 +73,21 @@ func (d *Daemon) markConnected(engine *proxyEngine, attempt *connectAttempt) {
 	d.mu.Unlock()
 }
 
+// testIfUntested runs the automatic connection test when nothing has tested
+// the connection since Connect cleared the last result. A connect that finds
+// the upstream session already up (the proxy was on and connected, or woke
+// from its idle sleep) runs no test of its own, and without one the tunnel is
+// never confirmed (TunnelConnected): the phone kept showing "connecting" and
+// asking for another connect, which cleared the result again.
+func (d *Daemon) testIfUntested(engine *proxyEngine) {
+	d.mu.Lock()
+	untested := d.lastTest == nil && d.engine == engine && !d.off
+	d.mu.Unlock()
+	if untested {
+		go d.autoTest(engine, "connect found the session up")
+	}
+}
+
 // ConnectPending reports that the explicit connection can still retry.
 func (d *Daemon) ConnectPending() bool {
 	d.mu.Lock()
@@ -104,6 +119,7 @@ func (d *Daemon) retryConnect(attempt *connectAttempt) {
 			if _, release, err := d.useController(engine, wakeForClient); err == nil {
 				release()
 				d.markConnected(engine, attempt)
+				d.testIfUntested(engine)
 				return
 			}
 		}

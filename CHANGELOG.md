@@ -4,6 +4,51 @@
 
 (nothing yet)
 
+## 2.3.1 — 2026-12-04
+
+### Updates / به‌روزرسانی
+
+- **en:** Every APK of a release now has the same versionCode (23100 for 2.3.1). Flutter added 1000/2000/4000 per
+  ABI to the split APKs, so 2.3.0's universal APK (and `ArshiaVPN.apk`, 2300) could not be installed over an
+  arm64 2.2.0 (4005) or 2.3.0 (4300) - Android refused it as a downgrade. 2.3.1 installs as an update over every
+  earlier release from any of its APKs, keeps the signature, the accounts and the settings, and CI fails a build
+  whose APKs disagree.
+- **fa:** همه‌ی APKهای یک نسخه حالا versionCode یکسان دارند (۲۳۱۰۰ برای 2.3.1). Flutter به APKهای هر معماری
+  ۱۰۰۰/۲۰۰۰/۴۰۰۰ اضافه می‌کرد، پس APK همگانی 2.3.0 (و `ArshiaVPN.apk`) روی نسخه‌ی arm64 قبلی نصب نمی‌شد
+  (اندروید آن را پایین‌آوردن نسخه می‌دانست). 2.3.1 از هر APK خودش روی همه‌ی نسخه‌های قبلی به‌روزرسانی می‌شود و
+  حساب و تنظیمات می‌مانند.
+
+### Fixes / رفع اشکال
+
+- **en:** The watchdog no longer restarts a healthy core after the phone slept: it compared the core's wall-clock
+  heartbeat with now, which counts sleep; it now checks that the beat moves, on the uptime clock (which, like the
+  core's ticker, stops in sleep). A stopped core reports no beat, the poll keeps running after a restart (it used to
+  stop for good), a restart in progress is not taken for a stopped core, and a hung daemon can no longer hold the
+  app's worker thread for ever (`Mobile.Stop` waits a bounded time).
+- **en:** A tunnel that is up but unconfirmed is no longer "retried" while a connect is still being tried: on a slow
+  network every retry ended the connect under way, so none finished.
+- **en:** A connect asked for while the session is already up tests the connection again; before, it cleared the
+  last test and nothing ran another, so the tunnel was never confirmed and the phone kept asking.
+- **en:** The notification shows the exit country only for a confirmed tunnel; otherwise "Connecting…".
+- **en:** The VPN is marked not metered again, which on Android means it inherits the meteredness of the network
+  under it and follows every Wi-Fi/mobile switch. 2.3.0 marked it metered whenever it started on mobile data, which
+  kept it metered on Wi-Fi too.
+- **en:** A keystore that fails for a moment no longer replaces the password seed (which lost every stored
+  password); only a key that is really gone, or a damaged file, makes a new one.
+- **fa:** نگهبان دیگر بعد از خواب گوشی هسته‌ی سالم را راه‌اندازی مجدد نمی‌کند؛ حرکت ضربان با ساعت uptime سنجیده
+  می‌شود. بعد از راه‌اندازی مجدد پایش ادامه دارد و `Mobile.Stop` بی‌پایان منتظر نمی‌ماند.
+- **fa:** وقتی اتصالی در حال تلاش است، «تلاش دوباره» آن را قطع نمی‌کند (روی شبکه‌ی کند هیچ اتصالی تمام نمی‌شد).
+- **fa:** اتصال روی نشستی که بالا است، دوباره تست می‌شود تا تونل تایید شود.
+- **fa:** اعلان فقط برای تونل تاییدشده کشور را نشان می‌دهد.
+- **fa:** VPN دوباره «غیر metered» علامت می‌خورد، یعنی از شبکه‌ی زیرش پیروی می‌کند (Wi-Fi یا داده‌ی موبایل).
+- **fa:** خطای لحظه‌ای keystore دیگر بذر رمزها را عوض نمی‌کند و رمزهای ذخیره‌شده از دست نمی‌روند.
+
+### Tests / تست‌ها
+
+- **en:** `TestUpgradeFrom220KeepsTheSignIn` (an account written by 2.2.0 keeps its tokens and password across two
+  starts under the keystore seed), `TestConnectOnALiveSessionTestsAgain`, `TestLastBeatIsZeroWithoutACore`.
+- **fa:** تست مهاجرت از 2.2.0، تست اتصال روی نشست زنده، و تست ضربان بدون هسته.
+
 ## 2.3.0 — 2026-12-03
 
 ### Security / امنیت
