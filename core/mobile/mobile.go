@@ -180,8 +180,9 @@ func Connect() {
 	}
 }
 
-// IsOn reports whether the proxy is on; false once the core gave up a
-// connect, which the app then turns off with its VPN.
+// IsOn reports whether the user's switch is on (Daemon.IsOn). It says
+// nothing about the tunnel; Connected does: the core stays on while it
+// retries a connection after a failure.
 func IsOn() bool {
 	mu.Lock()
 	d := running
@@ -255,6 +256,20 @@ func ExitCountry() string {
 		return ""
 	}
 	return d.ExitCountry()
+}
+
+// Connected reports whether the tunnel carries traffic now
+// (Daemon.TunnelConnected): the proxy runs and a connection test on it
+// passed. The notification, the widget and the tile show connected only
+// then, never because the core is on or because a country was known.
+func Connected() bool {
+	mu.Lock()
+	d := running
+	mu.Unlock()
+	if d == nil {
+		return false
+	}
+	return d.TunnelConnected()
 }
 
 // ProxyAddress is where apps on this phone reach the proxy, such as

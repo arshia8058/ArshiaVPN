@@ -72,10 +72,10 @@ class CoreService : VpnService() {
                 turnOff(this@CoreService)
                 return
             }
-            // The core finished its attempts. With auto-reconnect the VPN
-            // interface stays up (apps' traffic waits in it, nothing leaks
-            // beside it) and the core tries again after a growing pause;
-            // otherwise the VPN and its notification go.
+            // The core's switch, not the tunnel: off means the user turned it
+            // off (or auto-connect gave up); a connection that is merely
+            // failing leaves it on and retries. The tunnel's own state is
+            // Mobile.connected() below.
             if (!com.arshia.vpn.core.mobile.Mobile.isOn()) {
                 if (!Automation.reconnect(this@CoreService) || !usesVpn(this@CoreService)) {
                     Log.w(TAG, "the connect was given up; turning the VPN off")
@@ -107,7 +107,7 @@ class CoreService : VpnService() {
                 com.arshia.vpn.core.mobile.Mobile.running() -> com.arshia.vpn.core.mobile.Mobile.exitCountry()
                 else -> ""
             }
-            connected = on && code.length == 2
+            connected = on && com.arshia.vpn.core.mobile.Mobile.connected()
             if (connected) reconnectDelay = RECONNECT_FIRST_MS
             ConnectWidget.updateAll(this@CoreService)
             // Proxy mode names the address apps connect to; the VPN needs none.
@@ -129,6 +129,10 @@ class CoreService : VpnService() {
     }
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    /** The network this VPN rides on, as the callback last saw it, or null. */
+    @Volatile
+    private var underlying: Network? = null
 
     /** When the next automatic reconnect runs (0: none waiting), and the pause before it. */
     private var reconnectAt = 0L
@@ -161,6 +165,7 @@ class CoreService : VpnService() {
                 val changed = (current != null && current != network) || (current == null && lost) || reportedDown
                 current = network
                 lost = false
+                underlying = network
                 setUnderlyingNetworks(arrayOf(network))
                 if (changed) {
                     com.arshia.vpn.core.mobile.Mobile.networkChanged(true)
@@ -176,6 +181,7 @@ class CoreService : VpnService() {
                 if (network != current) return // another one took over already
                 current = null
                 lost = true
+                underlying = null
                 setUnderlyingNetworks(null)
                 com.arshia.vpn.core.mobile.Mobile.networkChanged(false)
                 reportedDown = true
@@ -300,6 +306,23 @@ class CoreService : VpnService() {
         super.onDestroy()
     }
 
+    /**
+     * Whether the network the VPN rides on is metered. The VPN itself cannot
+     * be asked: it is the default network, and this is the flag being set.
+     * Before the tunnel is up (the first establish) the default network is
+     * still the real one.
+     */
+    private fun underlyingMetered(): Boolean {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return true
+        val caps = underlying?.let { connectivity.getNetworkCapabilities(it) }
+        if (caps != null) return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        return try {
+            connectivity.isActiveNetworkMetered
+        } catch (e: Exception) {
+            true // Unknown: a metered VPN is the safe mistake, an unmetered one is not.
+        }
+    }
+
     /** Sets up the VPN interface and runs the tunnel to the core on its device. */
     private fun startTunnel(): Boolean {
         if (prepare(this) != null) {
@@ -322,7 +345,11 @@ class CoreService : VpnService() {
                 .addAddress("fdfe:dcba:9876::1", 126)
                 .addRoute("::", 0)
             applyApps(builder)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
+            // A VPN that calls itself unmetered on mobile data makes Android
+            // and the apps treat it as Wi-Fi: background updates and downloads
+            // run on the user's data plan. It is as metered as the network
+            // under it.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(underlyingMetered())
             val tun = builder.establish() ?: return false
             if (!Tun2Socks.start(config, tun)) {
                 Log.e(TAG, "the VPN's tunnel did not start")

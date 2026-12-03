@@ -2,7 +2,39 @@
 
 ## Unreleased
 
-(nothing yet)
+### Fixes / رفع اشکال
+
+- **en:** The notification, the home-screen widget and the Quick Settings tile show *connected* only when the tunnel
+  actually carries traffic (a passing connection test on the running proxy, by the same rule the app's own screens
+  use), not because the exit country was known: that country stays set while a session is replaced, so through an
+  outage the widget stayed green. `Mobile.connected()` answers from the core (`Daemon.TunnelConnected`).
+- **en:** The accounts folder is no longer in Android's Auto Backup, cloud backup or device-to-device transfer: it
+  holds the Firefox Account's OAuth tokens, the encrypted password and the key that decrypts it
+  (`accounts/secret.key`). Settings still travel; a sign-in does not, and the user signs in again on the new phone.
+- **en:** The VPN is as metered as the network under it (`setMetered`), so Android and the apps stop treating a
+  mobile-data VPN as Wi-Fi and running background updates and large downloads on the data plan.
+- **en:** `proguard-rules.pro` is wired into the release build. Shrinking stays off — `Tun2Socks` binds
+  hev-socks5-tunnel's native methods by name and gomobile/Flutter are reached reflectively — but the rules that keep
+  them can no longer be forgotten when it is turned on.
+- **fa:** نوتیفیکیشن، ویجت و کاشی تنظیمات سریع فقط وقتی «متصل» را نشان می‌دهند که تونل واقعاً ترافیک می‌برد
+  (تست موفق اتصال روی پروکسیِ در حال اجرا، با همان قاعده‌ای که صفحه‌های خود برنامه استفاده می‌کنند)، نه به‌خاطر
+  دانستن کشور خروج: آن کشور هنگام جایگزینی سشن باقی می‌ماند و ویجت در طول قطعی سبز می‌ماند.
+  `Mobile.connected()` پاسخ را از هسته می‌گیرد (`Daemon.TunnelConnected`).
+- **fa:** پوشه‌ی حساب‌ها دیگر در پشتیبان‌گیری خودکار اندروید، پشتیبان ابری و انتقال دستگاه‌به‌دستگاه نیست: توکن‌های
+  OAuth حساب فایرفاکس، رمز رمزشده و کلید رمزگشایی (`accounts/secret.key`) در آن هستند. تنظیمات منتقل می‌شوند،
+  ورود نه؛ کاربر روی گوشی تازه دوباره وارد می‌شود.
+- **fa:** VPN به‌اندازه‌ی شبکه‌ی زیرش «داده‌بر» شمرده می‌شود (`setMetered`)، تا اندروید و برنامه‌ها VPN روی داده
+  همراه را Wi-Fi نگیرند و آپدیت‌ها و دانلودهای پس‌زمینه را روی بسته‌ی داده اجرا نکنند.
+- **fa:** `proguard-rules.pro` به بیلد release وصل شد. کوچک‌سازی روشن نمی‌شود — `Tun2Socks` متدهای native را با
+  نام bind می‌کند و gomobile و Flutter بازتابی صدا زده می‌شوند — ولی قواعدی که آن‌ها را نگه می‌دارند دیگر فراموش
+  نمی‌شوند.
+
+### Tests / تست‌ها
+
+- **en:** `TestTunnelConfirmed` pins every branch of the connected rule (no test, failed test, a test older than the
+  proxy or the last network change, a failed wake after it, connect pending, no network, starting, WARP searching or
+  lost).
+- **fa:** `TestTunnelConfirmed` همه‌ی شاخه‌های قاعده‌ی «متصل» را ثابت می‌کند.
 
 ## 2.2.0 — 2026-12-03
 

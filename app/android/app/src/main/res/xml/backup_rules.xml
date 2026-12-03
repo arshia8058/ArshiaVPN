@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Auto Backup (Android 6 to 11): everything, so a new phone keeps the
-     accounts and the settings, except what the core makes again: logs,
-     routing lists, caches, per-run files, and downloaded updates. -->
+<!-- Auto Backup (Android 6 to 11): the settings, never the accounts. Their
+     folder holds the Firefox Account's OAuth tokens, the encrypted password
+     and the key that decrypts it (accounts/secret.key): a cloud backup or a
+     device transfer must not carry a sign-in the user did not make on that
+     phone. Signing in again is a few taps. What the core makes again (logs,
+     routing lists, caches, per-run files, downloaded updates) is left out
+     too. -->
 <full-backup-content>
+    <exclude domain="file" path="core/accounts/" />
     <exclude domain="file" path="core/logs/" />
     <exclude domain="file" path="core/routing/" />
     <exclude domain="file" path="core/servers.json" />

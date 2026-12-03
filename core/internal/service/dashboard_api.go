@@ -301,6 +301,50 @@ func (d *Daemon) StatusView() (StatusView, error) {
 	return view, nil
 }
 
+// TunnelConnected reports whether the tunnel carries traffic now, by exactly
+// the rule the app's own screens use (CoreStatus.confirmedBy in the Flutter
+// app): the proxy is on and running, no connect is being tried, a network is
+// connected, a connection test passed after the proxy started and after the
+// last network change, no connection to Mozilla failed after that test, and,
+// through the WARP backup, WARP has its tunnel. The phone's notification,
+// widget and tile read this; the exit country they used to read stays set
+// while a session is being replaced and says nothing about the tunnel now.
+func (d *Daemon) TunnelConnected() bool {
+	view, err := d.StatusView()
+	if err != nil {
+		return false
+	}
+	return tunnelConfirmed(view)
+}
+
+// tunnelConfirmed is TunnelConnected's rule over one status view, apart from
+// the daemon so that a test can hold every field it reads.
+func tunnelConfirmed(view StatusView) bool {
+	if view.Proxy == nil {
+		return false
+	}
+	if view.ConnectPending || view.NoNetwork || view.State.Phase != PhaseRunning {
+		return false
+	}
+	if view.Warp.Starting || ((view.Warp.Active || view.Warp.Only) && !view.Warp.Ready) {
+		return false
+	}
+	test := view.LastTest
+	if test == nil || !test.OK || test.At.IsZero() {
+		return false
+	}
+	if started := view.Proxy.StartedAt; !started.IsZero() && test.At.Before(started) {
+		return false
+	}
+	if changed := view.NetworkChangedAt; !changed.IsZero() && test.At.Before(changed) {
+		return false
+	}
+	if failed := view.Proxy.WakeFailedAt; view.Proxy.WakeError != "" && !failed.IsZero() && failed.After(test.At) {
+		return false
+	}
+	return true
+}
+
 // accountViews lists every stored account in priority order.
 func (d *Daemon) accountViews() ([]AccountView, error) {
 	list, err := d.store.List()

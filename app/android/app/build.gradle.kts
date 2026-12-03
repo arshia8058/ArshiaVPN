@@ -84,6 +84,14 @@ android {
             // a machine without the key) with the debug key, which cannot
             // update an installed release.
             signingConfig = signingConfigs.getByName(if (releaseKey.isEmpty) "debug" else "release")
+            // The rules are wired but shrinking stays off: Tun2Socks binds
+            // hev-socks5-tunnel's native methods by class and method name
+            // (proguard-rules.pro keeps them), and gomobile's Java bindings
+            // and Flutter are reached reflectively. Turning minify on without
+            // a real-device pass would break the VPN, so it is a separate,
+            // measured change; until then this line only makes sure the rules
+            // file is not forgotten.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
