@@ -10,6 +10,7 @@ import '../engine/core_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
 import '../monitor/stats_monitor.dart';
+import '../security/leak_monitor.dart';
 import '../servers/server_catalog.dart';
 import '../storage/prefs.dart';
 import 'accounts_page.dart';
@@ -32,7 +33,9 @@ class ArshiaState {
     ConnectionHistory? history,
     StatsMonitor? stats,
     ServerCatalog? catalog,
-  }) : history =
+    LeakMonitor? leaks,
+  }) : leaks = leaks ?? LeakMonitor(),
+       history =
            history ?? ConnectionHistory.instance ?? ConnectionHistory.memory(),
        stats = stats ?? (StatsMonitor()..attach(core)),
        catalog = catalog ?? ServerCatalog(core, prefs);
@@ -43,6 +46,9 @@ class ArshiaState {
   final ConnectionHistory history;
   final StatsMonitor stats;
   final ServerCatalog catalog;
+
+  /// The Security Center's leak tests.
+  final LeakMonitor leaks;
 
   /// Turns the VPN on; asks for an account first when there is none.
   Future<void> connect(BuildContext context) async {
@@ -148,6 +154,7 @@ class _VpnAppState extends State<VpnApp> {
   void dispose() {
     state.stats.dispose();
     state.catalog.dispose();
+    state.leaks.dispose();
     super.dispose();
   }
 

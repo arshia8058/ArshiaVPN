@@ -166,7 +166,8 @@ class S {
   String get verified => _p('Verified', 'تاییدشده');
   String get configured => _p('By configuration', 'طبق پیکربندی');
   String get attention => _p('Attention', 'نیاز به توجه');
-  String get unavailable => _p('Unavailable', 'نامشخص');
+  String get unavailable => _p('Unknown', 'نامشخص');
+  String get notTested => _p('Not tested', 'تست نشده');
   String get off => _p('Off', 'خاموش');
   String get tunnel => _p('Encrypted tunnel', 'تونل رمزگذاری‌شده');
   String get tunnelOn => _p(
@@ -249,6 +250,99 @@ class S {
   String get engineLogs => _p('Engine logs', 'گزارش‌های موتور');
   String get splitTunneling => _p('Split tunneling', 'تونل‌زنی تفکیکی');
   String get transport => _p('Transport', 'پروتکل انتقال');
+
+  // Security Center: the real leak test.
+  String get leakTest => _p('Leak test', 'تست نشت');
+  String get runLeakTest => _p('Run leak test', 'اجرای تست نشت');
+  String get leakTesting => _p('Testing for leaks…', 'در حال تست نشت…');
+  String get noLeakTestYet => _p(
+    'No leak test for this connection yet.',
+    'هنوز برای این اتصال تست نشت انجام نشده.',
+  );
+  String lastLeakTest(String when) =>
+      _p('Last leak test: $when', 'آخرین تست نشت: $when');
+  String get leakTestOld => _p(
+    'The last test was for an earlier connection; it no longer counts.',
+    'آخرین تست مربوط به اتصال قبلی بود و دیگر حساب نمی‌شود.',
+  );
+  String get leakTestNeedsVpn => _p(
+    'Connect first: the test measures what goes through the tunnel.',
+    'اول وصل شوید: این تست چیزی را می‌سنجد که از تونل عبور می‌کند.',
+  );
+  String get leakTestServices => _p(
+    'The test asks api.ipify.org, api6.ipify.org and bash.ws through the tunnel, and ipinfo.io and ipify directly (your own address, to compare). Nothing is written to the logs.',
+    'این تست از راه تونل از api.ipify.org و api6.ipify.org و bash.ws، و مستقیم از ipinfo.io و ipify (آدرس خود شما، برای مقایسه) می‌پرسد. چیزی در گزارش‌ها ثبت نمی‌شود.',
+  );
+  String get technicalDetails => _p('Technical details', 'جزئیات فنی');
+  String nUnknown(int c) => _p('${n(c)} unknown', '${n(c)} نامشخص');
+  String get seenThroughTunnel =>
+      _p('Seen through the tunnel', 'دیده‌شده از درون تونل');
+  String get yourOwnConnection => _p('Your own connection', 'اتصال خود شما');
+  String get engineExitCheck => _p('Engine\'s exit check', 'بررسی خروجی موتور');
+  String get resolversSeen => _p('DNS servers seen', 'سرورهای DNS دیده‌شده');
+  String get testTook => _p('Took', 'مدت تست');
+  String get none => _p('None', 'هیچ');
+  String get noAnswer => _p('No answer', 'بی‌پاسخ');
+  String get dnsNotTested => _p(
+    'Not tested yet. The leak test checks which DNS servers answer your lookups through the tunnel.',
+    'هنوز تست نشده. تست نشت بررسی می‌کند کدام سرورهای DNS درخواست‌های شما را از درون تونل پاسخ می‌دهند.',
+  );
+  String get dnsServiceFailed => _p(
+    'Not tested: the DNS test service did not answer. Try again later.',
+    'تست نشد: سرویس تست DNS پاسخ نداد. کمی بعد دوباره امتحان کنید.',
+  );
+  String get dnsNoLeak => _p(
+    'No leak found: your lookups were answered by DNS servers at the VPN\'s end, not by your own network.',
+    'نشتی پیدا نشد: درخواست‌های DNS شما را سرورهای سمت VPN پاسخ دادند، نه شبکه خود شما.',
+  );
+  String get dnsLeak => _p(
+    'Possible leak: a DNS server of your own network answered a lookup sent through the tunnel.',
+    'احتمال نشت: یک سرور DNS از شبکه خود شما به درخواستی که از تونل فرستاده شد پاسخ داد.',
+  );
+  String get dnsNoBaseline => _p(
+    'Tested, but your own network could not be identified to compare, so it is not counted as a pass.',
+    'تست انجام شد، اما شبکه خود شما برای مقایسه شناسایی نشد؛ پس به‌عنوان قبولی حساب نمی‌شود.',
+  );
+  String get ipv6RoutedNotTested => _p(
+    'All IPv6 (::/0) is sent into the tunnel. Not tested yet.',
+    'تمام IPv6 (::/0) به داخل تونل فرستاده می‌شود. هنوز تست نشده.',
+  );
+  String get ipv6ViaTunnel => _p(
+    'IPv6 goes through the tunnel: an IPv6-only site saw the VPN\'s address, not yours.',
+    'IPv6 از تونل عبور می‌کند: یک سایت فقط-IPv6 آدرس VPN را دید، نه آدرس شما را.',
+  );
+  String get ipv6Leak => _p(
+    'Leak: an IPv6-only site saw your own IPv6 address.',
+    'نشت: یک سایت فقط-IPv6 آدرس IPv6 خود شما را دید.',
+  );
+  String get ipv6HeldBack => _p(
+    'Your network has IPv6, but none left through the tunnel. Android sends all IPv6 into the VPN, where it is held back.',
+    'شبکه شما IPv6 دارد، اما چیزی از تونل خارج نشد. اندروید همه IPv6 را به VPN می‌فرستد و آنجا نگه داشته می‌شود.',
+  );
+  String get ipv6None => _p(
+    'No IPv6 through the tunnel, and none answered on your own network either: nothing to leak.',
+    'از تونل IPv6 عبور نکرد و در شبکه خود شما هم پاسخی نیامد: چیزی برای نشت نیست.',
+  );
+  String get ipv6ProxyMode => _p(
+    'Proxy mode: apps that ignore the proxy use your own IPv6.',
+    'حالت پراکسی: برنامه‌هایی که از پراکسی استفاده نمی‌کنند با IPv6 خود شما وصل می‌شوند.',
+  );
+  String get publicIpLeak => _p(
+    'Leak: sites see your own address through the tunnel.',
+    'نشت: سایت‌ها از درون تونل آدرس خود شما را می‌بینند.',
+  );
+  String publicIpSeen(String country) => _p(
+    'Sites see the VPN\'s address$country, not yours.',
+    'سایت‌ها آدرس VPN$country را می‌بینند، نه آدرس شما را.',
+  );
+  String get splitTunnelTitle =>
+      _p('Apps outside the VPN', 'برنامه‌های بیرون از VPN');
+  String get splitAllApps =>
+      _p('Every app uses the VPN.', 'همه برنامه‌ها از VPN استفاده می‌کنند.');
+  String splitSomeApps(int c) => _p(
+    'Split tunneling is on (${n(c)} apps chosen). Apps left outside the VPN use your own connection and are not protected.',
+    'تونل‌زنی تفکیکی روشن است (${n(c)} برنامه انتخاب شده). برنامه‌هایی که بیرون از VPN هستند با اتصال خود شما وصل می‌شوند و محافظت نمی‌شوند.',
+  );
 
   // Statistics.
   String get liveTraffic => _p('Live traffic', 'ترافیک زنده');
