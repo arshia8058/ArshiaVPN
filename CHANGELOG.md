@@ -1,10 +1,29 @@
 # Changelog
 
-## 3.0.0 (unreleased)
+## 3.0.0 — 2026-12-05 (pre-release)
 
-Not released yet: this is the integration of four lines of work (CI, core, Android service, app). Everything below
-passes go vet/test and flutter analyze/test, and the APKs build in CI, but **none of it has been tried on a phone
-yet** (see "Not yet tested on a device" at the end).
+Published as a GitHub **Pre-release**, not as the latest stable release (2.5.0 stays that). It brings together four
+lines of work (CI, core, Android service, app). Everything below passes go vet/test and flutter analyze/test, and the
+APKs build and are signed in CI, but **none of it has been tried on a real phone yet** (see "Not yet tested on a
+device" at the end).
+
+منتشرشده به‌صورت **پیش‌انتشار (Pre-release)** در گیت‌هاب، نه آخرین نسخه‌ی پایدار (نسخه‌ی پایدار همچنان ۲.۵.۰ است).
+همه‌ی تست‌های خودکار و ساخت CI موفق بوده‌اند، اما **هیچ‌کدام از تغییرات هنوز روی گوشی واقعی تست نشده است**.
+
+### Breaking changes / تغییرات ناسازگار
+
+- **en:** While the VPN runs, the local proxy on 127.0.0.1:10810 asks for a login made for that run. Apps or
+  settings that used the proxy without a login stop working in VPN mode; set your own proxy login, or use proxy-only
+  mode.
+- **en:** New backups are encrypted with a passphrase (`.avpnbackup`) and cannot be opened without it. Older versions
+  cannot import them; old plain backups still import into 3.0.0.
+- **en:** The region's apps are no longer added to the bypass list automatically. Add them yourself with "Suggested
+  apps".
+- **fa:** وقتی VPN روشن است، پروکسی محلی 127.0.0.1:10810 رمز مخصوص همان اجرا می‌خواهد؛ برنامه‌هایی که بدون رمز از آن
+  استفاده می‌کردند در حالت VPN کار نمی‌کنند (رمز دلخواه بگذارید یا حالت «فقط پروکسی» را انتخاب کنید).
+- **fa:** پشتیبان‌های جدید با رمز عبور رمزگذاری می‌شوند (`.avpnbackup`) و بدون آن رمز باز نمی‌شوند؛ نسخه‌های قدیمی‌تر
+  نمی‌توانند آن‌ها را وارد کنند. پشتیبان‌های ساده‌ی قدیمی همچنان وارد ۳.۰.۰ می‌شوند.
+- **fa:** برنامه‌های پیشنهادی منطقه دیگر خودکار به فهرست عبور اضافه نمی‌شوند؛ از «برنامه‌های پیشنهادی» خودتان اضافه کنید.
 
 ### Connection / اتصال
 
@@ -108,8 +127,12 @@ yet** (see "Not yet tested on a device" at the end).
   after it in an `always()` step (the debug build now runs before the key exists).
 - **en:** CI: a `govulncheck` job for the Go core, and Dependabot (weekly, few PRs) for GitHub Actions, Go modules
   (`core/`) and pub packages (`app/`).
+- **en:** CI publishes a version whose CHANGELOG heading says "(pre-release)" as a GitHub Pre-release that is never
+  marked latest, so the in-app updater offers it only with "Offer test versions" on.
 - **fa:** فایل debug دیگر در GitHub Releases منتشر نمی‌شود و فقط به‌عنوان آرتیفکت CI برای تست ساخته می‌شود؛
   به‌روزرسانی داخل برنامه هرگز آن را انتخاب نمی‌کرد.
+- **fa:** نسخه‌ای که عنوانش در CHANGELOG «(pre-release)» دارد، در گیت‌هاب به‌صورت پیش‌انتشار منتشر می‌شود و برنامه فقط با
+  روشن بودن «دریافت نسخه‌های آزمایشی» آن را پیشنهاد می‌دهد.
 - **fa:** CI: همه‌ی actionها به commit SHA پین شدند، کلید انتشار فقط در مرحله‌ی ساخت release روی runner است و بلافاصله
   پاک می‌شود، و govulncheck و Dependabot اضافه شدند.
 

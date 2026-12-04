@@ -346,18 +346,30 @@ jobs:
 
           Sign in with a free Firefox Account inside the app. Unofficial; not affiliated with Mozilla or Cloudflare.
           Based on armanlife/arman-vpn-client (GPLv3). WARP backup engine: Aether (AGPLv3, source: https://github.com/arman-org/Aether)."
+          # A version whose CHANGELOG.md heading says "(pre-release)" is
+          # published as a GitHub Pre-release and never as "latest": the
+          # in-app updater offers it only to who turned on test versions.
+          pre=false
+          if awk -v v="$v" '$0 ~ "^## " v "( |$)" { found = 1; exit !($0 ~ /\(pre-release\)/) } END { if (!found) exit 1 }' CHANGELOG.md; then
+            pre=true
+          fi
+          echo "pre-release: $pre"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" out/* --clobber
+          elif [ "$pre" = true ]; then
+            gh release create "$tag" out/* --title "ArshiaVPN $tag" --notes "$notes" --prerelease --latest=false
           else
             gh release create "$tag" out/* --title "ArshiaVPN $tag" --notes "$notes" --latest
           fi
-          # What the app will see: a stable release with every file.
+          # What the app will see: a published release (stable, or a
+          # pre-release when CHANGELOG.md says so) with every file.
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > rel.json
-          python3 - "$v" <<'PY'
+          python3 - "$v" "$pre" <<'PY'
           import json, sys
-          v = sys.argv[1]
+          v, pre = sys.argv[1], sys.argv[2] == "true"
           r = json.load(open("rel.json"))
-          assert not r["draft"] and not r["prerelease"], "draft or pre-release"
+          assert not r["draft"], "draft"
+          assert r["prerelease"] == pre, f"prerelease is {r['prerelease']}, CHANGELOG.md says {pre}"
           names = {a["name"] for a in r["assets"]}
           need = {f"ArshiaVPN-{v}-universal.apk", f"ArshiaVPN-{v}-arm64-v8a.apk", "SHA256SUMS.txt"}
           assert need <= names, f"missing {need - names}"
