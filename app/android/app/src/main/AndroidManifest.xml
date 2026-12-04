@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- The in-app update's download keeps the app running (UpdateDownloadService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Automation: the Wi-Fi's name (Android gives it only with the
          location permission, asked in the app with an explanation), and
@@ -83,6 +85,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="A VPN that carries the device's traffic through an encrypted proxy." />
         </service>
+        <!-- The in-app update's download, while the app is left (UpdateDownloadService.kt). -->
+        <service
+            android:name=".UpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- The Quick Settings tile that turns the proxy on or off. -->
         <service
             android:name=".QuickTile"

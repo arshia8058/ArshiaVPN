@@ -21,6 +21,7 @@ import java.io.FileInputStream
 import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+import java.util.zip.ZipFile
 
 /**
  * The in-app update's Android side (channel "app/update"): the checks only
@@ -37,6 +38,15 @@ object UpdateInstaller {
     private const val ACTION_STATUS = "com.arshia.vpn.UPDATE_STATUS"
     private const val PREFS = "update"
     private const val RECONNECT = "reconnect_after_update"
+
+    /**
+     * The SHA-256 of ArshiaVPN's official release certificate (the key in
+     * the repository's ANDROID_KEYSTORE_BASE64 secret, alias arshiavpn).
+     * An update must be signed with it, whatever GitHub's release says: a
+     * file put on the release by someone else, or a debug build, is
+     * refused. Changing the release key needs a new value here first.
+     */
+    const val OFFICIAL_CERT_SHA256 = "e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c"
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -73,6 +83,15 @@ object UpdateInstaller {
                         main.post { result.success(problem) }
                     }
                 }
+                "downloadNotice" -> {
+                    UpdateDownloadService.show(
+                        ctx,
+                        call.argument<Boolean>("on") == true,
+                        (call.argument<Number>("received") ?: 0).toLong(),
+                        (call.argument<Number>("total") ?: 0).toLong(),
+                    )
+                    result.success(null)
+                }
                 "install" -> {
                     val path = call.argument<String>("path") ?: ""
                     worker.execute {
@@ -94,7 +113,11 @@ object UpdateInstaller {
     }
 
     fun detach(channel: MethodChannel) {
-        if (this.channel === channel) this.channel = null
+        if (this.channel === channel) {
+            this.channel = null
+            // The app's download stops with it; the next start continues it.
+            activity?.get()?.let { UpdateDownloadService.show(it, false, 0, 0) }
+        }
         channel.setMethodCallHandler(null)
     }
 
@@ -116,7 +139,8 @@ object UpdateInstaller {
 
     /**
      * Checks the APK at [file]; null when it may be installed, else why not:
-     * "size", "hash", "corrupt", "package", "notNewer", "signature".
+     * "size", "hash", "corrupt", "package", "notNewer", "incompatible",
+     * "notOfficial", "signature".
      */
     fun verify(c: Context, file: File, sha256: String?, size: Long): String? {
         if (!file.isFile) return "corrupt"
@@ -135,6 +159,7 @@ object UpdateInstaller {
         if (archive.packageName != c.packageName) return "package"
         val installed = pm.getPackageInfo(c.packageName, flags)
         if (versionCode(archive) <= versionCode(installed)) return "notNewer"
+        if (!compatible(archive, file)) return "incompatible"
         val mine = certificates(installed)
         var theirs = certificates(archive)
         if (theirs.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -143,8 +168,32 @@ object UpdateInstaller {
             theirs = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNATURES)
                 ?.let { certificates(it) } ?: emptySet()
         }
-        if (mine.isEmpty() || theirs.isEmpty() || mine != theirs) return "signature"
+        if (theirs.isEmpty()) return "corrupt"
+        // The official key, built in here, not taken from the release.
+        if (OFFICIAL_CERT_SHA256 !in theirs) return "notOfficial"
+        if (mine.isEmpty() || mine != theirs) return "signature"
         return null
+    }
+
+    /**
+     * Whether the APK runs on this phone: its minimum Android version, and
+     * native code for one of the phone's processors when it has any.
+     */
+    private fun compatible(archive: PackageInfo, file: File): Boolean {
+        val min = archive.applicationInfo?.minSdkVersion ?: 0
+        if (min > Build.VERSION.SDK_INT) return false
+        val abis = HashSet<String>()
+        ZipFile(file).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val name = entries.nextElement().name
+                if (name.startsWith("lib/") && name.endsWith(".so")) {
+                    val parts = name.split('/')
+                    if (parts.size >= 3) abis.add(parts[1])
+                }
+            }
+        }
+        return abis.isEmpty() || Build.SUPPORTED_ABIS.any { it in abis }
     }
 
     private fun versionCode(p: PackageInfo): Long =

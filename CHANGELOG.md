@@ -4,6 +4,32 @@
 
 (nothing yet)
 
+## 2.5.0 — 2026-12-04
+
+### Updates / به‌روزرسانی
+
+- **en:** The update card shows the release date, and "Later" puts it off for a day (× still skips that version
+  until a newer one).
+- **en:** An update must be signed with ArshiaVPN's official release key, built into the app, whatever the release
+  says; it must also run on the phone (its Android version and processor) before Android's installer is opened.
+- **en:** Leaving the app no longer stops a download: Android keeps it going with a progress notification. If the app
+  is closed for good, the download continues where it stopped the next time.
+- **en:** Settings › Updates shows the release date and can offer test versions (GitHub pre-releases); off by default.
+- **en:** The old update code inherited from the desktop app, which nothing used on Android, is gone: there is one
+  update system.
+- **fa:** کارت به‌روزرسانی تاریخ انتشار را نشان می‌دهد و دکمه «بعدا یادآوری کن» آن را یک روز کنار می‌گذارد (× همچنان
+  آن نسخه را تا نسخه بعدی رد می‌کند).
+- **fa:** به‌روزرسانی فقط با کلید امضای رسمی ArshiaVPN که داخل خود برنامه ثبت شده نصب می‌شود، و پیش از نصب سازگاری با
+  نسخه اندروید و پردازنده گوشی بررسی می‌شود.
+- **fa:** با رفتن به برنامه دیگر، دانلود با یک نوتیفیکیشن پیشرفت ادامه پیدا می‌کند؛ اگر برنامه کامل بسته شود، دفعه بعد
+  از همان‌جا ادامه می‌دهد.
+- **fa:** تنظیمات › به‌روزرسانی تاریخ انتشار و گزینه دریافت نسخه‌های آزمایشی (Pre-release) را دارد؛ پیش‌فرض خاموش.
+- **fa:** کد قدیمی آپدیت که از نسخه دسکتاپ مانده بود و روی اندروید استفاده نمی‌شد حذف شد؛ حالا فقط یک سیستم آپدیت هست.
+
+### Release / انتشار
+
+- **en:** CI fails a release whose APKs are not signed with the certificate the app pins.
+
 ## 2.4.0 — 2026-12-04
 
 ### Updates / به‌روزرسانی

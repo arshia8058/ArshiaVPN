@@ -59,7 +59,8 @@ String formatDuration(AppLocalizations l, Duration d) {
   return l.durationSeconds(d.inSeconds);
 }
 
-const _jalaliMonths = [
+/// The Jalali months' names.
+const jalaliMonths = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', //
   'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
 ];
@@ -69,7 +70,7 @@ const _jalaliMonths = [
 String formatDate(AppLocalizations l, DateTime t) {
   if (l.localeName == 'fa') {
     final j = toJalali(t);
-    return '${persianDigits('${j.day}')} ${_jalaliMonths[j.month - 1]}';
+    return '${persianDigits('${j.day}')} ${jalaliMonths[j.month - 1]}';
   }
   return DateFormat.MMMd(l.localeName).format(t);
 }

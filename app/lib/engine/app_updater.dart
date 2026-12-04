@@ -79,6 +79,14 @@ enum UpdateError {
   /// The APK is another app.
   package,
 
+  /// The APK is not signed with ArshiaVPN's official release key (the
+  /// certificate built into the app), whatever GitHub says about it.
+  notOfficial,
+
+  /// The APK does not run on this phone: its Android version is too old,
+  /// or the APK has no code for its processor.
+  incompatible,
+
   /// The APK is not newer than the installed app.
   notNewer,
 
@@ -120,6 +128,15 @@ abstract class UpdatePlatform {
   /// "aborted" (the user cancelled), "success", "signature", "storage",
   /// "failure" (with Android's message).
   set onInstallResult(void Function(String status, String? message) f);
+
+  /// While [on], Android keeps the app running for the download with a
+  /// notification showing its progress ([received] of [total] bytes), so
+  /// leaving the app does not stop it.
+  Future<void> downloadNotice({
+    required bool on,
+    int received = 0,
+    int total = 0,
+  });
 }
 
 /// The in-app updater: looks for a newer release of ArshiaVPN on GitHub,
@@ -135,7 +152,9 @@ class AppUpdater extends ChangeNotifier {
     String? Function()? proxy,
     this.allowHost = isTrustedDownloadHost,
     this.resolveForTest = _same,
-  }) : _proxy = proxy ?? (() => null) {
+    DateTime Function()? clock,
+  }) : _proxy = proxy ?? (() => null),
+       _clock = clock ?? DateTime.now {
     platform.onInstallResult = _installResult;
   }
 
@@ -144,6 +163,9 @@ class AppUpdater extends ChangeNotifier {
 
   /// How long an automatic check holds before the next one.
   static const autoEvery = Duration(hours: 12);
+
+  /// How long "Remind me later" keeps the home notice away.
+  static const remindAfter = Duration(days: 1);
 
   final UpdatePlatform platform;
 
@@ -164,6 +186,7 @@ class AppUpdater extends ChangeNotifier {
   /// Where a test serves a link from (the link itself in the app).
   final Uri Function(Uri) resolveForTest;
   static Uri _same(Uri u) => u;
+  final DateTime Function() _clock;
 
   // What is kept across starts.
   bool autoCheck = true;
@@ -173,8 +196,15 @@ class AppUpdater extends ChangeNotifier {
   /// The newest stable release GitHub had at the last check.
   AppRelease? latest;
 
-  /// The version whose notice the user closed.
+  /// The version whose notice the user closed (skipped).
   String dismissed = '';
+
+  /// The version whose notice the user put off, and until when.
+  String snoozed = '';
+  DateTime? snoozedUntil;
+
+  /// Test versions (GitHub's pre-releases) are offered too.
+  bool beta = false;
 
   UpdateStage stage = UpdateStage.idle;
   UpdateError? error;
@@ -197,6 +227,7 @@ class AppUpdater extends ChangeNotifier {
   bool _cancelRequested = false;
   bool _installAfterDownload = false;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastNotice = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _startTimer;
 
   /// Whether a newer release is known.
@@ -213,7 +244,10 @@ class AppUpdater extends ChangeNotifier {
   /// or one being downloaded or installed (the card shows its progress).
   bool get showCard {
     if (!hasUpdate) return false;
-    if (dismissed != latest!.version) return true;
+    final v = latest!.version;
+    final until = snoozedUntil;
+    final putOff = snoozed == v && until != null && _clock().isBefore(until);
+    if (dismissed != v && !putOff) return true;
     return stage == UpdateStage.downloading ||
         stage == UpdateStage.verifying ||
         stage == UpdateStage.installing ||
@@ -233,10 +267,12 @@ class AppUpdater extends ChangeNotifier {
     required UpdatePlatform platform,
     required String current,
     String? Function()? proxy,
+    DateTime Function()? clock,
   }) async {
     final u = AppUpdater(
       platform: platform,
       current: current,
+      clock: clock,
       stateFile: File('$dataDir${Platform.pathSeparator}app_update.json'),
       proxy: proxy,
     );
@@ -257,6 +293,14 @@ class AppUpdater extends ChangeNotifier {
         if (latest == null) _etag = null;
         final d = j['dismissed'];
         dismissed = d is String ? d : '';
+        final sn = j['snoozed'], su = j['snoozed_until'];
+        snoozed = sn is String ? sn : '';
+        snoozedUntil = su is String ? DateTime.tryParse(su) : null;
+        beta = j['beta'] == true;
+        if (latest != null && latest!.prerelease && !beta) {
+          latest = null;
+          _etag = null;
+        }
       }
     } catch (_) {
       // First start, or a damaged file: nothing known.
@@ -286,6 +330,10 @@ class AppUpdater extends ChangeNotifier {
       if (_etag != null) 'etag': _etag,
       if (latest != null) 'release': latest!.toJson(),
       'dismissed': dismissed,
+      if (snoozed.isNotEmpty) 'snoozed': snoozed,
+      if (snoozedUntil != null)
+        'snoozed_until': snoozedUntil!.toIso8601String(),
+      if (beta) 'beta': true,
     });
     try {
       final tmp = File('${f.path}.tmp');
@@ -317,7 +365,7 @@ class AppUpdater extends ChangeNotifier {
   Future<void> maybeAutoCheck({DateTime? now}) async {
     if (!autoCheck || busy) return;
     final last = lastCheck;
-    if (last != null && (now ?? DateTime.now()).difference(last) < autoEvery) {
+    if (last != null && (now ?? _clock()).difference(last) < autoEvery) {
       return;
     }
     await check(manual: false);
@@ -335,7 +383,20 @@ class AppUpdater extends ChangeNotifier {
       // on Back): ready to try again.
       _set(readyPath != null ? UpdateStage.ready : UpdateStage.available);
     }
+    // A notice put off may be due again.
+    notifyListeners();
     await maybeAutoCheck();
+  }
+
+  /// Offers test versions (pre-releases) too, or stable ones only, and
+  /// checks again at once.
+  Future<void> setBeta(bool on) async {
+    if (beta == on) return;
+    beta = on;
+    _etag = null;
+    notifyListeners();
+    await _save();
+    if (!busy) await check();
   }
 
   void setAutoCheck(bool on) {
@@ -354,7 +415,13 @@ class AppUpdater extends ChangeNotifier {
     final client = _client(const Duration(seconds: 15));
     try {
       final req = await client
-          .getUrl(Uri.parse('$apiBase/repos/$repo/releases/latest'))
+          .getUrl(
+            Uri.parse(
+              beta
+                  ? '$apiBase/repos/$repo/releases?per_page=20'
+                  : '$apiBase/repos/$repo/releases/latest',
+            ),
+          )
           .timeout(const Duration(seconds: 20));
       req.headers
         ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json')
@@ -369,7 +436,21 @@ class AppUpdater extends ChangeNotifier {
       AppRelease? release;
       switch (res.statusCode) {
         case 200:
-          release = releaseFromGitHub(_tryJson(body), repo: repo);
+          final json = _tryJson(body);
+          if (beta) {
+            if (json is! List) {
+              _failCheck(manual, before, UpdateError.badRelease);
+              return;
+            }
+            release = newestFromGitHubList(json, repo: repo, prerelease: true);
+            if (release == null && json.isNotEmpty) {
+              _failCheck(manual, before, UpdateError.badRelease);
+              return;
+            }
+            _etag = res.headers.value(HttpHeaders.etagHeader);
+            break;
+          }
+          release = releaseFromGitHub(json, repo: repo);
           if (release == null) {
             _failCheck(manual, before, UpdateError.badRelease);
             return;
@@ -395,7 +476,7 @@ class AppUpdater extends ChangeNotifier {
       }
       final changed = release?.version != latest?.version;
       latest = release;
-      lastCheck = DateTime.now();
+      lastCheck = _clock();
       if (changed) {
         readyPath = null;
         await _clearDownloads(keep: release);
@@ -453,6 +534,18 @@ class AppUpdater extends ChangeNotifier {
     unawaited(_save());
   }
 
+  /// "Remind me later": the notice comes back after [remindAfter] (at the
+  /// next start or return to the app after that), or at once for a newer
+  /// version.
+  void remindLater() {
+    final r = latest;
+    if (r == null) return;
+    snoozed = r.version;
+    snoozedUntil = _clock().add(remindAfter);
+    notifyListeners();
+    unawaited(_save());
+  }
+
   // ----------------------------------------------------------- downloading
 
   /// "Download and install": downloads the APK (or what is left of it),
@@ -482,6 +575,7 @@ class AppUpdater extends ChangeNotifier {
     total = asset.size;
     resumed = false;
     _set(UpdateStage.downloading);
+    _notice(true, force: true);
 
     final client = _client(const Duration(seconds: 20));
     _download = client;
@@ -586,7 +680,23 @@ class AppUpdater extends ChangeNotifier {
     } finally {
       _download = null;
       client.close(force: true);
+      _notice(false);
     }
+  }
+
+  /// The download's notification (and Android keeping the app running for
+  /// it), at most once a second.
+  void _notice(bool on, {bool force = false}) {
+    final now = DateTime.now();
+    if (on && !force && now.difference(_lastNotice).inMilliseconds < 1000) {
+      return;
+    }
+    _lastNotice = now;
+    unawaited(
+      platform
+          .downloadNotice(on: on, received: received, total: total)
+          .catchError((Object _) {}),
+    );
   }
 
   /// Downloads [asset] into [part] from [offset]; the bytes it now holds.
@@ -637,6 +747,7 @@ class AppUpdater extends ChangeNotifier {
           if (now.difference(_lastNotify).inMilliseconds >= 120) {
             _lastNotify = now;
             notifyListeners();
+            _notice(true);
           }
         }
       } finally {
@@ -949,4 +1060,15 @@ class AndroidUpdatePlatform implements UpdatePlatform {
   @override
   Future<void> install(String path) =>
       _channel.invokeMethod<void>('install', {'path': path});
+
+  @override
+  Future<void> downloadNotice({
+    required bool on,
+    int received = 0,
+    int total = 0,
+  }) => _channel.invokeMethod<void>('downloadNotice', {
+    'on': on,
+    'received': received,
+    'total': total,
+  });
 }

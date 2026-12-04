@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../app_info.dart';
 import '../engine/android_core.dart';
 import '../engine/core_api.dart';
 import '../engine/models.dart';
 import '../engine/ports.dart';
 import '../engine/remote_flags.dart';
-import '../engine/updates.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'country_names.dart';
@@ -886,14 +884,6 @@ Future<void> showLink(BuildContext context, String url) async {
       ],
     ),
   );
-}
-
-/// The Download button, where the app does not install updates itself:
-/// opens the release's file for this copy of the app ([downloadUrl]) as
-/// [openLink] does.
-Future<void> openDownload(BuildContext context, Release release) async {
-  final url = await downloadUrl(release);
-  if (context.mounted) await openLink(context, url);
 }
 
 /// No account yet: a large notice, with Add account where the page has no

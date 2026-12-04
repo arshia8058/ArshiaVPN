@@ -187,6 +187,20 @@ jobs:
             if [ "$code" != "$build" ]; then echo "::error::$f has versionCode $code, not $build"; exit 1; fi
           done
           "$bt/apksigner" verify --verbose --print-certs out/ArshiaVPN.apk | grep -E "Verified|Signer #1 certificate (DN|SHA-256)"
+          # The in-app update accepts only APKs signed with the official
+          # release key, whose certificate is built into the app
+          # (UpdateInstaller.kt, OFFICIAL_CERT_SHA256). With the release key
+          # here, every APK must carry it, or the release could never update
+          # an installed copy.
+          if [ -f app/android/key.properties ]; then
+            pin="$(sed -n 's/.*OFFICIAL_CERT_SHA256 = "\([0-9a-f]*\)".*/\1/p' app/android/app/src/main/kotlin/com/arshia/vpn/UpdateInstaller.kt)"
+            [ ${#pin} = 64 ] || { echo "::error::OFFICIAL_CERT_SHA256 not found in UpdateInstaller.kt"; exit 1; }
+            for f in out/ArshiaVPN-$v-universal.apk out/ArshiaVPN-$v-arm64-v8a.apk out/ArshiaVPN-$v-armeabi-v7a.apk out/ArshiaVPN-$v-x86_64.apk out/ArshiaVPN.apk; do
+              cert="$("$bt/apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')"
+              if [ "$cert" != "$pin" ]; then echo "::error::$f is signed with $cert, not the official key $pin"; exit 1; fi
+            done
+            echo "every release APK carries the official certificate $pin"
+          fi
       - name: Remove the key
         if: always()
         run: rm -f app/android/release.jks app/android/key.properties

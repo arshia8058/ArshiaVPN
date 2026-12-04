@@ -91,6 +91,7 @@ class AppRelease {
     required this.pageUrl,
     required this.assets,
     this.publishedAt,
+    this.prerelease = false,
   });
 
   /// "2.4.0".
@@ -109,6 +110,10 @@ class AppRelease {
   final String pageUrl;
   final DateTime? publishedAt;
 
+  /// Marked "Pre-release" on GitHub: offered only to who asked for test
+  /// versions (Settings › Updates).
+  final bool prerelease;
+
   /// The release's APKs and its checksum list only: other files are never
   /// kept, so they can never be downloaded.
   final List<ReleaseAsset> assets;
@@ -120,6 +125,7 @@ class AppRelease {
     'notes': notes,
     'page': pageUrl,
     if (publishedAt != null) 'published': publishedAt!.toIso8601String(),
+    if (prerelease) 'prerelease': true,
     'assets': [for (final a in assets) a.toJson()],
   };
 
@@ -149,6 +155,7 @@ class AppRelease {
       notes: j['notes'] is String ? j['notes']! as String : '',
       pageUrl: page,
       publishedAt: published is String ? DateTime.tryParse(published) : null,
+      prerelease: j['prerelease'] == true,
       assets: assets,
     );
   }
@@ -195,12 +202,18 @@ class AppRelease {
 }
 
 /// The release GitHub's API returned ([json], from
-/// /repos/{repo}/releases/latest); null for a draft or a pre-release, a tag
-/// that is not `v<major.minor.patch>`, or links outside the repository's
-/// releases.
-AppRelease? releaseFromGitHub(Object? json, {String repo = updateRepo}) {
+/// /repos/{repo}/releases/latest); null for a draft, a pre-release (unless
+/// [prerelease] allows it), a tag that is not `v<major.minor.patch>`, or
+/// links outside the repository's releases.
+AppRelease? releaseFromGitHub(
+  Object? json, {
+  String repo = updateRepo,
+  bool prerelease = false,
+}) {
   if (json is! Map) return null;
-  if (json['draft'] == true || json['prerelease'] == true) return null;
+  if (json['draft'] == true) return null;
+  final pre = json['prerelease'] == true;
+  if (pre && !prerelease) return null;
   final tag = json['tag_name'];
   final page = json['html_url'];
   if (tag is! String || page is! String) return null;
@@ -244,8 +257,28 @@ AppRelease? releaseFromGitHub(Object? json, {String repo = updateRepo}) {
     notes: body is String ? body : '',
     pageUrl: page,
     publishedAt: published is String ? DateTime.tryParse(published) : null,
+    prerelease: pre,
     assets: assets,
   );
+}
+
+/// The newest release in GitHub's list ([json], from
+/// /repos/{repo}/releases): stable ones, and pre-releases too when
+/// [prerelease]; drafts never. Compared by version, not by date. null when
+/// none is usable.
+AppRelease? newestFromGitHubList(
+  Object? json, {
+  String repo = updateRepo,
+  bool prerelease = false,
+}) {
+  if (json is! List) return null;
+  AppRelease? best;
+  for (final item in json) {
+    final r = releaseFromGitHub(item, repo: repo, prerelease: prerelease);
+    if (r == null) continue;
+    if (best == null || compareVersions(r.version, best.version) > 0) best = r;
+  }
+  return best;
 }
 
 bool isSha256(String s) => RegExp(r'^[0-9a-f]{64}$').hasMatch(s);

@@ -1,4 +1,7 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'format.dart' show jalaliMonths, toJalali;
 
 /// The words of ArshiaVPN's screens, in English and Persian. The pages kept
 /// from the engine's app (the Firefox Account sign-in, the engine settings,
@@ -504,10 +507,35 @@ class S {
     'حداکثر دو بار در روز، هنگام باز شدن برنامه. چیزی در پس‌زمینه اجرا نمی‌شود.',
   );
   String get updateSource => _p(
-    'Updates come only from this app\'s GitHub releases (github.com/arshia8058/ArshiaVPN). Each file is checked against its published SHA-256 and must carry the same signature as the installed app.',
-    'به‌روزرسانی فقط از Releaseهای گیت‌هاب همین برنامه (github.com/arshia8058/ArshiaVPN) دریافت می‌شود. هر فایل با SHA-256 منتشرشده‌اش مقایسه می‌شود و باید همان امضای برنامه نصب‌شده را داشته باشد.',
+    'Updates come only from this app\'s GitHub releases (github.com/arshia8058/ArshiaVPN). Each file is checked against its published SHA-256 and must be signed with ArshiaVPN\'s official key, the same as the installed app.',
+    'به‌روزرسانی فقط از Releaseهای گیت‌هاب همین برنامه (github.com/arshia8058/ArshiaVPN) دریافت می‌شود. هر فایل با SHA-256 منتشرشده‌اش مقایسه می‌شود و باید با کلید رسمی ArshiaVPN، همان امضای برنامه نصب‌شده، امضا شده باشد.',
   );
   String get newBadge => _p('New', 'جدید');
+  String get remindLater => _p('Later', 'بعداً یادآوری کن');
+  String get releaseDate => _p('Released', 'تاریخ انتشار');
+
+  /// A release's date: "Dec 4, 2026", or in the Jalali calendar
+  /// "۱۳ آذر ۱۴۰۵".
+  String date(DateTime t) {
+    final local = t.toLocal();
+    if (!fa) return DateFormat.yMMMd('en').format(local);
+    final j = toJalali(local);
+    return n('${j.day} ${jalaliMonths[j.month - 1]} ${j.year}');
+  }
+
+  String releasedOn(DateTime t) =>
+      _p('Released ${date(t)}', 'منتشرشده در ${date(t)}');
+  String get betaBadge => _p('Test version', 'نسخه آزمایشی');
+  String get betaChannel =>
+      _p('Offer test versions', 'دریافت نسخه‌های آزمایشی');
+  String get betaHint => _p(
+    'Also offers releases marked Pre-release on GitHub. They may have bugs.',
+    'نسخه‌هایی که در گیت‌هاب «Pre-release» علامت خورده‌اند هم پیشنهاد می‌شوند. ممکن است ایراد داشته باشند.',
+  );
+  String get downloadKeepsGoing => _p(
+    'It keeps going if you switch apps. If ArshiaVPN is closed, it continues where it stopped next time.',
+    'با رفتن به برنامه دیگر، دانلود ادامه دارد. اگر ArshiaVPN بسته شود، دفعه بعد از همان‌جا ادامه می‌دهد.',
+  );
   String updateError(String code) => switch (code) {
     'offline' => _p(
       'No connection to GitHub. Check the internet and try again.',
@@ -548,6 +576,14 @@ class S {
     'signature' => _p(
       'The update is signed with a different key than this app. It was not installed.',
       'امضای به‌روزرسانی با امضای این برنامه یکی نیست. نصب انجام نشد.',
+    ),
+    'notOfficial' => _p(
+      'The file is not signed with ArshiaVPN\'s official key. It was deleted and not installed.',
+      'این فایل با کلید رسمی ArshiaVPN امضا نشده است. حذف شد و نصب نشد.',
+    ),
+    'incompatible' => _p(
+      'This version does not run on this phone (its Android version or processor).',
+      'این نسخه روی این گوشی اجرا نمی‌شود (نسخه اندروید یا پردازنده سازگار نیست).',
     ),
     'package' => _p(
       'The file is not ArshiaVPN. It was deleted.',

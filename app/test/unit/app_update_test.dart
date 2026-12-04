@@ -87,6 +87,38 @@ void main() {
       expect(releaseFromGitHub(ghRelease('2.4.0', prerelease: true)), isNull);
       expect(releaseFromGitHub(ghRelease('2.4.0', draft: true)), isNull);
     });
+    test('test versions: offered only when asked, the newest by version', () {
+      final pre = releaseFromGitHub(
+        ghRelease('2.5.0', prerelease: true),
+        prerelease: true,
+      )!;
+      expect(pre.prerelease, isTrue);
+      expect(AppRelease.fromJson(pre.toJson())!.prerelease, isTrue);
+      final list = [
+        ghRelease('2.6.0', draft: true),
+        ghRelease('2.5.0', prerelease: true),
+        ghRelease('2.10.0'),
+        ghRelease('2.4.0'),
+        {'tag_name': 'nonsense'},
+      ];
+      expect(newestFromGitHubList(list)!.version, '2.10.0');
+      expect(
+        newestFromGitHubList([
+          ghRelease('2.5.0', prerelease: true),
+          ghRelease('2.4.0'),
+        ], prerelease: true)!.version,
+        '2.5.0',
+      );
+      expect(
+        newestFromGitHubList([
+          ghRelease('2.5.0', prerelease: true),
+          ghRelease('2.4.0'),
+        ])!.version,
+        '2.4.0',
+      );
+      expect(newestFromGitHubList([ghRelease('2.6.0', draft: true)]), isNull);
+      expect(newestFromGitHubList({'not': 'a list'}), isNull);
+    });
     test('incomplete or foreign information is refused without a crash', () {
       expect(releaseFromGitHub(null), isNull);
       expect(releaseFromGitHub('oops'), isNull);
@@ -215,10 +247,15 @@ void main() {
       await tmp.delete(recursive: true);
     });
 
-    AppUpdater make({String current = '2.3.1', File? state}) => AppUpdater(
+    AppUpdater make({
+      String current = '2.3.1',
+      File? state,
+      DateTime Function()? clock,
+    }) => AppUpdater(
       platform: platform,
       current: current,
       stateFile: state,
+      clock: clock,
       apiBase: server.base,
       allowHost: (u) =>
           u.scheme == 'https' &&
@@ -249,6 +286,73 @@ void main() {
       server.release = ghRelease('2.5.0');
       await u.check();
       expect(u.showCard, isTrue, reason: 'a newer version shows again');
+    });
+
+    test(
+      'Later: the card comes back after a day, or for a newer version',
+      () async {
+        var now = DateTime(2026, 12, 4, 12);
+        server.release = ghRelease('2.4.0');
+        final state = File('${tmp.path}/app_update.json');
+        final u = make(state: state, clock: () => now);
+        await u.check();
+        expect(u.showCard, isTrue);
+        u.remindLater();
+        expect(u.showCard, isFalse);
+        now = now.add(const Duration(hours: 23));
+        expect(u.showCard, isFalse);
+        // Kept across a restart.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final again = await AppUpdater.load(
+          dataDir: tmp.path,
+          platform: platform,
+          current: '2.3.1',
+          clock: () => now,
+        );
+        expect(again.showCard, isFalse);
+        now = now.add(const Duration(hours: 2));
+        expect(again.showCard, isTrue, reason: 'a day has passed');
+        u.remindLater();
+        expect(u.showCard, isFalse);
+        server.release = ghRelease('2.5.0');
+        await u.check();
+        expect(u.showCard, isTrue, reason: 'a newer version shows at once');
+      },
+    );
+
+    test('test versions: only when turned on, from the release list', () async {
+      server.rawRelease = jsonEncode(ghRelease('2.4.0'));
+      final state = File('${tmp.path}/app_update.json');
+      final u = make(state: state);
+      await u.check();
+      expect(u.latest!.version, '2.4.0', reason: 'off by default');
+      expect(server.paths.last, endsWith('/releases/latest'));
+      server.rawRelease = jsonEncode([
+        ghRelease('2.5.0', prerelease: true),
+        ghRelease('2.4.0'),
+      ]);
+      await u.setBeta(true);
+      expect(server.paths.last, endsWith('/releases'));
+      expect(u.latest!.version, '2.5.0');
+      expect(u.latest!.prerelease, isTrue);
+      expect(u.showCard, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // A test version kept is forgotten at a start with them turned off.
+      final kept = jsonDecode(state.readAsStringSync()) as Map<String, Object?>;
+      expect(kept['beta'], isTrue);
+      state.writeAsStringSync(jsonEncode({...kept, 'beta': false}));
+      final restarted = await AppUpdater.load(
+        dataDir: tmp.path,
+        platform: platform,
+        current: '2.3.1',
+      );
+      expect(restarted.latest, isNull);
+      expect(restarted.showCard, isFalse);
+      // Turned off: the stable release only.
+      server.rawRelease = jsonEncode(ghRelease('2.4.0'));
+      await u.setBeta(false);
+      expect(server.paths.last, endsWith('/releases/latest'));
+      expect(u.latest!.version, '2.4.0');
     });
 
     test('a pre-release is not offered', () async {
@@ -348,6 +452,9 @@ void main() {
       }
       expect(u.stage, UpdateStage.installing);
       expect(platform.installed, isNotEmpty);
+      // Android kept the app running for the download, then let it go.
+      expect(platform.notices.first, isTrue);
+      expect(platform.notices.last, isFalse);
       expect(File(platform.installed.last).readAsBytesSync(), apk);
       // The user cancels Android's confirmation: ready again.
       platform.answer('aborted');
@@ -508,6 +615,7 @@ class _FakePlatform implements UpdatePlatform {
   bool allowed = true;
   String? problem;
   final verified = <(String, String?)>[];
+  final notices = <bool>[];
   final installed = <String>[];
   void Function(String, String?) _cb = (_, _) {};
 
@@ -529,6 +637,12 @@ class _FakePlatform implements UpdatePlatform {
   Future<void> openInstallSettings() async {}
   @override
   Future<void> install(String path) async => installed.add(path);
+  @override
+  Future<void> downloadNotice({
+    required bool on,
+    int received = 0,
+    int total = 0,
+  }) async => notices.add(on);
   @override
   Future<String?> verify(String path, {String? sha256, int size = 0}) async {
     verified.add((path, sha256));
@@ -563,6 +677,7 @@ class _Server {
   String? rawRelease;
   int? status;
   int apiCalls = 0;
+  final paths = <String>[];
   int notModified = 0;
   int redirects = 0;
   String? redirectTo;
@@ -620,6 +735,7 @@ class _Server {
     final path = req.uri.path;
     if (path.startsWith('/repos/')) {
       apiCalls++;
+      paths.add(path);
       if (status != null) {
         res.statusCode = status!;
         await res.close();

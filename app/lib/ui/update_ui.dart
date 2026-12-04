@@ -103,6 +103,7 @@ class _CardBody extends StatelessWidget {
                         fontSize: 12.5,
                       ),
                     ),
+                    _ReleaseMeta(r),
                   ],
                 ),
               ),
@@ -138,9 +139,39 @@ class _CardBody extends StatelessWidget {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 10),
-            child: UpdateProgress(u, showNotesButton: true),
+            child: UpdateProgress(
+              u,
+              showNotesButton: true,
+              onLater: canClose ? u.remindLater : null,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The release's date, and a mark when it is a test version.
+class _ReleaseMeta extends StatelessWidget {
+  const _ReleaseMeta(this.r);
+  final AppRelease r;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final at = r.publishedAt;
+    if (at == null && !r.prerelease) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        [
+          if (at != null) s.releasedOn(at),
+          if (r.prerelease) s.betaBadge,
+        ].join(' · '),
+        style: TextStyle(
+          color: r.prerelease ? Palette.amber : Palette.textMuted,
+          fontSize: 12,
+        ),
       ),
     );
   }
@@ -171,9 +202,17 @@ class _UpdateGlyph extends StatelessWidget {
 /// the progress with Cancel, the check, Install, the permission, or the
 /// failure with Retry. The home card and Settings › Updates share it.
 class UpdateProgress extends StatelessWidget {
-  const UpdateProgress(this.u, {super.key, this.showNotesButton = false});
+  const UpdateProgress(
+    this.u, {
+    super.key,
+    this.showNotesButton = false,
+    this.onLater,
+  });
   final AppUpdater u;
   final bool showNotesButton;
+
+  /// "Remind me later" (the home card's), where it is offered.
+  final VoidCallback? onLater;
 
   @override
   Widget build(BuildContext context) {
@@ -199,6 +238,11 @@ class UpdateProgress extends StatelessWidget {
     Widget notesButton() => TextButton(
       onPressed: () => showReleaseNotes(context, u.latest!),
       child: Text(s.whatsNew),
+    );
+    Widget laterButton() => TextButton(
+      onPressed: onLater,
+      style: TextButton.styleFrom(foregroundColor: Palette.textMuted),
+      child: Text(s.remindLater),
     );
     Widget actions(List<Widget> children) => Wrap(
       spacing: 8,
@@ -230,6 +274,7 @@ class UpdateProgress extends StatelessWidget {
                 TextButton(onPressed: u.cancel, child: Text(s.cancel)),
               ],
             ),
+            line(s.downloadKeepsGoing, color: Palette.textMuted),
           ],
         );
       case UpdateStage.verifying:
@@ -250,6 +295,7 @@ class UpdateProgress extends StatelessWidget {
             actions([
               mainButton(s.install, Icons.install_mobile_rounded, u.install),
               if (showNotesButton) notesButton(),
+              if (onLater != null) laterButton(),
             ]),
           ],
         );
@@ -322,6 +368,7 @@ class UpdateProgress extends StatelessWidget {
                 u.downloadAndInstall,
               ),
               if (showNotesButton) notesButton(),
+              if (onLater != null) laterButton(),
             ]),
           ],
         );
@@ -337,6 +384,7 @@ class UpdateProgress extends StatelessWidget {
             u.busy ? null : u.downloadAndInstall,
           ),
           if (showNotesButton) notesButton(),
+          if (onLater != null) laterButton(),
         ]);
     }
   }
@@ -466,6 +514,8 @@ class _UpdatesList extends StatelessWidget {
               r == null ? '—' : s.n(r.version),
               color: u.hasUpdate ? accent.bright : null,
             ),
+            if (r?.publishedAt != null)
+              info(s.releaseDate, s.date(r!.publishedAt!)),
             info(s.lastChecked, agoText(s, u.lastCheck)),
           ],
         ),
@@ -518,6 +568,7 @@ class _UpdatesList extends StatelessWidget {
                     fontSize: 12.5,
                   ),
                 ),
+                _ReleaseMeta(r),
                 const SizedBox(height: 12),
                 UpdateProgress(u),
               ],
@@ -543,6 +594,12 @@ class _UpdatesList extends StatelessWidget {
               subtitle: s.autoCheckHint,
               value: u.autoCheck,
               onChanged: u.setAutoCheck,
+            ),
+            SwitchRow(
+              title: s.betaChannel,
+              subtitle: s.betaHint,
+              value: u.beta,
+              onChanged: u.busy ? null : (on) => u.setBeta(on),
             ),
           ],
         ),

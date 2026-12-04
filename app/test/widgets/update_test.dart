@@ -25,12 +25,19 @@ class _Platform implements UpdatePlatform {
   @override
   Future<String?> verify(String path, {String? sha256, int size = 0}) async =>
       null;
+  @override
+  Future<void> downloadNotice({
+    required bool on,
+    int received = 0,
+    int total = 0,
+  }) async {}
 }
 
 AppRelease release(String v) => releaseFromGitHub({
   'tag_name': 'v$v',
   'name': 'ArshiaVPN v$v',
   'html_url': 'https://github.com/arshia8058/ArshiaVPN/releases/tag/v$v',
+  'published_at': '2026-12-04T10:00:00Z',
   'body':
       '## $v\n\n- **en:** Updates inside the app\n'
       '- **fa:** به‌روزرسانی داخل برنامه\n',
@@ -87,11 +94,26 @@ void main() {
     expect(find.text('Version 2.5.0 · you have 2.3.1'), findsOneWidget);
   });
 
+  testWidgets('its date, and Later puts it off', (tester) async {
+    final u = AppUpdater.instance = updater(latest: '2.4.0');
+    await pumpHome(tester);
+    expect(find.text('Released Dec 4, 2026'), findsOneWidget);
+    await tester.ensureVisible(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('A new ArshiaVPN is out'), findsNothing);
+    expect(u.snoozed, '2.4.0');
+    expect(u.dismissed, isEmpty, reason: 'put off, not skipped');
+  });
+
   testWidgets('the card in Persian', (tester) async {
     AppUpdater.instance = updater(latest: '2.4.0');
     await pumpHome(tester, lang: 'fa');
     expect(find.text('نسخه جدید ArshiaVPN منتشر شد'), findsOneWidget);
     expect(find.text('دانلود و نصب'), findsOneWidget);
+    expect(find.text('منتشرشده در ۱۳ آذر ۱۴۰۵'), findsOneWidget);
+    expect(find.text('بعداً یادآوری کن'), findsOneWidget);
     expect(find.textContaining('به‌روزرسانی داخل برنامه'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -152,6 +174,10 @@ void main() {
     await tester.tap(find.text('Check for updates automatically'));
     await tester.pump();
     expect(u.autoCheck, isFalse);
+    expect(find.text('Released'), findsOneWidget);
+    expect(find.text('Dec 4, 2026'), findsOneWidget);
+    expect(find.text('Offer test versions'), findsOneWidget);
+    expect(u.beta, isFalse);
   });
 
   testWidgets('Settings › Updates: a new version and its notes', (
