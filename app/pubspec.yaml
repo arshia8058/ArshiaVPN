@@ -12,7 +12,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  flutter_svg: 2.4.0
+  flutter_svg: 2.5.1
   file_selector: ^1.1.0
   # Pinned, as the lock file had it: "any" makes two builds of the same
   # commit resolve differently.
