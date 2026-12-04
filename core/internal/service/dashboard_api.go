@@ -34,6 +34,12 @@ type proxyView struct {
 	StartedAt       time.Time `json:"started_at"`
 	// LoginRequired is set when SOCKS clients must authenticate.
 	LoginRequired bool `json:"login_required"`
+	// SessionUsername and SessionPassword are the per-run login the proxy
+	// asks for while the VPN runs and the user set none (localauth.go), for
+	// the app's own requests through it (the in-app updater). Only on the
+	// phone, whose API answers its own app alone (the local token).
+	SessionUsername string `json:"session_username,omitempty"`
+	SessionPassword string `json:"session_password,omitempty"`
 	// SleepingSince is set while the proxy holds no upstream session:
 	// from its start until it is first used, and after proxy.idle_sleep.
 	// Zero while connected to Mozilla.
@@ -261,6 +267,12 @@ func (d *Daemon) StatusView() (StatusView, error) {
 			Transport:       engine.currentTransport(),
 			StartedAt:       engine.startedAt,
 			LoginRequired:   cfg.Proxy.Username != "",
+		}
+		if engine.cfg.Proxy.Username == "" && hostIsLoopbackListen(engine.cfg.Proxy.Listen) {
+			if user, password, ok := d.localProxySession(); ok {
+				view.Proxy.LoginRequired = true
+				view.Proxy.SessionUsername, view.Proxy.SessionPassword = user, password
+			}
 		}
 		view.ExitMismatch = exitMismatch(engine.cfg.Proxy, selected, view.Exit)
 		if at, code, err := engine.wakeFailure(); err != nil {

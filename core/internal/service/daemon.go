@@ -185,6 +185,10 @@ type Daemon struct {
 	// when this copy does not update itself (update.Supported).
 	Updater *update.Manager
 	// tun is the TUN mode's listener and state (tun.go).
+	// localSession is the local proxy's per-run login, and localLock is set
+	// while it is asked for (localauth.go).
+	localSession localSession
+	localLock    atomic.Bool
 	tun struct {
 		mu             sync.Mutex
 		listener       net.Listener
@@ -604,7 +608,13 @@ func (d *Daemon) ProxyEndpoint() (addr, user, password string) {
 		}
 	}
 	// The login that engine's server was built with: a new one in the
-	// config takes effect when the engine restarts.
+	// config takes effect when the engine restarts. Without one, the
+	// per-run login while the VPN runs (localauth.go).
+	if engine.cfg.Proxy.Username == "" && hostIsLoopbackListen(engine.cfg.Proxy.Listen) {
+		if user, password, ok := d.localProxySession(); ok {
+			return addr, user, password
+		}
+	}
 	return addr, engine.cfg.Proxy.Username, engine.cfg.Proxy.Password
 }
 

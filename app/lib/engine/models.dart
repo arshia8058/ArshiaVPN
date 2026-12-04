@@ -91,7 +91,9 @@ class ProxyInfo {
       wakeError = _str(j['wake_error']),
       wakeErrorCode = _str(j['wake_error_code']),
       wakeFailedAt = _time(j['wake_failed_at']),
-      loginRequired = _bool(j['login_required']);
+      loginRequired = _bool(j['login_required']),
+      sessionUsername = _str(j['session_username']),
+      sessionPassword = _str(j['session_password']);
 
   final String listen;
   final String upstream;
@@ -110,6 +112,12 @@ class ProxyInfo {
   final String wakeErrorCode;
   final DateTime? wakeFailedAt;
   final bool loginRequired;
+
+  /// The login the core made for this run, which the local proxy asks for
+  /// while the VPN runs and the user set none (the core's localauth.go);
+  /// empty otherwise. For the app's own requests through the proxy.
+  final String sessionUsername;
+  final String sessionPassword;
 }
 
 /// The public IP websites see (Mozilla's exit).

@@ -127,6 +127,8 @@ func (d *Daemon) OpenTunListener() (addr, user, password string, err error) {
 		return "", "", "", err
 	}
 	d.tun.listener = ln
+	// While the VPN runs, the local proxy asks for a login (localauth.go).
+	d.localLock.Store(true)
 	go d.serveTun(ln)
 	logx.Info("TUN listener opened listen=%s", ln.Addr())
 	return ln.Addr().String(), user, password, nil
@@ -138,6 +140,7 @@ func (d *Daemon) CloseTunListener() {
 	d.tun.mu.Lock()
 	ln := d.tun.listener
 	d.tun.listener = nil
+	d.localLock.Store(false)
 	d.tun.mu.Unlock()
 	if ln != nil {
 		_ = ln.Close()

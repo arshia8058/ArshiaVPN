@@ -517,8 +517,20 @@ func stripANSI(s string) string {
 
 // pickPort picks DefaultPort on loopback when it is free, another free
 // port otherwise.
+// randomPortOnly reports whether the engine's port is always a random one
+// (Android), never DefaultPort.
+func randomPortOnly() bool { return runtime.GOOS == "android" }
+
 func pickPort() (string, error) {
-	for _, addr := range []string{fmt.Sprintf("127.0.0.1:%d", DefaultPort), "127.0.0.1:0"} {
+	candidates := []string{fmt.Sprintf("127.0.0.1:%d", DefaultPort), "127.0.0.1:0"}
+	if randomPortOnly() {
+		// On a phone any app reaches loopback, and the engine's SOCKS5
+		// takes no login: a port that changes each start is not one an
+		// app can count on (security audit M1). The core finds it at
+		// e.addr; nothing else on the phone uses it.
+		candidates = candidates[1:]
+	}
+	for _, addr := range candidates {
 		ln, err := net.Listen("tcp", addr)
 		if err != nil {
 			continue
