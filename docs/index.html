@@ -1,154 +1,371 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ArshiaVPN | وی‌پی‌ان رایگان اندروید با شبکه‌ی موزیلا</title>
-<meta name="description" content="ArshiaVPN: کلاینت اندرویدی متن‌باز برای شبکه‌ی VPN موزیلا؛ فقط با یک حساب رایگان فایرفاکس، بدون سرور شخصی. با اتصال پشتیبان Cloudflare WARP.">
-<meta name="theme-color" content="#07090a">
-<meta property="og:title" content="ArshiaVPN">
-<meta property="og:description" content="VPN رایگان اندروید با شبکه‌ی موزیلا؛ فقط با یک حساب فایرفاکس.">
-<meta property="og:image" content="images/logo.png">
+<title>ArshiaVPN | کلاینت اندرویدی متن‌باز برای شبکه‌ی VPN موزیلا</title>
+<meta name="description" content="ArshiaVPN: کلاینت اندرویدی متن‌باز (GPL-3.0) برای شبکه‌ی VPN موزیلا؛ فقط با یک حساب رایگان فایرفاکس، بدون سرور شخصی، با مسیر پشتیبان Cloudflare WARP برای رسیدن به موزیلا.">
+<meta name="theme-color" content="#050816">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="ArshiaVPN — VPN اندروید روی شبکه‌ی موزیلا">
+<meta property="og:description" content="کلاینت متن‌باز اندروید برای شبکه‌ی VPN موزیلا؛ فقط با یک حساب رایگان فایرفاکس.">
+<meta property="og:image" content="https://arshia8058.github.io/ArshiaVPN/images/logo.png">
+<meta property="og:url" content="https://arshia8058.github.io/ArshiaVPN/">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/png" href="images/logo.png">
-<link rel="apple-touch-icon" href="images/logo.png">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="site-assets/style.css">
+<meta property="og:locale" content="fa_IR">
+<link rel="canonical" href="https://arshia8058.github.io/ArshiaVPN/">
+<link rel="icon" type="image/png" sizes="64x64" href="site-assets/img/icon-64.png">
+<link rel="apple-touch-icon" href="site-assets/img/icon-180.png">
+<link rel="preload" href="site-assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site-assets/fonts/Vazirmatn-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site-assets/style.css?v=3">
+<script>document.documentElement.classList.replace('no-js','js');</script>
 </head>
 <body>
+<a class="skip" href="#main">رفتن به محتوای اصلی</a>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="images/logo.png" alt="" width="34" height="34"><span class="ltr"><b>Arshia</b><span>VPN</span></span></a>
-    <nav class="navlinks">
-      <a href="#features">امکانات</a>
-      <a href="#screens">تصاویر</a>
-      <a href="#install">نصب</a>
-      <a href="#faq">پرسش‌ها</a>
+<!-- decorative background: aurora + grid + stars (CSS only) -->
+<div class="bg" aria-hidden="true"><div class="bg-aurora"></div><div class="bg-grid"></div><div class="bg-stars"></div></div>
+
+<header class="site-header" id="top">
+  <div class="wrap header-in">
+    <a class="brand" href="#home" aria-label="ArshiaVPN — خانه">
+      <img src="site-assets/img/logo-96.webp" alt="" width="40" height="40">
+      <span class="brand-name" dir="ltr">Arshia<span>VPN</span></span>
+    </a>
+    <nav class="nav" aria-label="ناوبری اصلی">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
+        <span class="sr">منو</span>
+        <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <ul class="nav-links">
+          <li><a href="#home" data-spy="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/></svg>خانه</a></li>
+          <li><a href="#features" data-spy="features"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8Z"/></svg>ویژگی‌ها</a></li>
+          <li><a href="#screenshots" data-spy="screenshots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>تصاویر برنامه</a></li>
+          <li><a href="#faq" data-spy="faq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.6v.2"/></svg>سوالات متداول</a></li>
+        </ul>
+        <a class="btn btn-ghost btn-sm gh-btn" href="https://github.com/arshia8058/ArshiaVPN" rel="noopener">
+          <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .9-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2.2Z"/></svg>
+          <span dir="ltr">GitHub</span>
+        </a>
+      </div>
     </nav>
-    <a class="navcta" href="#download">دانلود</a>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero">
-    <div class="wrap">
-      <div class="logo-wrap"><img src="images/logo.png" alt="لوگوی ArshiaVPN" width="112" height="112"></div>
-      <h1>Arshia<span class="v">VPN</span></h1>
-      <p class="pitch">VPN رایگان اندروید روی شبکه‌ی پروکسی موزیلا؛ فقط با یک حساب رایگان فایرفاکس، بدون سرور و بدون کانفیگ.</p>
-      <div class="badges">
-        <span class="badge ver">نسخه‌ی <span data-ver>۲٫۳٫۱</span></span>
-        <span class="badge">اندروید ۸ به بالا</span>
-        <span class="badge">متن‌باز · <span class="ltr">GPL-3.0</span></span>
-      </div>
-      <a id="dl-main" class="dl-main" href="https://github.com/arshia8058/ArshiaVPN/releases/latest">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        دانلود برای اندروید
-      </a>
-      <div class="dl-sub">فایل <span class="ltr">arm64-v8a</span> برای بیشتر گوشی‌ها · <span id="dl-main-size">حدود ۲۰ مگابایت</span> · <a href="#download">فایل‌های دیگر</a></div>
-      <p class="notice"><bdi>ArshiaVPN</bdi> غیررسمی است و هیچ وابستگی یا تاییدی از سوی Mozilla یا Cloudflare ندارد.</p>
-    </div>
-  </section>
+<main id="main">
 
-  <section id="download">
-    <div class="wrap">
-      <h2>دانلود</h2>
-      <p class="lead">آخرین نسخه: <a id="dl-notes" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="ltr" data-ver-latin>v2.3.1</span></a>. این فهرست خودکار از آخرین انتشار گیت‌هاب خوانده می‌شود.</p>
-      <div id="dl-grid" class="dl-grid">
-        <a class="card dl-item rec" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><div><div class="t"><span class="ltr">arm64-v8a</span><span class="tag">پیشنهادی</span></div><div class="d">برای بیشتر گوشی‌ها (۶۴ بیتی)</div></div><div class="meta"><span class="ltr">v2.3.1</span></div></a>
-        <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><div><div class="t"><span class="ltr">Universal</span></div><div class="d">همه‌ی گوشی‌ها؛ وقتی مطمئن نیستید</div></div><div class="meta"><span class="ltr">v2.3.1</span></div></a>
-        <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><div><div class="t"><span class="ltr">armeabi-v7a</span></div><div class="d">گوشی‌های قدیمی ۳۲ بیتی</div></div><div class="meta"><span class="ltr">v2.3.1</span></div></a>
-        <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><div><div class="t"><span class="ltr">x86_64</span></div><div class="d">شبیه‌سازها و دستگاه‌های x86</div></div><div class="meta"><span class="ltr">v2.3.1</span></div></a>
+<!-- ============ HERO ============ -->
+<section class="hero" id="home" aria-labelledby="hero-title">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>متن‌باز · اندروید ۸ به بالا · نسخه‌ی <span data-ver>۲٫۳٫۱</span></p>
+      <h1 id="hero-title" class="hero-title" dir="ltr"><span class="t1">Arshia</span><span class="t2">VPN</span></h1>
+      <p class="hero-tag">VPN اندروید روی شبکه‌ی موزیلا؛ فقط با یک حساب رایگان فایرفاکس</p>
+      <p class="hero-desc">ترافیک گوشی را رمزگذاری‌شده از پروکسی‌های موزیلا عبور می‌دهد؛ همان شبکه‌ای که VPN داخلی فایرفاکس از آن استفاده می‌کند. بدون اشتراک، بدون سرور شخصی و بدون فایل کانفیگ.</p>
+      <ul class="hero-points">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>موتور موزیلا با ورود به حساب فایرفاکس</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>مسیر پشتیبان <bdi dir="ltr">Cloudflare WARP</bdi> وقتی موزیلا مستقیم در دسترس نیست</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>مرکز امنیت، تونل‌زنی تفکیکی، آمار و خودکارسازی</span></li>
+      </ul>
+      <div class="hero-cta">
+        <a id="dl-main" class="btn btn-primary btn-lg" href="https://github.com/arshia8058/ArshiaVPN/releases/latest">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 20h15"/></svg>
+          <span class="btn-txt"><b>دانلود برای اندروید</b><small><span dir="ltr">arm64-v8a</span> · <span id="dl-main-size">حدود ۲۱ مگابایت</span></small></span>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/arshia8058/ArshiaVPN" rel="noopener">
+          <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .9-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2.2Z"/></svg>
+          <span class="btn-txt"><b>مشاهده در <span dir="ltr">GitHub</span></b><small>کد منبع · <span dir="ltr">GPL-3.0</span></small></span>
+        </a>
       </div>
-      <p class="dl-foot">همه‌ی نسخه‌ها در <a href="https://github.com/arshia8058/ArshiaVPN/releases">صفحه‌ی Releases</a> · بررسی سلامت فایل با <a id="dl-sums" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="ltr">SHA256SUMS.txt</span></a></p>
+      <p class="hero-note"><a href="#downloads">فایل‌های دیگر و راهنمای نصب</a> · <bdi dir="ltr">ArshiaVPN</bdi> پروژه‌ای مستقل و غیررسمی است و به <bdi dir="ltr">Mozilla</bdi> یا <bdi dir="ltr">Cloudflare</bdi> وابسته نیست.</p>
     </div>
-  </section>
 
-  <section id="features">
-    <div class="wrap">
-      <h2>امکانات</h2>
-      <p class="lead">یک موتور، موزیلا؛ با ابزارهایی برای شبکه‌های محدود و گزارش صادقانه از وضعیت اتصال.</p>
-      <div class="feat-grid">
-        <div class="card feat"><div class="ic">🦊</div><h3>فقط با حساب فایرفاکس</h3><p>بدون اشتراک، سرور یا فایل کانفیگ. ترافیک گوشی رمزگذاری‌شده از پروکسی‌های موزیلا (HTTP/2، HTTP/3 یا TLS) عبور می‌کند.</p></div>
-        <div class="card feat"><div class="ic">🛟</div><h3>پشتیبان Cloudflare WARP</h3><p>اگر موزیلا مستقیم در دسترس نباشد، برنامه خودکار از مسیر WARP به موزیلا می‌رسد. خروجی همچنان موزیلاست.</p></div>
-        <div class="card feat"><div class="ic">✅</div><h3>وضعیت واقعی اتصال</h3><p>«متصل» فقط وقتی نمایش داده می‌شود که تست اتصال از درون تونل موفق شده باشد؛ در نوتیفیکیشن، ویجت و کاشی هم.</p></div>
-        <div class="card feat"><div class="ic">🌍</div><h3>سرورها روی نقشه</h3><p>فهرست و نقشه‌ی مکان‌ها، جستجو، تست پینگ، برگزیده‌ها و «انتخاب هوشمند» بر اساس تاخیر و سابقه‌ی موفقیت روی همین گوشی.</p></div>
-        <div class="card feat"><div class="ic">👥</div><h3>چند حساب</h3><p>چند حساب فایرفاکس با تعویض خودکار وقتی سهمیه‌ی یکی پر شود، ورود مستقیم یا با مرورگر، و بک‌آپ حساب‌ها.</p></div>
-        <div class="card feat"><div class="ic">🔐</div><h3>مرکز امنیت</h3><p>کلید قطع اضطراری، DNS، نشت IPv6، IP و مکان خروجی؛ هر مورد «تاییدشده» یا «نامشخص»، بدون هیچ گزارش حدسی.</p></div>
-        <div class="card feat"><div class="ic">📊</div><h3>آمار و تاریخچه</h3><p>سرعت زنده با نمودار، آمار نشست، حجم مصرفی از موزیلا، تاریخچه‌ی اتصال‌ها و مصرف هر برنامه.</p></div>
-        <div class="card feat"><div class="ic">🧭</div><h3>تونل‌زنی تفکیکی و مسیریابی</h3><p>انتخاب برنامه‌هایی که از VPN بروند یا نروند، و قوانین مسیریابی؛ سایت‌های داخلی به‌طور پیش‌فرض مستقیم باز می‌شوند.</p></div>
-        <div class="card feat"><div class="ic">🧱</div><h3>ابزارهای عبور از محدودیت</h3><p>رله‌ی شخصی، پروکسی بالادستی، فرگمنت TLS و DNS رمزگذاری‌شده (DoH)، در تنظیمات پیشرفته‌ی موتور.</p></div>
-        <div class="card feat"><div class="ic">⚡</div><h3>خودکارسازی و دسترسی سریع</h3><p>اتصال خودکار در Wi-Fi ناامن یا داده‌ی همراه، کاشی تنظیمات سریع، ویجت صفحه‌ی اصلی و آمار زنده در نوتیفیکیشن.</p></div>
-        <div class="card feat"><div class="ic">🎨</div><h3>فارسی و انگلیسی</h3><p>رابط راست‌به‌چپ با فونت وزیرمتن، پنج بخش اصلی و چهار رنگ تاکیدی قابل انتخاب.</p></div>
-        <div class="card feat"><div class="ic">🧩</div><h3>متن‌باز و شفاف</h3><p>کد کامل زیر مجوز GPL-3.0 روی گیت‌هاب. داده‌ها فقط روی گوشی شما می‌مانند و این پروژه سرور جمع‌آوری داده ندارد.</p></div>
+    <div class="hero-art">
+      <canvas class="globe" id="globe" aria-hidden="true"></canvas>
+      <div class="orbits" aria-hidden="true"><i></i><i></i><i></i></div>
+      <figure class="phone phone-hero">
+        <div class="phone-screen">
+          <img src="site-assets/shots/home_connected.webp" width="540" height="1170" alt="تصویر واقعی صفحه‌ی خانه‌ی ArshiaVPN در حالت متصل" fetchpriority="high">
+        </div>
+      </figure>
+      <div class="logo-tile" aria-hidden="true">
+        <img src="site-assets/img/logo-320.webp" width="160" height="160" alt="">
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="screens">
-    <div class="wrap">
-      <h2>تصاویر برنامه</h2>
-      <p class="lead">برای دیدن بقیه، به چپ بکشید.</p>
-      <div class="gallery">
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/home_connected_fa_large.png" alt="خانه، متصل"><figcaption>خانه · متصل</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/home_warp_fa_large.png" alt="اتصال از راه پشتیبان WARP"><figcaption>پشتیبان WARP</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/servers_map_fa_large.png" alt="سرورها روی نقشه"><figcaption>نقشه‌ی سرورها</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/servers_list_fa_large.png" alt="فهرست سرورها"><figcaption>فهرست سرورها</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/security_fa_large.png" alt="مرکز امنیت"><figcaption>مرکز امنیت</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/statistics_fa_large.png" alt="آمار"><figcaption>آمار</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/app_usage_fa_large.png" alt="مصرف هر برنامه"><figcaption>مصرف هر برنامه</figcaption></figure>
-        <figure class="shot"><img loading="lazy" decoding="async" src="screenshots/v2/split_tunneling_fa_large.png" alt="تونل‌زنی تفکیکی"><figcaption>تونل‌زنی تفکیکی</figcaption></figure>
+<!-- ============ FEATURES ============ -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <header class="sec-head rv">
+      <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8Z"/></svg></span>
+      <h2 id="features-title">ویژگی‌های کلیدی</h2>
+      <p>یک موتور: موزیلا. با ابزارهایی برای شبکه‌های محدود و گزارشی صادقانه از وضعیت اتصال.</p>
+    </header>
+
+    <ul class="feat-grid">
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5Z"/></svg></span>
+        <h3>موتور <bdi dir="ltr">Mozilla VPN</bdi></h3>
+        <p>ورود با حساب فایرفاکس، گرفتن مجوز از سرویس <bdi dir="ltr">Guardian</bdi> موزیلا و اتصال به پروکسی‌های موزیلا با <bdi dir="ltr">HTTP/2</bdi>، <bdi dir="ltr">HTTP/3</bdi> یا <bdi dir="ltr">HTTP/1.1</bdi>.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.8a4.4 4.4 0 0 1-.5 8.7Z"/><path d="m10 13.5 2 2 3.5-3.5"/></svg></span>
+        <h3>پشتیبان <bdi dir="ltr">Cloudflare WARP</bdi></h3>
+        <p>اگر موزیلا مستقیم جواب ندهد، برنامه از راه <bdi dir="ltr">WARP</bdi> به موزیلا می‌رسد. فقط یک مسیر رسیدن است، نه خروجی جداگانه؛ سایت‌ها همچنان آدرس موزیلا را می‌بینند. قابل خاموش کردن.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6Z"/><path d="M12 8.5v4.5"/><path d="M12 16v.2"/></svg></span>
+        <h3>کلید قطع اضطراری</h3>
+        <p>وضعیت «<bdi dir="ltr">Always-on VPN</bdi>» و «<bdi dir="ltr">Block connections without VPN</bdi>» را از اندروید می‌خواند (اندروید ۱۰ به بالا) و میان‌بر تنظیمات VPN اندروید را دارد.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h9"/><path d="M5 12h14"/><path d="M5 17h6"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg></span>
+        <h3>تونل‌زنی تفکیکی</h3>
+        <p>همه‌ی برنامه‌ها از <bdi dir="ltr">VPN</bdi>، فقط برنامه‌های انتخابی، یا همه به‌جز آن‌ها؛ به‌همراه قوانین مسیریابی که سایت‌های داخلی را به‌طور پیش‌فرض مستقیم باز می‌کند.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20Z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/></svg></span>
+        <h3>نقشه‌ی سرورها</h3>
+        <p>مکان‌ها به‌صورت فهرست یا روی نقشه‌ی جهان، با جستجو، تست پینگ، برگزیده‌ها و «انتخاب هوشمند» بر اساس تاخیر و سابقه‌ی موفقیت روی همین گوشی.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></span>
+        <h3>مرکز امنیت</h3>
+        <p>تونل و پروتکل، <bdi dir="ltr">DNS</bdi>، نشت <bdi dir="ltr">IPv6</bdi>، <bdi dir="ltr">IP</bdi> و مکان خروجی؛ هر مورد «تاییدشده»، «طبق پیکربندی» یا «نامشخص». هیچ وضعیتی حدسی گزارش نمی‌شود.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg></span>
+        <h3>آمار و مصرف هر برنامه</h3>
+        <p>سرعت زنده، آمار نشست و حجم مصرفی از موزیلا. «مصرف هر برنامه» با دسترسی <bdi dir="ltr">Usage access</bdi> از شمارش اندروید می‌آید و مربوط به کل دستگاه است، نه فقط <bdi dir="ltr">VPN</bdi>.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+        <h3>تاریخچه‌ی اتصال</h3>
+        <p>شروع، پایان، مدت، مکان، حجم، موتور و دلیل قطع هر نشست؛ فقط روی خود گوشی نگه داشته می‌شود.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 3.5 5 13.5h6l-1 7 8-10h-6Z"/></svg></span>
+        <h3>خودکارسازی و دسترسی سریع</h3>
+        <p>اتصال هنگام باز شدن برنامه، در <bdi dir="ltr">Wi-Fi</bdi> ناامن یا روی داده‌ی همراه؛ کاشی تنظیمات سریع، ویجت صفحه‌ی اصلی و آمار زنده در نوتیفیکیشن.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.6a3 3 0 0 1 0 5.8"/><path d="M17.5 14.7c1.7.6 2.7 2.2 3 4.8"/></svg></span>
+        <h3>چند حساب فایرفاکس</h3>
+        <p>تعویض خودکار حساب وقتی مصرف یکی به درصد تعیین‌شده برسد، ورود مستقیم یا «ورود با مرورگر»، و بک‌آپ و انتقال حساب‌ها.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/><path d="m15 15 3 3 3-3"/><path d="M18 18v-8"/></svg></span>
+        <h3>ابزارهای شبکه‌های محدود</h3>
+        <p>رله‌ی شخصی، پروکسی بالادستی <bdi dir="ltr">SOCKS5/HTTP</bdi>، فرگمنت <bdi dir="ltr">TLS</bdi> و <bdi dir="ltr">DNS</bdi> رمزگذاری‌شده (<bdi dir="ltr">DoH</bdi>) در تنظیمات پیشرفته‌ی موتور.</p>
+      </li>
+      <li class="card feat rv">
+        <span class="f-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14.5v2.5"/></svg></span>
+        <h3>رمز محافظت‌شده با <bdi dir="ltr">Keystore</bdi></h3>
+        <p>رمز ذخیره‌شده‌ی حساب با <bdi dir="ltr">AES&#8209;256&#8209;GCM</bdi> رمز می‌شود و کلیدش با <bdi dir="ltr">Android Keystore</bdi> محافظت می‌شود؛ اطلاعات ورود از پشتیبان‌گیری اندروید مستثناست.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ DOWNLOADS ============ -->
+<section class="section" id="downloads" aria-labelledby="dl-title">
+  <div class="wrap">
+    <header class="sec-head rv">
+      <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5v11.5"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 20h15"/></svg></span>
+      <h2 id="dl-title">دانلود و نصب</h2>
+      <p>آخرین نسخه: <a id="dl-notes" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span dir="ltr" data-ver-latin>v2.3.1</span></a> — این فهرست خودکار از آخرین انتشار گیت‌هاب خوانده می‌شود.</p>
+    </header>
+
+    <div class="dl-layout">
+      <div class="dl-col rv">
+        <div id="dl-grid" class="dl-grid">
+          <a class="card dl-item rec" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="dl-k"><b dir="ltr">arm64-v8a</b><span class="tag">پیشنهادی</span></span><span class="dl-d">برای بیشتر گوشی‌ها (۶۴ بیتی)</span><span class="dl-m"><span dir="ltr">v2.3.1</span></span></a>
+          <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="dl-k"><b dir="ltr">Universal</b></span><span class="dl-d">همه‌ی گوشی‌ها؛ وقتی مطمئن نیستید</span><span class="dl-m"><span dir="ltr">v2.3.1</span></span></a>
+          <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="dl-k"><b dir="ltr">armeabi-v7a</b></span><span class="dl-d">گوشی‌های قدیمی ۳۲ بیتی</span><span class="dl-m"><span dir="ltr">v2.3.1</span></span></a>
+          <a class="card dl-item" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span class="dl-k"><b dir="ltr">x86_64</b></span><span class="dl-d">شبیه‌سازها و دستگاه‌های x86</span><span class="dl-m"><span dir="ltr">v2.3.1</span></span></a>
+        </div>
+        <p class="dl-foot">
+          همه‌ی نسخه‌ها در <a href="https://github.com/arshia8058/ArshiaVPN/releases">صفحه‌ی <bdi dir="ltr">Releases</bdi></a> ·
+          بررسی سلامت فایل با <a id="dl-sums" href="https://github.com/arshia8058/ArshiaVPN/releases/latest"><span dir="ltr">SHA256SUMS.txt</span></a>
+        </p>
+        <p class="dl-foot muted">فایل <bdi dir="ltr">universal</bdi> کتابخانه‌های هر سه معماری را دارد و حدود سه برابر بزرگ‌تر است؛ امکانات همه‌ی فایل‌ها یکسان است. نسخه‌ی <bdi dir="ltr">debug</bdi> فقط برای تست است و نمی‌تواند نسخه‌ی معمولی را به‌روزرسانی کند.</p>
       </div>
-      <p class="shots-note">تصاویر با تست‌های خودکار و داده‌ی آزمایشی ساخته شده‌اند؛ اعداد و IPها مربوط به یک نشست واقعی نیستند.</p>
-    </div>
-  </section>
 
-  <section id="install">
-    <div class="wrap">
-      <h2>راهنمای نصب</h2>
-      <p class="lead">چند دقیقه بیشتر طول نمی‌کشد.</p>
-      <ol class="steps">
-        <li class="card"><h3>فایل مناسب را دانلود کنید</h3><p>برای بیشتر گوشی‌ها <code>arm64-v8a</code> را بگیرید. اگر مطمئن نیستید، <code>universal</code> روی همه‌ی گوشی‌ها نصب می‌شود (حجم بیشتر، امکانات یکسان).</p></li>
-        <li class="card"><h3>اجازه‌ی نصب را بدهید</h3><p>فایل APK را باز کنید. اگر اندروید پرسید، اجازه‌ی «نصب برنامه‌های ناشناس» را برای مرورگر یا مدیر فایل روشن کنید.</p></li>
-        <li class="card warn"><h3>اگر نسخه‌ی ۱ دارید، اول حذفش کنید</h3><p>نسخه‌ی ۲ با کلید امضای تازه‌ای امضا شده و اندروید آن را روی نسخه‌ی ۱ نصب نمی‌کند (خطای «App not installed»). پس از نصب باید دوباره وارد حساب شوید. نسخه‌های ۲.x مستقیم روی هم نصب می‌شوند و حساب‌ها و تنظیمات می‌مانند.</p></li>
-        <li class="card"><h3>وارد حساب فایرفاکس شوید</h3><p>در خانه «برای شروع وارد شوید» را بزنید و ایمیل و رمز حساب رایگان فایرفاکس را وارد کنید. اگر ورود مستقیم نشد، «ورود با مرورگر» را انتخاب کنید.</p></li>
-        <li class="card"><h3>وصل شوید</h3><p>دکمه‌ی بزرگ «اتصال» را بزنید و درخواست VPN اندروید را تایید کنید. وقتی تست اتصال از درون تونل موفق شد، وضعیت «متصل» می‌شود.</p></li>
+      <ol class="steps rv" aria-label="راهنمای نصب">
+        <li class="step">
+          <h3>فایل مناسب را بگیرید</h3>
+          <p>برای بیشتر گوشی‌ها <bdi dir="ltr">arm64-v8a</bdi> مناسب است. اگر مطمئن نیستید، <bdi dir="ltr">universal</bdi> روی همه‌ی گوشی‌ها نصب می‌شود.</p>
+        </li>
+        <li class="step">
+          <h3>اجازه‌ی نصب بدهید</h3>
+          <p>فایل <bdi dir="ltr">APK</bdi> را باز کنید و اگر اندروید پرسید، اجازه‌ی «نصب برنامه‌های ناشناس» را برای مرورگر یا مدیر فایل روشن کنید.</p>
+        </li>
+        <li class="step warn">
+          <h3>نسخه‌ی ۱.x دارید؟ اول حذفش کنید</h3>
+          <p>نسخه‌ی ۲ با کلید امضای جدیدی امضا شده و اندروید آن را روی نسخه‌ی ۱ نصب نمی‌کند (خطای «<bdi dir="ltr">App not installed</bdi>»). پس از نصب باید دوباره وارد حساب شوید. نسخه‌های ۲.x مستقیم روی هم نصب می‌شوند و حساب‌ها و تنظیمات می‌مانند؛ از ۲٫۳٫۱ هر فایل یک نسخه روی هر نسخه‌ی قبلی نصب می‌شود.</p>
+        </li>
+        <li class="step">
+          <h3>وارد شوید و وصل شوید</h3>
+          <p>با حساب رایگان فایرفاکس وارد شوید (اگر ورود مستقیم نشد، «ورود با مرورگر»)، دکمه‌ی «اتصال» را بزنید و درخواست <bdi dir="ltr">VPN</bdi> اندروید را تایید کنید.</p>
+        </li>
       </ol>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="faq">
-    <div class="wrap">
-      <h2>پرسش‌ها و نکته‌ها</h2>
-      <p class="lead">صادقانه، همان‌طور که هست.</p>
-      <div class="faq">
-        <details class="card"><summary>آیا روی همه‌ی گوشی‌ها آزموده شده است؟</summary><p>نه هنوز. بخشی از امکانات (مثل WARP روی همه‌ی نسخه‌های اندروید، کلید قطع اضطراری، تست نشت DNS و IPv6، خودکارسازی و ویجت) فعلا فقط با تست‌های خودکار بررسی شده‌اند و هنوز روی همه‌ی دستگاه‌های واقعی تایید نشده‌اند. اگر نتیجه‌ای گرفتید، در <a href="https://github.com/arshia8058/ArshiaVPN/issues">Issues</a> گزارش کنید.</p></details>
-        <details class="card"><summary>چرا «مصرف هر برنامه» با حجم VPN برابر نیست؟</summary><p>این آمار از شمارش خود اندروید می‌آید و مربوط به کل دستگاه است، نه فقط VPN. اندروید سهم VPN هر برنامه را جدا نمی‌کند، پس برنامه عدد تخمینی نشان نمی‌دهد. حجمی که از موزیلا عبور کرده در تب آمار دیده می‌شود.</p></details>
-        <details class="card"><summary>واقعا رایگان است؟</summary><p>برنامه رایگان و متن‌باز است و حساب فایرفاکس هم رایگان است. موزیلا برای هر حساب سهمیه‌ی داده تعیین می‌کند؛ با چند حساب، برنامه می‌تواند خودکار بین آن‌ها جابه‌جا شود.</p></details>
-        <details class="card"><summary>کاملا امن و ناشناس است؟</summary><p>هیچ VPNی ۱۰۰٪ امن یا ناشناس نیست. موزیلا به‌عنوان اپراتور پروکسی مقصدها را می‌بیند، نه محتوای HTTPS را. ArshiaVPN ممیزی امنیتی مستقل نشده است.</p></details>
-        <details class="card"><summary>خطای «App not installed» می‌گیرم.</summary><p>اگر نسخه‌ی ۱.x یا نسخه‌ی debug نصب است، اول آن را حذف کنید. همچنین مطمئن شوید اندروید شما ۸ یا بالاتر است.</p></details>
-        <details class="card"><summary>چطور به‌روزرسانی کنم؟</summary><p>برنامه خودش به‌روز نمی‌شود. فایل جدید را از همین صفحه بگیرید و روی نسخه‌ی فعلی نصب کنید. از نسخه‌ی ۲٫۳٫۱ هر فایلی روی هر نسخه‌ی ۲.x قبلی نصب می‌شود.</p></details>
+<!-- ============ SCREENSHOTS ============ -->
+<section class="section" id="screenshots" aria-labelledby="shots-title">
+  <div class="wrap">
+    <header class="sec-head rv">
+      <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg></span>
+      <h2 id="shots-title">تصاویر برنامه</h2>
+      <p>تصاویر واقعی از رابط فارسی برنامه. برای دیدن اندازه‌ی بزرگ روی هر تصویر بزنید.</p>
+    </header>
+  </div>
+  <div class="gallery rv">
+    <button class="g-nav g-prev" type="button" aria-label="تصویر قبلی" aria-controls="g-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <ul class="g-track" id="g-track" tabindex="0" aria-label="گالری تصاویر برنامه">
+      <li><button class="shot" type="button" data-full="site-assets/shots/home_connected-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/home_connected.webp" width="540" height="1170" loading="lazy" decoding="async" alt="خانه، در حالت متصل"></span></span><span class="cap">خانه · متصل</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/home_warp-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/home_warp.webp" width="540" height="1170" loading="lazy" decoding="async" alt="خانه، اتصال از راه پشتیبان WARP"></span></span><span class="cap">اتصال از راه پشتیبان <bdi dir="ltr">WARP</bdi></span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/servers_map-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/servers_map.webp" width="540" height="1170" loading="lazy" decoding="async" alt="سرورها روی نقشه"></span></span><span class="cap">سرورها · نقشه</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/servers_list-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/servers_list.webp" width="540" height="1170" loading="lazy" decoding="async" alt="فهرست سرورها با انتخاب هوشمند"></span></span><span class="cap">سرورها · فهرست</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/security-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/security.webp" width="540" height="1170" loading="lazy" decoding="async" alt="مرکز امنیت"></span></span><span class="cap">مرکز امنیت</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/statistics-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/statistics.webp" width="540" height="1170" loading="lazy" decoding="async" alt="آمار و ترافیک زنده"></span></span><span class="cap">آمار</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/app_usage-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/app_usage.webp" width="540" height="1170" loading="lazy" decoding="async" alt="مصرف هر برنامه"></span></span><span class="cap">مصرف هر برنامه</span></button></li>
+      <li><button class="shot" type="button" data-full="site-assets/shots/split_tunneling-lg.webp"><span class="phone"><span class="phone-screen"><img src="site-assets/shots/split_tunneling.webp" width="540" height="1170" loading="lazy" decoding="async" alt="تونل‌زنی تفکیکی"></span></span><span class="cap">تونل‌زنی تفکیکی</span></button></li>
+    </ul>
+    <button class="g-nav g-next" type="button" aria-label="تصویر بعدی" aria-controls="g-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+  </div>
+  <p class="wrap g-more"><a href="https://github.com/arshia8058/ArshiaVPN/tree/main/docs/screenshots/v2">همه‌ی تصاویر (فارسی و انگلیسی) در گیت‌هاب</a></p>
+</section>
+
+<!-- ============ SECURITY ============ -->
+<section class="section" id="security" aria-labelledby="sec-title">
+  <div class="wrap">
+    <header class="sec-head rv">
+      <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+      <h2 id="sec-title">امنیت و حریم خصوصی</h2>
+      <p>آنچه واقعا انجام می‌شود، و آنچه هنوز تایید نشده است.</p>
+    </header>
+
+    <div class="route card rv" role="img" aria-label="مسیر ترافیک: گوشی شما، سپس به‌صورت اختیاری مسیر پشتیبان WARP، سپس پروکسی موزیلا، سپس اینترنت">
+      <div class="node"><span class="n-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><b>گوشی شما</b><small>ترافیک رمزگذاری‌شده</small></div>
+      <div class="link"><i></i></div>
+      <div class="node opt"><span class="n-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.8a4.4 4.4 0 0 1-.5 8.7Z"/></svg></span><b dir="ltr">WARP</b><small>اختیاری · فقط مسیر رسیدن</small></div>
+      <div class="link"><i></i></div>
+      <div class="node main"><span class="n-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6Z"/></svg></span><b>پروکسی موزیلا</b><small>نقطه‌ی خروج</small></div>
+      <div class="link"><i></i></div>
+      <div class="node"><span class="n-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5Z"/></svg></span><b>اینترنت</b><small>سایت‌ها آدرس موزیلا را می‌بینند</small></div>
+    </div>
+
+    <div class="sec-grid">
+      <div class="card sec-card rv">
+        <h3>آنچه در کد پیاده شده است</h3>
+        <ul class="ticks">
+          <li>همه‌ی داده‌ها در حافظه‌ی خصوصی برنامه روی خود گوشی می‌ماند؛ این پروژه هیچ سرور یا بک‌اندی برای جمع‌آوری داده ندارد.</li>
+          <li>رمز حساب برای ورود دوباره با <bdi dir="ltr">AES&#8209;256&#8209;GCM</bdi> رمز می‌شود و کلیدش از بذری می‌آید که با <bdi dir="ltr">Android Keystore</bdi> محافظت شده است.</li>
+          <li>پوشه‌ی حساب‌ها، بذر رمز، توکن <bdi dir="ltr">API</bdi> محلی و لاگ‌ها از پشتیبان‌گیری و انتقال اندروید مستثنا هستند.</li>
+          <li>«متصل» فقط پس از تست موفق از درون تونل نمایش داده می‌شود؛ کل <bdi dir="ltr">IPv6</bdi> و <bdi dir="ltr">DNS</bdi> از درون تونل می‌رود.</li>
+          <li>کد کامل متن‌باز است (<bdi dir="ltr">GPL-3.0</bdi>) و هر کسی می‌تواند آن را بررسی و از روی سورس بسازد.</li>
+        </ul>
+      </div>
+      <div class="card sec-card warn rv">
+        <h3>آنچه باید بدانید</h3>
+        <ul class="dots">
+          <li>هیچ <bdi dir="ltr">VPN</bdi>ی «۱۰۰٪ امن» یا «کاملا ناشناس» نیست و این پروژه چنین ادعایی ندارد. <bdi dir="ltr">ArshiaVPN</bdi> ممیزی امنیتی مستقل نشده است.</li>
+          <li>موزیلا به‌عنوان اپراتور پروکسی می‌بیند به چه سایت‌هایی وصل می‌شوید، نه محتوای <bdi dir="ltr">HTTPS</bdi> را. با <bdi dir="ltr">WARP</bdi>، کلودفلر فقط ترافیک رمزگذاری‌شده به موزیلا را می‌بیند.</li>
+          <li>سیاست نگهداری لاگ در سرورهای موزیلا و کلودفلر در اختیار این پروژه نیست.</li>
+        </ul>
+        <details class="unverified">
+          <summary>مواردی که هنوز روی دستگاه واقعی تایید نشده‌اند</summary>
+          <p>طبق <a href="https://github.com/arshia8058/ArshiaVPN/blob/main/docs/TESTING.md"><bdi dir="ltr">docs/TESTING.md</bdi></a> این موارد فعلا فقط با ساخت و تست‌های خودکار در <bdi dir="ltr">CI</bdi> بررسی شده‌اند: ورود با حساب واقعی و سهمیه؛ اجرای <bdi dir="ltr">WARP</bdi> روی اندروید ۸ تا ۱۵؛ عبور واقعی ترافیک <bdi dir="ltr">H2/H3</bdi> و درستی آمار؛ کلید قطع اضطراری؛ نشت <bdi dir="ltr">IPv6</bdi> و <bdi dir="ltr">DNS</bdi>؛ خودکارسازی، اتصال دوباره، تونل‌زنی تفکیکی، کاشی و ویجت. نتیجه‌های خود را در <a href="https://github.com/arshia8058/ArshiaVPN/issues"><bdi dir="ltr">Issues</bdi></a> گزارش کنید.</p>
+        </details>
       </div>
     </div>
-  </section>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap narrow">
+    <header class="sec-head rv">
+      <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.6v.2"/></svg></span>
+      <h2 id="faq-title">سوالات متداول</h2>
+      <p>پاسخ‌ها از مستندات و کد خود پروژه.</p>
+    </header>
+    <div class="faq rv">
+      <details class="qa"><summary><span>آیا به حساب موزیلا یا اشتراک نیاز دارد؟</span></summary><div class="qa-a"><p>به یک حساب <strong>رایگان</strong> فایرفاکس (<bdi dir="ltr">Firefox Account</bdi>) نیاز دارد، نه اشتراک پولی. برنامه هم رایگان و متن‌باز است. موزیلا برای هر حساب سهمیه‌ی داده تعیین می‌کند؛ مصرف در صفحه‌ی حساب‌ها دیده می‌شود و با چند حساب، برنامه می‌تواند خودکار بین آن‌ها جابه‌جا شود. حساب‌هایی که با <bdi dir="ltr">Google</bdi> یا <bdi dir="ltr">Apple</bdi> ساخته شده‌اند و رمز ندارند باید از «ورود با مرورگر» استفاده کنند.</p></div></details>
+      <details class="qa"><summary><span>کدام فایل <bdi dir="ltr">APK</bdi> را دانلود کنم؟</span></summary><div class="qa-a"><p>برای بیشتر گوشی‌ها <bdi dir="ltr">arm64-v8a</bdi>. اگر نوع پردازنده را نمی‌دانید، <bdi dir="ltr">universal</bdi> روی همه‌ی گوشی‌ها نصب می‌شود (حجم بیشتر، امکانات یکسان). <bdi dir="ltr">armeabi-v7a</bdi> برای گوشی‌های قدیمی ۳۲ بیتی و <bdi dir="ltr">x86_64</bdi> برای شبیه‌سازهاست. <a href="#downloads">رفتن به بخش دانلود</a></p></div></details>
+      <details class="qa"><summary><span>چرا باید نسخه‌ی ۱ را قبل از نصب نسخه‌ی ۲ حذف کنم؟</span></summary><div class="qa-a"><p>نسخه‌ی ۲ با کلید امضای جدیدی امضا شده و اندروید اجازه نمی‌دهد برنامه‌ای با امضای دیگر روی نسخه‌ی قبلی نصب شود (خطای «<bdi dir="ltr">App not installed</bdi>» یا «<bdi dir="ltr">package conflicts</bdi>»). پس از نصب باید دوباره وارد حساب شوید. اگر نسخه‌ی <bdi dir="ltr">debug</bdi> نصب کرده‌اید هم همین‌طور است.</p></div></details>
+      <details class="qa"><summary><span>آیا «مصرف هر برنامه» فقط ترافیک <bdi dir="ltr">VPN</bdi> را نشان می‌دهد؟</span></summary><div class="qa-a"><p>نه. این آمار از شمارش خود اندروید (<bdi dir="ltr">NetworkStatsManager</bdi>) می‌آید و مربوط به <strong>کل دستگاه</strong> است. اندروید راه عمومی برای جدا کردن سهم <bdi dir="ltr">VPN</bdi> هر برنامه ندارد، پس برنامه هیچ عدد تخمینی نشان نمی‌دهد. حجمی که از موزیلا عبور کرده را در «حجم مصرفی از طریق موزیلا» در تب آمار ببینید.</p></div></details>
+      <details class="qa"><summary><span>برنامه چطور به‌روزرسانی می‌شود؟</span></summary><div class="qa-a"><p>برنامه خودش به‌روزرسانی نمی‌شود و نسخه‌ی جدید را هم اعلام نمی‌کند. فایل جدید را از <a href="https://github.com/arshia8058/ArshiaVPN/releases/latest">صفحه‌ی <bdi dir="ltr">Releases</bdi></a> بگیرید و روی نسخه‌ی فعلی نصب کنید؛ از ۲.x به بعد حساب‌ها و تنظیمات می‌مانند. برای باخبر شدن، در گیت‌هاب <bdi dir="ltr">Watch ← Custom ← Releases</bdi> را برای این مخزن فعال کنید.</p></div></details>
+      <details class="qa"><summary><span>آیا ترافیک من از کلودفلر خارج می‌شود؟</span></summary><div class="qa-a"><p>نه. <bdi dir="ltr">WARP</bdi> فقط مسیر پشتیبانی برای رسیدن به موزیلاست و حالت «فقط <bdi dir="ltr">WARP</bdi>» وجود ندارد؛ سایت‌ها همچنان آدرس موزیلا را می‌بینند. اگر نمی‌خواهید کلودفلر در مسیر باشد، «اتصال پشتیبان (<bdi dir="ltr">Cloudflare WARP</bdi>)» را در تنظیمات خاموش کنید.</p></div></details>
+      <details class="qa"><summary><span>چرا خود برنامه کلید قطع اضطراری را روشن نمی‌کند؟</span></summary><div class="qa-a"><p>اندروید به برنامه‌ها اجازه‌ی روشن کردن آن را نمی‌دهد. از تنظیمات اندروید ← شبکه ← <bdi dir="ltr">VPN</bdi> ← <bdi dir="ltr">ArshiaVPN</bdi> گزینه‌های «<bdi dir="ltr">Always-on VPN</bdi>» و «<bdi dir="ltr">Block connections without VPN</bdi>» را روشن کنید. مرکز امنیت وضعیتش را در اندروید ۱۰ به بالا نشان می‌دهد.</p></div></details>
+      <details class="qa"><summary><span>آیا <bdi dir="ltr">ArshiaVPN</bdi> برنامه‌ی رسمی موزیلاست؟</span></summary><div class="qa-a"><p>نه. <bdi dir="ltr">ArshiaVPN</bdi> پروژه‌ای مستقل و غیررسمی است و هیچ وابستگی، تایید یا ارتباطی با <bdi dir="ltr">Mozilla</bdi> یا <bdi dir="ltr">Cloudflare</bdi> ندارد. این برنامه نه فایرفاکس است و نه برنامه‌ی پولی <bdi dir="ltr">Mozilla VPN</bdi>؛ فورکی از <a href="https://github.com/armanlife/arman-vpn-client"><bdi dir="ltr">armanlife/arman-vpn-client</bdi></a> است. استفاده از سرویس موزیلا ممکن است تابع شرایط استفاده‌ی موزیلا باشد.</p></div></details>
+      <details class="qa"><summary><span>اتصال برقرار نمی‌شود؛ چه کنم؟</span></summary><div class="qa-a"><p>پیام خطای برنامه را بخوانید. مطمئن شوید «اتصال پشتیبان (<bdi dir="ltr">WARP</bdi>)» روشن است، پروتکل را بین <bdi dir="ltr">HTTP/2</bdi> و <bdi dir="ltr">HTTP/3</bdi> عوض کنید یا «فرگمنت <bdi dir="ltr">TLS</bdi>» را روی «خودکار» بگذارید، و در مرکز امنیت «اجرای تست اتصال» را بزنید. برای خطای <bdi dir="ltr">451</bdi> می‌توانید <a href="https://github.com/arshia8058/ArshiaVPN/blob/main/docs/relay/README.md">رله‌ی شخصی</a> بسازید. راهنمای کامل در <a href="https://github.com/arshia8058/ArshiaVPN#faq">README</a>.</p></div></details>
+      <details class="qa"><summary><span>چطور مشکلی را گزارش کنم؟</span></summary><div class="qa-a"><p>در <a href="https://github.com/arshia8058/ArshiaVPN/issues"><bdi dir="ltr">Issues</bdi></a> گزارش تازه‌ای باز کنید و نسخه‌ی برنامه، نسخه‌ی اندروید، مدل گوشی، مراحل بازتولید و لاگ موتور (پس از حذف اطلاعات شخصی) را بنویسید.</p></div></details>
+    </div>
+  </div>
+</section>
+
 </main>
 
-<footer>
+<footer class="site-footer">
   <div class="wrap">
-    <div class="foot">
-      <a class="brand" href="#top"><img src="images/logo.png" alt="" width="34" height="34"><span class="ltr"><b>Arshia</b><span>VPN</span></span></a>
-      <div class="foot-links">
-        <a href="https://github.com/arshia8058/ArshiaVPN">مخزن گیت‌هاب</a>
-        <a href="https://github.com/arshia8058/ArshiaVPN/releases">Releases</a>
-        <a href="https://github.com/arshia8058/ArshiaVPN/issues">گزارش مشکل</a>
-        <a href="https://github.com/arshia8058/ArshiaVPN/blob/main/LICENSE">مجوز <span class="ltr">GPL-3.0</span></a>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#home"><img src="site-assets/img/logo-96.webp" alt="" width="40" height="40" loading="lazy"><span class="brand-name" dir="ltr">Arshia<span>VPN</span></span></a>
+        <p>کلاینت اندرویدی متن‌باز برای شبکه‌ی <bdi dir="ltr">VPN</bdi> موزیلا؛ فقط با یک حساب رایگان فایرفاکس، بدون سرور شخصی.</p>
+        <div class="foot-cta">
+          <a class="btn btn-primary btn-sm" href="https://github.com/arshia8058/ArshiaVPN/releases/latest" data-dl-latest>دانلود <bdi dir="ltr">APK</bdi></a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/arshia8058/ArshiaVPN" rel="noopener"><span dir="ltr">GitHub</span></a>
+        </div>
       </div>
+      <nav class="foot-nav" aria-label="پیوندهای پانویس">
+        <h2>صفحه</h2>
+        <ul>
+          <li><a href="#home">خانه</a></li>
+          <li><a href="#features">ویژگی‌ها</a></li>
+          <li><a href="#downloads">دانلود و نصب</a></li>
+          <li><a href="#screenshots">تصاویر برنامه</a></li>
+          <li><a href="#security">امنیت و حریم خصوصی</a></li>
+          <li><a href="#faq">سوالات متداول</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-nav" aria-label="پیوندهای پروژه">
+        <h2>پروژه</h2>
+        <ul>
+          <li><a href="https://github.com/arshia8058/ArshiaVPN">مخزن گیت‌هاب</a></li>
+          <li><a href="https://github.com/arshia8058/ArshiaVPN/releases">همه‌ی نسخه‌ها</a></li>
+          <li><a href="https://github.com/arshia8058/ArshiaVPN/blob/main/CHANGELOG.md">تغییرات نسخه‌ها</a></li>
+          <li><a href="https://github.com/arshia8058/ArshiaVPN/issues">گزارش مشکل</a></li>
+          <li><a href="https://github.com/arshia8058/ArshiaVPN/blob/main/LICENSE">مجوز <bdi dir="ltr">GPL-3.0</bdi></a></li>
+        </ul>
+      </nav>
     </div>
-    <p class="small"><bdi>ArshiaVPN</bdi> فورکی از <a href="https://github.com/armanlife/arman-vpn-client"><bdi>armanlife/arman-vpn-client</bdi></a> با مجوز <bdi>GPLv3</bdi> است. موتور پشتیبان <bdi>WARP</bdi>: <a href="https://github.com/arman-org/Aether"><bdi>Aether</bdi></a> با مجوز <bdi>AGPLv3</bdi>. <bdi>Mozilla</bdi> و <bdi>Firefox</bdi> علامت‌های تجاری بنیاد موزیلا، و <bdi>Cloudflare</bdi> و <bdi>WARP</bdi> علامت‌های تجاری <bdi>Cloudflare</bdi> هستند؛ این پروژه به هیچ‌کدام وابسته نیست.</p>
+    <div class="foot-legal">
+      <p class="disclaimer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8v.2"/></svg><span><bdi dir="ltr">ArshiaVPN</bdi> پروژه‌ای مستقل و غیررسمی است و هیچ وابستگی، تایید یا ارتباطی با <bdi dir="ltr">Mozilla</bdi> یا <bdi dir="ltr">Cloudflare</bdi> ندارد. «<bdi dir="ltr">Mozilla</bdi>» و «<bdi dir="ltr">Firefox</bdi>» علامت‌های تجاری بنیاد موزیلا، و «<bdi dir="ltr">Cloudflare</bdi>» و «<bdi dir="ltr">WARP</bdi>» علامت‌های تجاری <bdi dir="ltr">Cloudflare, Inc.</bdi> هستند.</span></p>
+      <p class="small">منتشرشده تحت مجوز <a href="https://github.com/arshia8058/ArshiaVPN/blob/main/LICENSE"><bdi dir="ltr">GNU GPL v3</bdi></a> و بدون هیچ ضمانتی. فورکی از <a href="https://github.com/armanlife/arman-vpn-client"><bdi dir="ltr">armanlife/arman-vpn-client</bdi></a> (<bdi dir="ltr">GPLv3</bdi>). موتور پشتیبان <bdi dir="ltr">WARP</bdi>: <a href="https://github.com/arman-org/Aether"><bdi dir="ltr">Aether</bdi></a> (<bdi dir="ltr">AGPLv3</bdi>). فونت وزیرمتن (<a href="site-assets/fonts/OFL.txt"><bdi dir="ltr">SIL OFL 1.1</bdi></a>).</p>
+    </div>
   </div>
 </footer>
 
-<script src="site-assets/app.js" defer></script>
+<!-- lightbox -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="نمای بزرگ تصویر" hidden>
+  <div class="lb-backdrop" data-close></div>
+  <figure class="lb-fig">
+    <img class="lb-img" alt="">
+    <figcaption class="lb-cap"><span class="lb-title"></span><span class="lb-count"></span></figcaption>
+  </figure>
+  <button class="lb-btn lb-close" type="button" data-close aria-label="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <button class="lb-btn lb-prev" type="button" aria-label="تصویر قبلی"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <button class="lb-btn lb-next" type="button" aria-label="تصویر بعدی"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+</div>
+
+<script src="site-assets/app.js?v=3" defer></script>
 </body>
 </html>
