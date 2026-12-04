@@ -569,6 +569,29 @@ func (s *dashboardServer) handleSettingsPut(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// handleSettingsReset puts the connection's settings back at their
+// defaults (config.ResetConnection) and applies them as a save does.
+func (s *dashboardServer) handleSettingsReset(w http.ResponseWriter, r *http.Request) {
+	restarted, err := s.d.ResetConnectionSettings()
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"saved": true, "proxy_restarted": restarted})
+}
+
+// ResetConnectionSettings puts the connection's settings back at their
+// defaults (config.ResetConnection) and applies them as a save does; it
+// reports whether the proxy engine restarts for it.
+func (d *Daemon) ResetConnectionSettings() (bool, error) {
+	change, err := d.updateSettings(config.ResetConnection(d.config()), nil)
+	if err != nil {
+		return false, err
+	}
+	logx.Info("settings: the connection's settings were reset to their defaults")
+	return change.restartEngine, nil
+}
+
 type locationView struct {
 	Code        string `json:"code"`
 	Name        string `json:"name"`

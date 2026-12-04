@@ -280,6 +280,11 @@ class CoreApi {
 
   Future<void> restartProxy() => _json('POST', '/api/proxy/restart', const {});
 
+  /// Puts the connection's settings back at their defaults; the accounts,
+  /// the location, the routing rules and the local proxy stay.
+  Future<void> resetConnectionSettings() =>
+      _json('POST', '/api/settings/reset', const {}, _slow);
+
   Future<void> activateAccount(String id) =>
       _json('POST', '/api/accounts/${_seg(id)}/activate', const {});
 

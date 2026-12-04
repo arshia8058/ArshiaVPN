@@ -256,6 +256,21 @@ func Note(message string) { logx.Info("android: %s", message) }
 // stopWait is how long Stop waits for Run to return after Shutdown.
 var stopWait = 5 * time.Second
 
+// ResetConnection puts the connection's settings back at their defaults
+// (transport, IP version, DNS, WARP, relays, ClientHello split, MTU, routing
+// lists), keeping the accounts, the location, the user's routing rules and
+// the local proxy's address and login. The same as POST /api/settings/reset.
+func ResetConnection() error {
+	mu.Lock()
+	d := running
+	mu.Unlock()
+	if d == nil {
+		return errors.New("the core is not running")
+	}
+	_, err := d.ResetConnectionSettings()
+	return err
+}
+
 // SetOn turns the proxy on or off; the daemon and its API keep running.
 func SetOn(on bool) {
 	mu.Lock()

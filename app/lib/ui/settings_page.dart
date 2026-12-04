@@ -917,10 +917,69 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ),
+              _resetConnectionTile(),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  /// Reset connection settings: transport, IP version, DNS, WARP, relays,
+  /// fragmentation, MTU and the routing lists back at their defaults
+  /// (POST /api/settings/reset). Accounts, location, routing rules and the
+  /// local proxy stay.
+  Widget _resetConnectionTile() {
+    final fa = Localizations.localeOf(context).languageCode == 'fa';
+    String t(String en, String persian) => fa ? persian : en;
+    final danger = Theme.of(context).colorScheme.error;
+    return ListTile(
+      leading: Icon(Icons.restart_alt_rounded, color: danger),
+      title: Text(
+        t('Reset connection settings', 'بازنشانی تنظیمات اتصال'),
+        style: TextStyle(color: danger),
+      ),
+      subtitle: Text(
+        t(
+          'If you cannot connect after changing settings. Accounts, location and your rules stay.',
+          'اگر بعد از تغییر تنظیمات وصل نمی‌شوید. حساب‌ها، مکان و قوانین شما می‌مانند.',
+        ),
+      ),
+      enabled: !_saving,
+      onTap: () async {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            icon: const Icon(Icons.restart_alt_rounded),
+            title: Text(t('Reset connection settings?', 'تنظیمات اتصال بازنشانی شود؟')),
+            content: Text(
+              t(
+                'Transport, IP version, DNS, WARP, relays, TLS fragmentation, MTU and the routing lists go back to their defaults.',
+                'نوع اتصال، نسخه‌ی IP، DNS، WARP، رله‌ها، تکه‌تکه کردن TLS، MTU و فهرست‌های مسیریابی به حالت پیش‌فرض برمی‌گردند.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(AppLocalizations.of(context).cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: danger),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(t('Reset', 'بازنشانی')),
+              ),
+            ],
+          ),
+        );
+        if (yes != true || !mounted) return;
+        final ok = await runShowingErrors(
+          context,
+          () => _core.call((api) => api.resetConnectionSettings()),
+        );
+        if (!ok || !mounted) return;
+        await _load();
+        if (mounted) _toast(AppLocalizations.of(context).saved);
+      },
     );
   }
 
