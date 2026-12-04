@@ -158,6 +158,9 @@ func Start(dataDir string, on bool) error {
 	if err := neverSleep(paths.Config); err != nil {
 		return err
 	}
+	// Android 11 and older kill the process when Go probes pidfd while it
+	// starts the WARP engine; checking once here under a handler avoids it.
+	checkPidfd()
 	d, err := service.NewDaemon(paths, false)
 	if err != nil {
 		return err
@@ -234,6 +237,7 @@ func Stop() {
 		logx.Warn("the core did not finish stopping; going on without it")
 	}
 }
+
 
 // stopWait is how long Stop waits for Run to return after Shutdown.
 var stopWait = 5 * time.Second
