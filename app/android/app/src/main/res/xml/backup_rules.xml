@@ -5,9 +5,20 @@
      device transfer must not carry a sign-in the user did not make on that
      phone. Signing in again is a few taps. What the core makes again (logs,
      routing lists, caches, per-run files, downloaded updates) is left out
-     too. -->
+     too, and so is everything else that is a secret or an identity of this
+     install: the WARP device identity and keys (warp/), config.json (the
+     proxy login, the API relay address, the dashboard password hash),
+     dashboard.key, and the shared preferences (trusted Wi-Fi names,
+     per-app routing lists, update state). accounts/secret.key is inside
+     accounts/ and is also named on its own. A restored copy registers WARP
+     again and starts from default settings. -->
 <full-backup-content>
     <exclude domain="file" path="core/accounts/" />
+    <exclude domain="file" path="core/accounts/secret.key" />
+    <exclude domain="file" path="core/warp/" />
+    <exclude domain="file" path="core/config.json" />
+    <exclude domain="file" path="core/dashboard.key" />
+    <exclude domain="sharedpref" path="." />
     <exclude domain="file" path="core/logs/" />
     <exclude domain="file" path="core/routing/" />
     <exclude domain="file" path="core/servers.json" />
