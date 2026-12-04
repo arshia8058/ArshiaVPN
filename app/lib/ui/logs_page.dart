@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import 'connections_view.dart';
 import 'format.dart';
 import 'widgets.dart';
+import 'visible_polling.dart';
 
 /// The core's live log: a level and text filter, auto-scroll,
 /// clear, and copy; on a computer also the proxy's connections, in a
@@ -37,14 +38,13 @@ class LogsPage extends StatefulWidget {
   State<LogsPage> createState() => _LogsPageState();
 }
 
-class _LogsPageState extends State<LogsPage> {
+class _LogsPageState extends State<LogsPage> with VisiblePolling<LogsPage> {
   /// Levels from least to most severe; the filter shows a level and above.
   static const _levels = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
   static const _max = 2000;
 
   final _entries = <LogEntry>[];
   final _scroll = ScrollController();
-  Timer? _timer;
   int _after = 0;
   bool _reading = false;
   String _minLevel = 'DEBUG';
@@ -62,13 +62,17 @@ class _LogsPageState extends State<LogsPage> {
     super.initState();
     _after = widget.core.logsClearedAfter;
     _readVerbose();
-    _read();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _read());
   }
+
+  /// Read every second while shown and the app is in front.
+  @override
+  Duration get pollEvery => const Duration(seconds: 1);
+
+  @override
+  void poll() => _read();
 
   @override
   void dispose() {
-    _timer?.cancel();
     _scroll.dispose();
     super.dispose();
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
 import '../engine/android_core.dart';
+import '../engine/core_controller.dart';
 import '../engine/app_updater.dart';
 import '../l10n/app_localizations.dart';
 import '../storage/prefs.dart';
@@ -14,6 +15,7 @@ import 'settings_page.dart';
 import 'split_tunnel_page.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 import 'update_ui.dart';
 import 'format.dart' show maskEmail;
 import 'widgets.dart' show openLink;
@@ -27,7 +29,7 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
-    return ListenableBuilder(
+    return ShownListenableBuilder(
       listenable: Listenable.merge([
         app.core,
         app.prefs,
@@ -310,9 +312,9 @@ class _EngineSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
-    return ListenableBuilder(
-      listenable: app.core,
-      builder: (context, _) => Scaffold(
+    return _SettingsStatus(
+      core: app.core,
+      builder: (context) => Scaffold(
         appBar: AppBar(title: Text(title)),
         body: SafeArea(
           top: false,
@@ -360,9 +362,9 @@ class AdvancedPage extends StatelessWidget {
                     title: name,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => ListenableBuilder(
-                          listenable: app.core,
-                          builder: (context, _) => Scaffold(
+                        builder: (_) => _SettingsStatus(
+                          core: app.core,
+                          builder: (context) => Scaffold(
                             appBar: AppBar(title: Text(name)),
                             body: SafeArea(
                               top: false,
@@ -479,4 +481,47 @@ class AboutPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rebuilds the engine's settings pages (a long page) only when what they
+/// show of the core changes: the connection to it, its modes, WARP in the
+/// build and the TUN service; not on every status poll.
+class _SettingsStatus extends StatefulWidget {
+  const _SettingsStatus({required this.core, required this.builder});
+  final CoreController core;
+  final WidgetBuilder builder;
+
+  @override
+  State<_SettingsStatus> createState() => _SettingsStatusState();
+}
+
+class _SettingsStatusState extends State<_SettingsStatus> {
+  late final view = Selected(
+    widget.core,
+    (CoreController c) => (
+      c.connected,
+      c.status?.systemProxy,
+      c.status?.systemProxySupported,
+      c.status?.tunSupported,
+      c.status?.warpAvailable,
+      c.status?.tun?.installed,
+      c.status?.tun?.programsSupported,
+      c.status?.tun?.state,
+      c.installingTun,
+      c.removingTun,
+      c.switchingProxy,
+    ),
+  );
+
+  @override
+  void dispose() {
+    view.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: view,
+    builder: (context, _, _) => widget.builder(context),
+  );
 }

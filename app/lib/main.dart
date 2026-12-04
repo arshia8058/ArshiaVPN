@@ -34,7 +34,6 @@ Future<void> main() async {
   final settings = await AppSettings.load(dataDir);
   if (settings.firstRun) settings.update(firstRun: false);
   final prefs = await UserPrefs.load(dataDir);
-  await AndroidCore.loadMode();
   final core = CoreController(
     AndroidCore(dataDir).connect,
     turnOn: AndroidCore.setOn,
@@ -77,6 +76,12 @@ Future<void> main() async {
   );
   runApp(
     VpnApp(core: core, settings: settings, prefs: prefs, history: history),
+  );
+  // The connection mode and the per-app routing are read after the first
+  // frame: the routing read lists the installed apps, which is slow and
+  // need not hold up the start. The screens follow the notifiers.
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(AndroidCore.loadMode().catchError((Object _) {})),
   );
 }
 

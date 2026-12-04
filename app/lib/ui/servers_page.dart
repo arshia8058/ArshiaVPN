@@ -11,6 +11,7 @@ import 'format.dart' show foldForSearch, formatAgo;
 import 'home_page.dart' show currentPlace;
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 import 'widgets.dart' show countryName;
 import 'world_map.dart';
 
@@ -32,8 +33,8 @@ class _ServersPageState extends State<ServersPage> {
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: Listenable.merge([app.catalog, app.prefs, app.core]),
+    return ShownListenableBuilder(
+      listenable: Listenable.merge([app.catalog, app.prefs, app.placeView]),
       builder: (context, _) {
         if (!_loadedOnce && app.core.connected) {
           _loadedOnce = true;
@@ -650,7 +651,7 @@ class _LocationSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([app.catalog, app.prefs, app.core]),
+      listenable: Listenable.merge([app.catalog, app.prefs, app.placeView]),
       builder: (context, _) {
         final s = S.of(context);
         final l = AppLocalizations.of(context);

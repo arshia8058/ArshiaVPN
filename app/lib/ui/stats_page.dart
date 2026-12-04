@@ -12,6 +12,7 @@ import 'history_page.dart';
 import 'home_page.dart' show VpnPhase, vpnPhase;
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 import 'widgets.dart' show warpOrange;
 
 /// Live speed, this session's totals, delay and stability, the data used
@@ -55,7 +56,7 @@ class _StatsPageState extends State<StatsPage> {
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
-    return ListenableBuilder(
+    return ShownListenableBuilder(
       listenable: Listenable.merge([app.stats, app.history, app.core]),
       builder: (context, _) {
         final stats = app.stats;

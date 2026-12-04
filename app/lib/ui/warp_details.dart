@@ -7,6 +7,7 @@ import '../engine/core_controller.dart';
 import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
+import 'visible_polling.dart';
 
 /// What WARP is doing, under its switch: a card with its state, the way
 /// the connection takes (this network's operator, WARP's Cloudflare data
@@ -21,25 +22,19 @@ class WarpDetails extends StatefulWidget {
   State<WarpDetails> createState() => _WarpDetailsState();
 }
 
-class _WarpDetailsState extends State<WarpDetails> {
+class _WarpDetailsState extends State<WarpDetails>
+    with VisiblePolling<WarpDetails> {
   WarpInfo? _info;
-  Timer? _timer;
   bool _testing = false;
   WarpTest? _test;
   String _testError = '';
 
+  /// Read every 3 seconds while shown and the app is in front.
   @override
-  void initState() {
-    super.initState();
-    _read();
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _read());
-  }
+  Duration get pollEvery => const Duration(seconds: 3);
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  void poll() => _read();
 
   Future<void> _read() async {
     try {

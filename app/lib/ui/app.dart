@@ -22,6 +22,7 @@ import 'settings_tab.dart';
 import 'stats_page.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 
 /// Everything the screens share: the engine, the app's preferences and the
 /// monitors. One per app run.
@@ -49,6 +50,55 @@ class ArshiaState {
 
   /// The Security Center's leak tests.
   final LeakMonitor leaks;
+
+  /// What the Servers tab shows of the core's status: it changes when the
+  /// place, the accounts or the connection to the core change, not on
+  /// every poll.
+  late final Selected<CoreController, (bool, int, String, String, String)>
+  placeView = _keep(
+    core,
+    (c) => (
+      c.connected,
+      c.status?.totalAccounts ?? -1,
+      c.status?.selection ?? '',
+      c.status?.proxy?.countryCode ?? '',
+      c.status?.selectionName ?? '',
+    ),
+  );
+
+  /// What the accounts page shows of the core: its accounts (read every
+  /// few polls), the ones busy, and the connection to the core.
+  late final Selected<CoreController, (Object?, String, bool)> accountsView =
+      _keep(
+        core,
+        (c) => (c.accounts, c.busyAccounts.join(','), c.connected),
+      );
+
+  /// The look of the app (the accent): the root rebuilds on it, not on
+  /// every saved preference (a favorite, a connection outcome).
+  late final Selected<UserPrefs, Accent> accentView = _keep(
+    prefs,
+    (p) => p.accent,
+  );
+
+  final _views = <ChangeNotifier>[];
+
+  Selected<L, T> _keep<L extends Listenable, T>(
+    L source,
+    T Function(L source) select,
+  ) {
+    final v = Selected<L, T>(source, select);
+    _views.add(v);
+    return v;
+  }
+
+  /// Ends the views made so far.
+  void disposeViews() {
+    for (final v in _views) {
+      v.dispose();
+    }
+    _views.clear();
+  }
 
   /// Turns the VPN on; asks for an account first when there is none.
   Future<void> connect(BuildContext context) async {
@@ -80,7 +130,7 @@ class ArshiaState {
   void openAccounts(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (context) => ListenableBuilder(
-        listenable: core,
+        listenable: accountsView,
         builder: (context, _) => Scaffold(
           appBar: AppBar(title: Text(S.of(context).account)),
           body: SafeArea(
@@ -155,12 +205,13 @@ class _VpnAppState extends State<VpnApp> {
     state.stats.dispose();
     state.catalog.dispose();
     state.leaks.dispose();
+    state.disposeViews();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.settings, state.prefs]),
+    listenable: Listenable.merge([widget.settings, state.accentView]),
     builder: (context, _) {
       final prefs = state.prefs;
       final lang = widget.settings.language;

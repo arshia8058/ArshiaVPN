@@ -13,6 +13,7 @@ import 'components.dart';
 import 'orbit.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 import 'update_ui.dart';
 import 'widgets.dart'
     show
@@ -58,7 +59,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
-    return ListenableBuilder(
+    return ShownListenableBuilder(
       listenable: Listenable.merge([
         app.core,
         app.stats,
@@ -318,9 +319,18 @@ class _Clock extends StatefulWidget {
 class _ClockState extends State<_Clock> {
   Timer? _t;
 
+  bool _shown = true;
+
   @override
   void initState() {
     super.initState();
+    AppVisibility.notifier.addListener(_sync);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shown = TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -330,12 +340,16 @@ class _ClockState extends State<_Clock> {
     _sync();
   }
 
+  /// Ticks only while running, on screen and with the app in front: a
+  /// hidden tab or a pocketed phone needs no clock each second.
   void _sync() {
-    if (widget.running && _t == null) {
+    if (!mounted) return;
+    final tick = widget.running && _shown && AppVisibility.notifier.value;
+    if (tick && _t == null) {
       _t = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted && TickerMode.valuesOf(context).enabled) setState(() {});
+        if (mounted) setState(() {});
       });
-    } else if (!widget.running) {
+    } else if (!tick) {
       _t?.cancel();
       _t = null;
     }
@@ -343,6 +357,7 @@ class _ClockState extends State<_Clock> {
 
   @override
   void dispose() {
+    AppVisibility.notifier.removeListener(_sync);
     _t?.cancel();
     super.dispose();
   }

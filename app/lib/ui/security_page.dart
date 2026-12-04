@@ -92,7 +92,7 @@ class _SecurityPageState extends State<SecurityPage>
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
-    return ListenableBuilder(
+    return ShownListenableBuilder(
       listenable: Listenable.merge([
         app.core,
         app.leaks,
