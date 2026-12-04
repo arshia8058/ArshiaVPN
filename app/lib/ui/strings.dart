@@ -416,6 +416,55 @@ class S {
   String get mode => _p('Mode', 'حالت');
   String get modeVpn => _p('VPN · every app', 'VPN · همه برنامه‌ها');
   String get modeProxy => _p('Local proxy only', 'فقط پراکسی محلی');
+  // Connection profiles.
+  String get profiles => _p('Connection profile', 'پروفایل اتصال');
+  String get profileCustom => _p('Custom', 'سفارشی');
+  String get profileBrowsing => _p('Browsing', 'وب‌گردی');
+  String get profileGaming => _p('Gaming', 'بازی');
+  String get profileDownload => _p('Download', 'دانلود');
+  String get profileBrowsingHint =>
+      _p('The engine\'s defaults.', 'تنظیمات پیش‌فرض موتور.');
+  String get profileGamingHint => _p(
+    'Lower delay: carries games\' and calls\' QUIC, tries IPv4 and IPv6 together, two sessions, and the location with the best Smart score.',
+    'تاخیر کمتر: QUIC بازی‌ها و تماس‌ها را عبور می‌دهد، IPv4 و IPv6 را هم‌زمان امتحان می‌کند، دو نشست، و مکانی با بهترین امتیاز هوشمند.',
+  );
+  String get profileDownloadHint => _p(
+    'More throughput: four parallel sessions to Mozilla; QUIC off so downloads use TCP.',
+    'سرعت بیشتر: چهار نشست موازی به موزیلا؛ QUIC خاموش تا دانلودها از TCP استفاده کنند.',
+  );
+  String get profileApply => _p('Apply', 'اعمال');
+  String get profileActive => _p('Active', 'فعال');
+  String get profileChanges => _p('What it changes', 'چه چیزی تغییر می‌کند');
+  String get profileNothing => _p(
+    'Already set: nothing to change.',
+    'از قبل تنظیم است؛ تغییری لازم نیست.',
+  );
+  String get profileRestart => _p(
+    'Applying restarts the engine: open connections drop for a moment.',
+    'اعمال، موتور را دوباره راه‌اندازی می‌کند: اتصال‌های باز لحظه‌ای قطع می‌شوند.',
+  );
+  String get profileSmartStep =>
+      _p('Location: the best Smart score', 'مکان: بهترین امتیاز هوشمند');
+  String profileApplied(String name) =>
+      _p('$name profile applied', 'پروفایل $name اعمال شد');
+  String get profileNote => _p(
+    'Each profile only sets the engine settings listed under it, which you can also change one by one in Settings › Advanced.',
+    'هر پروفایل فقط تنظیمات موتورِ فهرست‌شده زیر آن را تغییر می‌دهد که در تنظیمات › پیشرفته هم یکی‌یکی قابل تغییرند.',
+  );
+  String get settingTransport => _p('Transport', 'پروتکل انتقال');
+  String get settingIpVersion =>
+      _p('IP version to Mozilla', 'نسخه IP به موزیلا');
+  String get settingSessions => _p('Parallel sessions', 'نشست‌های موازی');
+  String get settingQuic =>
+      _p('Apps\' QUIC (UDP 443)', 'QUIC برنامه‌ها (UDP 443)');
+  String get valueOn => _p('carried', 'عبور');
+  String get valueOff => _p('refused (TCP)', 'رد (TCP)');
+  String get loadingSettings =>
+      _p('Reading the settings…', 'در حال خواندن تنظیمات…');
+  String get settingsUnavailable => _p(
+    'The engine\'s settings could not be read.',
+    'تنظیمات موتور خوانده نشد.',
+  );
   String get quickAll => _p('All apps', 'همه برنامه‌ها');
   String get quickSelected => _p('Selected apps', 'برنامه‌های منتخب');
   String get quickProxy => _p('Proxy only', 'فقط پراکسی');

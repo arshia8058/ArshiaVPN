@@ -11,6 +11,7 @@ import '../storage/prefs.dart';
 import 'app.dart';
 import 'automation_page.dart';
 import 'components.dart';
+import 'connection_profiles_page.dart';
 import 'settings_page.dart';
 import 'split_tunnel_page.dart';
 import 'strings.dart';
@@ -76,6 +77,11 @@ class SettingsTab extends StatelessWidget {
                       ? s.modeProxy
                       : s.modeVpn,
                   onTap: () => _pickMode(context),
+                ),
+                NavRow(
+                  key: const ValueKey('connection-profiles'),
+                  title: s.profiles,
+                  onTap: () => push(const ConnectionProfilesPage()),
                 ),
                 NavRow(
                   title: s.splitTunneling,

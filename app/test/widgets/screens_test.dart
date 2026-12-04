@@ -206,7 +206,12 @@ void main() {
     final aqua = find.byWidgetPredicate(
       (w) => w is Semantics && w.properties.label == 'aqua',
     );
-    await tester.ensureVisible(aqua);
+    // The swatches sit below the fold of a lazy ListView: scroll them in.
+    await tester.scrollUntilVisible(
+      aqua,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(aqua);
     await tester.pumpAndSettle();
