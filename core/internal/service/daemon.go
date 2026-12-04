@@ -189,7 +189,7 @@ type Daemon struct {
 	// while it is asked for (localauth.go).
 	localSession localSession
 	localLock    atomic.Bool
-	tun struct {
+	tun          struct {
 		mu             sync.Mutex
 		listener       net.Listener
 		status         *TunStatus

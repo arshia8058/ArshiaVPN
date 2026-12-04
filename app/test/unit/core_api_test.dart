@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arshia_vpn/engine/core_api.dart';
@@ -18,15 +19,16 @@ void main() {
       // A local fixture: unknown requests fail and nothing leaves loopback.
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((req) async {
-        if (req.method == 'GET' && req.uri.path == '/api/backup') {
+        if (req.method == 'POST' && req.uri.path == '/api/backup/export') {
           seen['token'] = req.headers.value('X-Local-Token');
+          seen['body'] = await utf8.decoder.bind(req).join();
           req.response
-            ..headers.contentType = ContentType('application', 'zip')
+            ..headers.contentType = ContentType('application', 'octet-stream')
             ..headers.set(
               'Content-Disposition',
-              'attachment; filename="Arman-VPN-backup-2026-11-06_19-26-03.zip"',
+              'attachment; filename="ArshiaVPN-backup-2026-11-06_19-26-03.avpnbackup"',
             )
-            ..add([0x50, 0x4b, 0x03, 0x04]);
+            ..add([0x41, 0x56, 0x50, 0x4e, 0x42, 0x41, 0x4b, 0x31, 0x01]);
           await req.response.close();
           return;
         }
@@ -197,14 +199,25 @@ void main() {
     });
 
     test('saves and takes in a backup', () async {
-      final file = await api.exportBackup();
+      final file = await api.exportBackup('correct horse');
       expect(seen['token'], 'secret-token');
-      expect(file.name, 'Arman-VPN-backup-2026-11-06_19-26-03.zip');
-      expect(file.bytes, [0x50, 0x4b, 0x03, 0x04]);
+      expect(jsonDecode(seen['body'] as String), {
+        'passphrase': 'correct horse',
+      });
+      expect(file.name, 'ArshiaVPN-backup-2026-11-06_19-26-03.avpnbackup');
+      expect(CoreApi.isEncryptedBackup(file.bytes), isTrue);
+      expect(
+        CoreApi.isEncryptedBackup(Uint8List.fromList([0x50, 0x4b, 3, 4])),
+        isFalse,
+      );
 
-      final contents = await api.inspectBackup(file.bytes);
+      final contents = await api.inspectBackup(
+        file.bytes,
+        passphrase: 'correct horse',
+      );
       expect(jsonDecode(seen['body'] as String), {
         'data': base64Encode(file.bytes),
+        'passphrase': 'correct horse',
       });
       expect(contents.accounts.map((a) => a.email), [
         'a@example.com',
@@ -213,7 +226,10 @@ void main() {
       expect(contents.accounts.first.hasPassword, isTrue);
       expect(contents.accounts.last.exists, isTrue);
 
-      final done = await api.importBackup(file.bytes);
+      final done = await api.importBackup(
+        file.bytes,
+        passphrase: 'correct horse',
+      );
       expect(seen['type'], 'application/json');
       expect(done.added + done.updated, 2);
     });

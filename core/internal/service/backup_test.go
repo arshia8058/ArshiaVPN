@@ -70,6 +70,9 @@ func TestBackupLeavesOutLargeAndRunFiles(t *testing.T) {
 	writeBackupTestFile(t, filepath.Join(dir, "update", "Arman-VPN.zip"), "update")
 	writeBackupTestFile(t, filepath.Join(dir, localTokenName), "token")
 	writeBackupTestFile(t, filepath.Join(dir, statusFileName), "{}")
+	writeBackupTestFile(t, filepath.Join(dir, "warp", "aether-masque.toml"), "identity")
+	writeBackupTestFile(t, filepath.Join(dir, sessionKeyName), "key")
+	writeBackupTestFile(t, filepath.Join(dir, "tun2socks.yml"), "login")
 
 	var buf bytes.Buffer
 	if err := d.writeBackup(&buf); err != nil {
@@ -83,7 +86,8 @@ func TestBackupLeavesOutLargeAndRunFiles(t *testing.T) {
 		}
 	}
 	for _, name := range names {
-		if strings.HasPrefix(name, "logs/") || strings.HasPrefix(name, "routing/") || strings.HasPrefix(name, "update/") || name == localTokenName || name == statusFileName {
+		if strings.HasPrefix(name, "logs/") || strings.HasPrefix(name, "routing/") || strings.HasPrefix(name, "update/") || name == localTokenName || name == statusFileName ||
+			strings.HasPrefix(name, "warp/") || name == sessionKeyName || name == "tun2socks.yml" {
 			t.Errorf("backup holds %s", name)
 		}
 	}
@@ -235,20 +239,36 @@ func TestBackupAPI(t *testing.T) {
 	from := newTestDaemon(t)
 	addTestAccount(t, from, "one")
 	c := newDashboardClient(t, from)
-	rec := c.do(http.MethodGet, "/api/backup", nil)
-	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/zip" ||
-		!strings.Contains(rec.Header().Get("Content-Disposition"), "Arman-VPN-backup-") {
-		t.Fatalf("export: %d %v", rec.Code, rec.Header())
+	// The plain export is gone: it carried the sign-in tokens readable.
+	if rec := c.do(http.MethodGet, "/api/backup", nil); rec.Code != http.StatusGone {
+		t.Fatalf("plain export: %d", rec.Code)
+	}
+	if rec := c.do(http.MethodPost, "/api/backup/export", map[string]string{"passphrase": "short"}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("a short passphrase: %d %s", rec.Code, rec.Body)
+	}
+	rec := c.do(http.MethodPost, "/api/backup/export", map[string]string{"passphrase": "correct horse"})
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/octet-stream" ||
+		!strings.Contains(rec.Header().Get("Content-Disposition"), "ArshiaVPN-backup-") {
+		t.Fatalf("export: %d %v %s", rec.Code, rec.Header(), rec.Body)
 	}
 	data := rec.Body.Bytes()
+	if !isEncryptedBackup(data) || bytes.Contains(data, []byte("refresh")) || bytes.Contains(data, []byte("accounts/")) {
+		t.Fatal("the export is not encrypted")
+	}
 
 	to := newTestDaemon(t)
 	c = newDashboardClient(t, to)
-	rec = c.do(http.MethodPost, "/api/backup/inspect", map[string][]byte{"data": data})
+	if rec := c.do(http.MethodPost, "/api/backup/inspect", map[string]any{"data": data}); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("inspect without the passphrase: %d %s", rec.Code, rec.Body)
+	}
+	if rec := c.do(http.MethodPost, "/api/backup/inspect", map[string]any{"data": data, "passphrase": "wrong horse"}); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("inspect with a wrong passphrase: %d %s", rec.Code, rec.Body)
+	}
+	rec = c.do(http.MethodPost, "/api/backup/inspect", map[string]any{"data": data, "passphrase": "correct horse"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("inspect: %d %s", rec.Code, rec.Body)
 	}
-	rec = c.do(http.MethodPost, "/api/backup/import", map[string][]byte{"data": data})
+	rec = c.do(http.MethodPost, "/api/backup/import", map[string]any{"data": data, "passphrase": "correct horse"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("import: %d %s", rec.Code, rec.Body)
 	}
@@ -259,5 +279,24 @@ func TestBackupAPI(t *testing.T) {
 	if rec := c.do(http.MethodPost, "/api/backup/import", map[string][]byte{"data": []byte("nope")}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("a bad file: %d %s", rec.Code, rec.Body)
 	}
+}
 
+// A plain zip made by an older version is still taken in, without a
+// passphrase.
+func TestBackupAPIOldPlainZip(t *testing.T) {
+	from := newTestDaemon(t)
+	addTestAccount(t, from, "one")
+	var buf bytes.Buffer
+	if err := from.writeBackup(&buf); err != nil {
+		t.Fatal(err)
+	}
+	to := newTestDaemon(t)
+	c := newDashboardClient(t, to)
+	if rec := c.do(http.MethodPost, "/api/backup/inspect", map[string][]byte{"data": buf.Bytes()}); rec.Code != http.StatusOK {
+		t.Fatalf("inspect: %d %s", rec.Code, rec.Body)
+	}
+	rec := c.do(http.MethodPost, "/api/backup/import", map[string]any{"data": buf.Bytes(), "passphrase": "ignored for a plain file"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("import: %d %s", rec.Code, rec.Body)
+	}
 }

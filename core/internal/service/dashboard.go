@@ -223,6 +223,7 @@ func (s *dashboardServer) handler() http.Handler {
 	mux.HandleFunc("POST /api/accounts/{id}/refresh", s.handleAccountRefresh)
 	mux.HandleFunc("DELETE /api/accounts/{id}", s.handleAccountRemove)
 	mux.HandleFunc("GET /api/backup", s.handleBackupExport)
+	mux.HandleFunc("POST /api/backup/export", s.handleBackupExportEncrypted)
 	mux.HandleFunc("POST /api/backup/inspect", s.handleBackupInspect)
 	mux.HandleFunc("POST /api/backup/import", s.handleBackupImport)
 
