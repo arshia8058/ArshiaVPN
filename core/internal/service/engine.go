@@ -111,6 +111,12 @@ func (d *Daemon) startEngine() (*proxyEngine, error) {
 	engine.routed = routed
 	socks := proxy.NewSOCKSServer(routed, config.HandshakeTimeout, config.IdleTimeout, cfg.Proxy.MaxConnections)
 	socks.Auth = proxy.SOCKSCredentials(cfg.Proxy.Username, cfg.Proxy.Password)
+	if socks.Auth == nil && hostIsLoopbackListen(cfg.Proxy.Listen) {
+		// No login of the user's: one made for this run while the VPN runs
+		// (localauth.go). Shared to the network without a login stays the
+		// user's choice, with the warning below.
+		socks.AuthFunc = d.localProxyAuth()
+	}
 	socks.Notices = d.notices
 	socks.Conns, socks.Transport = d.conns, engine.currentTransport
 	if socks.Auth == nil && !hostIsLoopbackListen(cfg.Proxy.Listen) {

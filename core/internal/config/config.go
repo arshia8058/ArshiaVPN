@@ -439,6 +439,43 @@ func Default() Config {
 	}
 }
 
+// ResetConnection is cfg with the connection's own settings back at their
+// defaults, for a user who changed them and no longer connects (the app's
+// Reset settings): how Mozilla is reached (transport, IP version, the
+// number of connections), what is done when Mozilla is blocked (WARP, the
+// relays, the ClientHello split, the edge address, the upstream proxy),
+// the DNS, the VPN interface's MTU and QUIC, and the routing lists (the
+// region's usual set). The addresses typed for a personal relay and an
+// upstream proxy stay, turned off. The user's own choices stay too: the
+// location, the routing region and rules, the
+// programs left out of the TUN, the local proxy's address and login, the
+// idle sleep, the accounts, the dashboard, the system proxy mode, and the
+// log detail.
+func ResetConnection(cfg Config) Config {
+	def := Default()
+	cfg.Proxy.Transport = def.Proxy.Transport
+	cfg.Proxy.IPVersion = def.Proxy.IPVersion
+	cfg.Proxy.UpstreamConnections = def.Proxy.UpstreamConnections
+	cfg.Proxy.MaxConnections = def.Proxy.MaxConnections
+	n := def.Network
+	n.APIRelay = cfg.Network.APIRelay
+	n.UpstreamProxyType = cfg.Network.UpstreamProxyType
+	n.UpstreamProxy = cfg.Network.UpstreamProxy
+	n.UpstreamProxyUsername = cfg.Network.UpstreamProxyUsername
+	n.UpstreamProxyPassword = cfg.Network.UpstreamProxyPassword
+	n.APIRelayEnabled = false
+	n.UpstreamProxyEnabled = false
+	cfg.Network = n
+	cfg.DNS = def.DNS
+	cfg.Tun.MTU = def.Tun.MTU
+	cfg.Tun.QUIC = def.Tun.QUIC
+	// The lists the rules read: the region's usual set (the region stays).
+	src := routing.RegionSource(cfg.Routing.Region)
+	cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL = src.GeoSiteURL, src.GeoIPURL
+	cfg.Routing.UpdateInterval = def.Routing.UpdateInterval
+	return cfg
+}
+
 // DefaultIdleSleep is how long the proxy waits without a connection
 // through Mozilla before it sleeps (proxy.idle_sleep).
 const DefaultIdleSleep = 15 * time.Minute
@@ -534,6 +571,12 @@ func Load(path string) (cfg Config, created bool, err error) {
 	// sites added to them reach an existing config too.
 	if followsDefaults(cfg.Routing.Warp, DefaultWarpRules) && !slices.Equal(cfg.Routing.Warp, DefaultWarpRules) {
 		cfg.Routing.Warp = append([]string(nil), DefaultWarpRules...)
+		rewrite = true
+	}
+	// The lists' unpinned defaults of earlier versions (a branch, or
+	// "latest") are the pinned ones now (routing/pins.go).
+	if site, ip := routing.PinnedURL(cfg.Routing.GeoSiteURL), routing.PinnedURL(cfg.Routing.GeoIPURL); site != cfg.Routing.GeoSiteURL || ip != cfg.Routing.GeoIPURL {
+		cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL = site, ip
 		rewrite = true
 	}
 	cfg.Network.UpstreamProxy = CleanUpstreamProxy(cfg.Network.UpstreamProxy)

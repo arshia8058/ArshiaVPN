@@ -1355,14 +1355,25 @@ async function pollSignIn(id) {
 
 $("#add-account").addEventListener("click", () => openSignIn());
 
-// The backup: the data folder as a zip file in the same layout (GET
-// /api/backup), and adding the accounts of one (POST /api/backup/inspect,
-// then /api/backup/import). The settings in a file taken in stay as they
-// are here.
+// The backup: the data folder as a zip file, encrypted with a passphrase
+// (POST /api/backup/export), and adding the accounts of one (POST
+// /api/backup/inspect, then /api/backup/import; an older plain zip is taken
+// too). The settings in a file taken in stay as they are here.
 async function saveBackup() {
   $("#backup-menu").open = false;
+  const passphrase = prompt("The backup holds your accounts' sign-in. Choose a passphrase (at least 8 characters) to encrypt it; without it the file cannot be opened.");
+  if (!passphrase) return;
+  if (prompt("Type the passphrase again") !== passphrase) {
+    toast("The passphrases differ", true);
+    return;
+  }
   try {
-    const response = await fetch("/api/backup", { credentials: "same-origin" });
+    const response = await fetch("/api/backup/export", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passphrase }),
+    });
     if (response.status === 401) {
       showLogin();
       return;
@@ -1372,7 +1383,7 @@ async function saveBackup() {
       try { data = await response.json(); } catch { /* empty body */ }
       throw new ApiError(response.status, (data && data.error) || response.statusText);
     }
-    const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "Arman-VPN-backup.zip";
+    const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "ArshiaVPN-backup.avpnbackup";
     const url = URL.createObjectURL(await response.blob());
     const link = el("a", { href: url, download: name });
     document.body.append(link);
@@ -1394,11 +1405,19 @@ function base64(buffer) {
 
 async function importBackup(file) {
   try {
-    const data = base64(await file.arrayBuffer());
-    const contents = await api("POST", "/api/backup/inspect", { data });
+    const buffer = await file.arrayBuffer();
+    const data = base64(buffer);
+    // An encrypted backup starts with "AVPNBAK1".
+    const encrypted = new TextDecoder().decode(new Uint8Array(buffer).subarray(0, 8)) === "AVPNBAK1";
+    let passphrase = "";
+    if (encrypted) {
+      passphrase = prompt("This backup is encrypted. Enter its passphrase") || "";
+      if (!passphrase) return;
+    }
+    const contents = await api("POST", "/api/backup/inspect", { data, passphrase });
     const lines = contents.accounts.map((a) => `• ${a.email}${a.exists ? " (already added: it takes the file's sign-in)" : ""}`);
     if (!confirm(`Add these accounts?\n\n${lines.join("\n")}`)) return;
-    const done = await api("POST", "/api/backup/import", { data });
+    const done = await api("POST", "/api/backup/import", { data, passphrase });
     const count = done.added + done.updated;
     toast(count === 1 ? "1 account added" : `${count} accounts added`);
     await loadAccounts();

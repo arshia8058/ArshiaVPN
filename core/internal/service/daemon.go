@@ -185,7 +185,11 @@ type Daemon struct {
 	// when this copy does not update itself (update.Supported).
 	Updater *update.Manager
 	// tun is the TUN mode's listener and state (tun.go).
-	tun struct {
+	// localSession is the local proxy's per-run login, and localLock is set
+	// while it is asked for (localauth.go).
+	localSession localSession
+	localLock    atomic.Bool
+	tun          struct {
 		mu             sync.Mutex
 		listener       net.Listener
 		status         *TunStatus
@@ -380,6 +384,10 @@ func (d *Daemon) Shutdown() {
 	}
 	d.stopWarpProvision()
 	warp.Default.Stop()
+	// The phone's process hosts the next start too: with the engine gone,
+	// that one must not take WARP for carrying the connections (it then
+	// never started the engine, and sent them to its closed port).
+	warpActive.Store(false)
 }
 
 // superviseEngine keeps the proxy engine running: it starts the engine,
@@ -600,7 +608,13 @@ func (d *Daemon) ProxyEndpoint() (addr, user, password string) {
 		}
 	}
 	// The login that engine's server was built with: a new one in the
-	// config takes effect when the engine restarts.
+	// config takes effect when the engine restarts. Without one, the
+	// per-run login while the VPN runs (localauth.go).
+	if engine.cfg.Proxy.Username == "" && hostIsLoopbackListen(engine.cfg.Proxy.Listen) {
+		if user, password, ok := d.localProxySession(); ok {
+			return addr, user, password
+		}
+	}
 	return addr, engine.cfg.Proxy.Username, engine.cfg.Proxy.Password
 }
 
@@ -625,6 +639,9 @@ func (d *Daemon) networkChange(up bool) {
 	netstate.SetLabel("") // another network: its operator is asked again
 	d.forgetOperator()
 	if !up {
+		// A WARP gateway search running now cannot succeed; it must not
+		// move on to a way that does not fit the next network.
+		warp.NoteNetworkLost()
 		return
 	}
 	// Another network: Mozilla's server's own address and the user's

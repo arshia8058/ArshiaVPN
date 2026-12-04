@@ -28,6 +28,13 @@ import (
 // what only this run uses (the local token, the status file). backup.json at
 // its root says what made it. The accounts' passwords travel too, with the
 // key that decrypts them (accounts/secret.key).
+//
+// The zip holds the accounts' sign-in tokens, so the app saves it only
+// encrypted with a passphrase the user types (backupcrypt.go, POST
+// /api/backup/export). A plain zip, made by an older version, is still taken
+// in. Left out besides: the WARP identity (warp/: one device's registration,
+// which two phones must not share), the dashboard's session key, and the
+// VPN's per-run tun2socks login.
 
 const (
 	backupInfoName = "backup.json"
@@ -41,12 +48,23 @@ const (
 
 // backupSkipped names the data folder's entries a backup leaves out.
 var backupSkipped = map[string]bool{
-	"logs":         true,
-	"routing":      true,
-	"update":       true,
-	statusFileName: true,
-	localTokenName: true,
+	"logs":            true,
+	"routing":         true,
+	"update":          true,
+	"warp":            true,
+	"tun2socks.yml":   true,
+	statusFileName:    true,
+	localTokenName:    true,
+	sessionKeyName:    true,
+	runningMarker:     true,
+	"crash-go.txt":    true,
+	"crash-app.txt":   true,
+	"android-log.txt": true,
 }
+
+// runningMarker is the diagnostic build's file that says the core runs
+// (mobile/diagnostic.go).
+const runningMarker = "core-running"
 
 // backupAccountFile matches an account file in a backup, at its root or
 // under one folder (a data folder zipped by hand), and captures its path
@@ -82,6 +100,12 @@ type backupContents struct {
 // backupFileName is the name a backup is saved under.
 func backupFileName(now time.Time) string {
 	return "Arman-VPN-backup-" + now.Format("2006-01-02_15-04-05") + ".zip"
+}
+
+// encryptedBackupFileName is the name an encrypted backup is saved under:
+// not a zip file, so not named as one.
+func encryptedBackupFileName(now time.Time) string {
+	return "ArshiaVPN-backup-" + now.Format("2006-01-02_15-04-05") + ".avpnbackup"
 }
 
 // writeBackup writes the data folder to w as a zip file.
@@ -321,24 +345,52 @@ func (d *Daemon) importBackup(data []byte) (added, updated int, err error) {
 	return added, updated, d.accountsChanged()
 }
 
-// handleBackupExport sends the data folder as a zip file (writeBackup).
+// handleBackupExport was the plain zip export (GET /api/backup). A plain
+// backup carries the accounts' sign-in tokens readable by anyone who gets
+// the file, so it is no longer made: the export takes a passphrase
+// (handleBackupExportEncrypted).
 func (s *dashboardServer) handleBackupExport(w http.ResponseWriter, r *http.Request) {
+	writeError(w, http.StatusGone, "a backup is now saved encrypted with a passphrase; update the app (POST /api/backup/export)")
+}
+
+// handleBackupExportEncrypted sends the data folder as a zip file
+// (writeBackup) encrypted with the passphrase in {"passphrase": "..."}.
+func (s *dashboardServer) handleBackupExportEncrypted(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	var in struct {
+		Passphrase string `json:"passphrase"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if err := checkBackupPassphrase(in.Passphrase); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	var buf bytes.Buffer
 	if err := s.d.writeBackup(&buf); err != nil {
 		writeError(w, http.StatusInternalServerError, "making the backup: "+err.Error())
 		return
 	}
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+backupFileName(time.Now())+`"`)
+	sealed, err := encryptBackup(buf.Bytes(), in.Passphrase)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "encrypting the backup: "+err.Error())
+		return
+	}
+	logx.Info("backup saved, encrypted accounts_file_size=%d", len(sealed))
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+encryptedBackupFileName(time.Now())+`"`)
 	w.Header().Set("Cache-Control", "no-store")
-	w.Write(buf.Bytes())
+	w.Write(sealed)
 }
 
-// readBackupRequest reads {"data": base64 of a backup's zip file}.
+// readBackupRequest reads {"data": base64 of a backup file, "passphrase":
+// its passphrase when encrypted} and gives the backup's zip.
 func readBackupRequest(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBackupSize/3*4+4096)
 	var in struct {
-		Data []byte `json:"data"`
+		Data       []byte `json:"data"`
+		Passphrase string `json:"passphrase"`
 	}
 	if !readJSON(w, r, &in) {
 		return nil, false
@@ -347,7 +399,17 @@ func readBackupRequest(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 		writeError(w, http.StatusBadRequest, "no backup file was sent")
 		return nil, false
 	}
-	return in.Data, true
+	plain, err := openBackupData(in.Data, in.Passphrase)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, errBackupNeedsPassphrase) || errors.Is(err, errBackupPassphrase) {
+			// The app asks for the passphrase (again) on this status.
+			status = http.StatusUnprocessableEntity
+		}
+		writeError(w, status, err.Error())
+		return nil, false
+	}
+	return plain, true
 }
 
 // handleBackupInspect says which accounts a backup holds.

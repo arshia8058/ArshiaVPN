@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 // extraRoots are root CAs the upstream servers chain to (GlobalSign Root
@@ -20,8 +19,16 @@ const (
 	// in place of the system one when present. Go reads only the latter.
 	apexCerts   = "/apex/com.android.conscrypt/cacerts"
 	systemCerts = "/system/etc/security/cacerts"
-	userCerts   = "/data/misc/keychain/certs-added"
 )
+
+// User-installed CAs are not trusted (security audit L3). The core carries
+// the Firefox Account sign-in (password and tokens) and Guardian; a CA a user
+// was talked or pushed (MDM) into installing would let its holder read them.
+// Android itself trusts user CAs in no app targeting API 24+ unless the app
+// asks (networkSecurityConfig), and the app's own Java/Dart side does not; the
+// core now behaves the same. Earlier versions added
+// /data/misc/keychain/certs-added, which is likely unreadable to apps under
+// SELinux anyway and ignored CAs the user had disabled.
 
 // useAndroidRoots points Go's certificate verification at the roots Android
 // trusts plus extraRoots, through SSL_CERT_DIR and SSL_CERT_FILE. Go reads
@@ -45,12 +52,11 @@ func useAndroidRoots(dataDir string) error {
 }
 
 // certDirs lists the directories Android trusts, as SSL_CERT_DIR wants
-// them: the updatable store when it exists, else the system one, and the
-// roots the user added.
+// them: the updatable store when it exists, else the system one. The roots
+// the user added are left out (see above).
 func certDirs(apex bool) string {
-	store := systemCerts
 	if apex {
-		store = apexCerts
+		return apexCerts
 	}
-	return strings.Join([]string{store, userCerts}, ":")
+	return systemCerts
 }

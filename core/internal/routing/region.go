@@ -42,8 +42,9 @@ var regionRules = map[string][]string{
 // October 2026), in v2ray's geosite format with the tag ir.
 const IranFile = "iran.dat"
 
-// IranFileURL is where IranFile comes from: its latest release.
-const IranFileURL = "https://github.com/bootmortis/iran-hosted-domains/releases/latest/download/iran.dat"
+// IranFileURL is where IranFile comes from: one release (iranFileTag,
+// pins.go), with its SHA-256 checked.
+const IranFileURL = "https://github.com/bootmortis/iran-hosted-domains/releases/download/" + iranFileTag + "/iran.dat"
 
 // ExtraFile is another geosite file that rules name (ext:FILE:TAG).
 type ExtraFile struct{ Name, URL string }

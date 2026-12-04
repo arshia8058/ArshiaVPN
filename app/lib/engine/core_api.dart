@@ -280,6 +280,11 @@ class CoreApi {
 
   Future<void> restartProxy() => _json('POST', '/api/proxy/restart', const {});
 
+  /// Puts the connection's settings back at their defaults; the accounts,
+  /// the location, the routing rules and the local proxy stay.
+  Future<void> resetConnectionSettings() =>
+      _json('POST', '/api/settings/reset', const {}, _slow);
+
   Future<void> activateAccount(String id) =>
       _json('POST', '/api/accounts/${_seg(id)}/activate', const {});
 
@@ -630,12 +635,19 @@ class CoreApi {
   }
 
   /// The backup file: the data folder (accounts and settings) as a zip,
-  /// and the name the core gives it.
-  Future<({String name, Uint8List bytes})> exportBackup() async {
-    final uri = endpoint.baseUri.replace(path: '/api/backup');
+  /// encrypted by the core with [passphrase] (POST /api/backup/export), and
+  /// the name the core gives it. The file signs in to the accounts, so it is
+  /// never saved unencrypted.
+  Future<({String name, Uint8List bytes})> exportBackup(
+    String passphrase,
+  ) async {
+    final uri = endpoint.baseUri.replace(path: '/api/backup/export');
     try {
-      final req = await _client.getUrl(uri).timeout(_slow);
-      req.headers.set('X-Local-Token', endpoint.token);
+      final req = await _client.postUrl(uri).timeout(_slow);
+      req.headers
+        ..set('X-Local-Token', endpoint.token)
+        ..contentType = ContentType.json;
+      req.write(jsonEncode({'passphrase': passphrase}));
       final res = await req.close().timeout(_slow);
       final bytes =
           (await res
@@ -655,7 +667,7 @@ class CoreApi {
       final disposition = res.headers.value('content-disposition') ?? '';
       final name =
           RegExp(r'filename="([^"]+)"').firstMatch(disposition)?.group(1) ??
-          'ArshiaVPN-backup.zip';
+          'ArshiaVPN-backup.avpnbackup';
       return (name: name, bytes: bytes);
     } on SocketException catch (e) {
       throw CoreUnavailable(
@@ -677,21 +689,43 @@ class CoreApi {
     }
   }
 
-  /// Which accounts a backup file holds; 400 when it is no backup.
-  Future<BackupContents> inspectBackup(Uint8List zip) async =>
-      BackupContents.fromJson(
-        await _json('POST', '/api/backup/inspect', {
-          'data': base64Encode(zip),
-        }, _slow),
-      );
+  /// Whether [file] is an encrypted backup (it starts with "AVPNBAK1"); an
+  /// older backup is a plain zip and needs no passphrase.
+  static bool isEncryptedBackup(Uint8List file) {
+    const magic = [0x41, 0x56, 0x50, 0x4e, 0x42, 0x41, 0x4b, 0x31];
+    if (file.length < magic.length) return false;
+    for (var i = 0; i < magic.length; i++) {
+      if (file[i] != magic[i]) return false;
+    }
+    return true;
+  }
+
+  /// The status the core answers when an encrypted backup's passphrase is
+  /// missing or wrong.
+  static const backupPassphraseStatus = 422;
+
+  /// Which accounts a backup file holds; 400 when it is no backup, 422
+  /// ([backupPassphraseStatus]) when its passphrase is missing or wrong.
+  Future<BackupContents> inspectBackup(
+    Uint8List file, {
+    String passphrase = '',
+  }) async => BackupContents.fromJson(
+    await _json('POST', '/api/backup/inspect', {
+      'data': base64Encode(file),
+      if (passphrase.isNotEmpty) 'passphrase': passphrase,
+    }, _slow),
+  );
 
   /// Adds the accounts of a backup file.
-  Future<BackupImported> importBackup(Uint8List zip) async =>
-      BackupImported.fromJson(
-        await _json('POST', '/api/backup/import', {
-          'data': base64Encode(zip),
-        }, _slow),
-      );
+  Future<BackupImported> importBackup(
+    Uint8List file, {
+    String passphrase = '',
+  }) async => BackupImported.fromJson(
+    await _json('POST', '/api/backup/import', {
+      'data': base64Encode(file),
+      if (passphrase.isNotEmpty) 'passphrase': passphrase,
+    }, _slow),
+  );
 
   /// A country's flag (SVG) by its two-letter code, from the core: built
   /// in there, or downloaded once and kept. Null when it has none.

@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
+	"strings"
 	"testing"
 )
 
@@ -40,10 +41,16 @@ func TestExtraRootsAreGlobalSignR46AndE46(t *testing.T) {
 }
 
 func TestCertDirsPreferTheUpdatableStore(t *testing.T) {
-	if got := certDirs(true); got != apexCerts+":"+userCerts {
+	if got := certDirs(true); got != apexCerts {
 		t.Fatal(got)
 	}
-	if got := certDirs(false); got != systemCerts+":"+userCerts {
+	if got := certDirs(false); got != systemCerts {
 		t.Fatal(got)
+	}
+	// No user-installed CA directory (security audit L3).
+	for _, apex := range []bool{true, false} {
+		if got := certDirs(apex); strings.Contains(got, "keychain") || strings.Contains(got, "cacerts-added") || strings.Contains(got, ":") {
+			t.Fatalf("user CAs trusted: %s", got)
+		}
 	}
 }

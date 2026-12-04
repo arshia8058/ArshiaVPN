@@ -2,6 +2,8 @@ package routing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,11 +24,22 @@ func (r rewriteTo) RoundTrip(req *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(out)
 }
 
+// pinAppList makes list region's pinned app list for the test.
+func pinAppList(t *testing.T, region, list string) {
+	t.Helper()
+	old := appListPins[region]
+	sum := sha256.Sum256([]byte(list))
+	appListPins[region] = hex.EncodeToString(sum[:])
+	t.Cleanup(func() { appListPins[region] = old })
+}
+
 func TestAppListDownloadKeepsPackageNames(t *testing.T) {
 	var asked string
+	const list = `{"country":"ir","apps":["cab.snapp.passenger","not a package","com.digikala"]}`
+	pinAppList(t, "ir", list)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = r.URL.Path
-		_, _ = w.Write([]byte(`{"country":"ir","apps":["cab.snapp.passenger","not a package","com.digikala"]}`))
+		_, _ = w.Write([]byte(list))
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
@@ -37,7 +50,7 @@ func TestAppListDownloadKeepsPackageNames(t *testing.T) {
 	if err := DownloadAppList(context.Background(), client, dir, "ir"); err != nil {
 		t.Fatal(err)
 	}
-	if asked != "/arman-org/android-direct-apps/main/dist/ir.json" {
+	if asked != "/arman-org/android-direct-apps/"+AppListCommit+"/dist/ir.json" {
 		t.Fatalf("asked for %q", asked)
 	}
 	got := ReadAppList(dir, "ir")
@@ -66,6 +79,7 @@ func TestAppListRefusesAPageWithoutPackages(t *testing.T) {
 // GitHub not answering, the list comes through jsDelivr.
 func TestAppListFallsBackToTheMirror(t *testing.T) {
 	var asked []string
+	pinAppList(t, "ru", `{"apps":["by.mtbank.Moby"]}`)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.URL.Path)
 		if !strings.HasPrefix(r.URL.Path, "/gh/") {
@@ -79,7 +93,7 @@ func TestAppListFallsBackToTheMirror(t *testing.T) {
 	if err := DownloadAppList(context.Background(), &http.Client{Transport: rewriteTo{srv}}, dir, "ru"); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(asked, " ") != "/arman-org/android-direct-apps/main/dist/ru.json /gh/arman-org/android-direct-apps@main/dist/ru.json" {
+	if strings.Join(asked, " ") != "/arman-org/android-direct-apps/"+AppListCommit+"/dist/ru.json /gh/arman-org/android-direct-apps@"+AppListCommit+"/dist/ru.json" {
 		t.Fatalf("asked %v", asked)
 	}
 	if got := ReadAppList(dir, "ru"); strings.Join(got, ",") != "by.mtbank.Moby" {

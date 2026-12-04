@@ -35,6 +35,11 @@ const (
 type SOCKSServer struct {
 	// Auth, when set, requires username/password authentication.
 	Auth *socksCredentials
+	// AuthFunc, when set and Auth is not, is asked at each new client for
+	// the login it must present (nil: none). It lets a login come and go
+	// while the server runs: the per-session one the core puts on the local
+	// proxy while the VPN (TUN) runs.
+	AuthFunc func() *socksCredentials
 	// Notices, when set, collects requests refused because of a limit, for
 	// the dashboard.
 	Notices *Notices
@@ -140,7 +145,7 @@ func (s *SOCKSServer) handleConn(conn net.Conn) {
 		s.serveHTTP(client, clientAddr, start)
 		return
 	}
-	command, target, replyCode, err := handshakeSOCKS5Request(client, s.Auth)
+	command, target, replyCode, err := handshakeSOCKS5Request(client, s.auth())
 	if err == nil && command == socksCmdUDP {
 		if s.handshakeTimeout > 0 {
 			_ = conn.SetDeadline(time.Time{})
@@ -225,6 +230,20 @@ func clientAffinityKey(addr net.Addr) string {
 
 // socksCredentials is the username and password clients must present.
 type socksCredentials struct{ username, password string }
+
+// Credentials is a login SOCKSCredentials makes, for SOCKSServer.AuthFunc.
+type Credentials = socksCredentials
+
+// auth is the login a new client must present now; nil for none.
+func (s *SOCKSServer) auth() *socksCredentials {
+	if s.Auth != nil {
+		return s.Auth
+	}
+	if s.AuthFunc != nil {
+		return s.AuthFunc()
+	}
+	return nil
+}
 
 func SOCKSCredentials(username, password string) *socksCredentials {
 	if username == "" {
