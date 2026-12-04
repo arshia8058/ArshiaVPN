@@ -13,6 +13,42 @@ import 'connections_view.dart';
 import 'format.dart';
 import 'widgets.dart';
 
+final _email = RegExp(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}');
+final _ipv4 = RegExp(
+  r'(?<![\d.])((?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d))'
+  r'\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.]*\d)',
+);
+final _ipv6 = RegExp(r'(?<![0-9A-Fa-f:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![0-9A-Fa-f:]|\.\d)');
+
+/// [text] (log lines) with emails and full IP addresses masked, for text
+/// that leaves the app ("Copy all"). An email keeps its first two letters
+/// (as the core masks it: `ha****@…`); an IPv4 address keeps its first two
+/// numbers (`203.0.x.x`) and an IPv6 address its first group (`2a02:…`).
+/// Loopback and unspecified addresses (127.x, 0.0.0.0, ::1, ::) are kept:
+/// they identify no one and show where the app listens.
+String redactLogForCopy(String text) {
+  var out = text.replaceAllMapped(_email, (m) {
+    final local = m[0]!.split('@').first;
+    return '${local.length <= 2 ? local : local.substring(0, 2)}****@…';
+  });
+  out = out.replaceAllMapped(_ipv4, (m) {
+    final ip = m[0]!;
+    if (ip.startsWith('127.') || ip == '0.0.0.0') return ip;
+    return '${m[1]}.x.x';
+  });
+  out = out.replaceAllMapped(_ipv6, (m) {
+    final ip = m[0]!;
+    final colons = ':'.allMatches(ip).length;
+    // Only real addresses: a "::" or all eight groups (a time like
+    // 12:34:56 is neither).
+    if (!ip.contains('::') && colons != 7) return ip;
+    if (ip == '::' || ip == '::1') return ip;
+    final first = ip.split(':').first;
+    return first.isEmpty ? '…' : '$first:…';
+  });
+  return out;
+}
+
 /// The core's live log: a level and text filter, auto-scroll,
 /// clear, and copy; on a computer also the proxy's connections, in a
 /// second tab. On a narrow screen (a phone) the tools take two rows: the
@@ -291,8 +327,15 @@ class _LogsPageState extends State<LogsPage> {
     onPressed: visible.isEmpty
         ? null
         : () {
+            // What leaves the app is redacted: emails and full IP addresses
+            // are masked in the copied text (the page itself still shows
+            // verbose logs in full). Flutter's Clipboard cannot mark a clip
+            // sensitive (ClipDescription.EXTRA_IS_SENSITIVE), so the text
+            // itself carries nothing that identifies the user.
             Clipboard.setData(
-              ClipboardData(text: visible.map(_line).join('\n')),
+              ClipboardData(
+                text: redactLogForCopy(visible.map(_line).join('\n')),
+              ),
             );
             showError(context, l.logsCopied);
           },
