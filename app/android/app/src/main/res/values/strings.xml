@@ -15,4 +15,7 @@
     <string name="notification_reconnecting">Reconnecting…</string>
     <string name="automation_channel">Auto-connect</string>
     <string name="automation_offer">Untrusted network: tap to connect ArshiaVPN</string>
+    <!-- After the VPN gave up retrying (CoreService.suggestOtherServer). -->
+    <string name="problem_channel">Connection problems</string>
+    <string name="notification_try_other_server">Couldn\'t connect. Open ArshiaVPN and try another server.</string>
 </resources>

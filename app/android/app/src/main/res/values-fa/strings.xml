@@ -14,4 +14,7 @@
     <string name="notification_reconnecting">در حال اتصال دوباره…</string>
     <string name="automation_channel">اتصال خودکار</string>
     <string name="automation_offer">شبکهٔ ناامن: برای اتصال ArshiaVPN ضربه بزنید</string>
+    <!-- After the VPN gave up retrying (CoreService.suggestOtherServer). -->
+    <string name="problem_channel">مشکلات اتصال</string>
+    <string name="notification_try_other_server">اتصال برقرار نشد. ArshiaVPN را باز کنید و سرور دیگری را امتحان کنید.</string>
 </resources>
