@@ -1,4 +1,4 @@
-# ArshiaVPN 2.3 — Architecture
+# ArshiaVPN — Architecture
 
 ArshiaVPN has exactly one VPN engine: the Mozilla/Firefox engine inherited from
 [armanlife/arman-vpn-client](https://github.com/armanlife/arman-vpn-client). Since 2.1 it has an optional **backup
@@ -70,8 +70,12 @@ flowchart TB
 
 ## Build and release
 
-`.github/workflows/android.yml`: `test` job (go vet/test, flutter analyze/test) → `android` job (gomobile bind,
-`flutter build apk` split + universal + debug, unsigned zipaligned copies via `scripts/strip_apk_signature.py`) →
-`release` job on `v*` tags only when release-key secrets exist. Otherwise the release is published with APKs signed
-outside CI. Version codes: `2.0.0+2002` → universal 2002, armeabi-v7a 3002, arm64-v8a 4002, x86_64 6002, all above
-1.0.0's (universal 1, arm64 2001).
+`.github/workflows/android.yml`: `test` job (go vet/test, staticcheck, flutter analyze/test) and `govulncheck` job
+(core) → `android` job (gomobile bind; a debug APK first, kept only as the `ArshiaVPN-android-debug` artifact; then
+`flutter build apk` split + universal release, with the release key written just before that step and deleted in an
+`always()` step right after it; unsigned zipaligned copies via `scripts/strip_apk_signature.py`) → `release` job on
+`v*` tags only when release-key secrets exist; it publishes only the release APKs and `SHA256SUMS.txt`, never the
+debug APK. Otherwise the release is published with APKs signed outside CI. Every action is pinned to a full commit
+SHA; `.github/dependabot.yml` proposes weekly updates for actions, Go modules and pub packages. Version codes: since
+2.3.1 every APK of a release has pubspec's build number (`force-version-code-ignoring-abi=true`), so any of them
+installs over any earlier release; CI fails a build whose APKs disagree or whose build number is not above 6300.

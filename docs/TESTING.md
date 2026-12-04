@@ -1,4 +1,4 @@
-# ArshiaVPN 2.3 — Testing
+# ArshiaVPN — Testing
 
 What is checked automatically, and what has **not** been checked yet because it needs a real phone and a Firefox
 Account. Nothing in this list is claimed as working on a device until someone has tried it there.
