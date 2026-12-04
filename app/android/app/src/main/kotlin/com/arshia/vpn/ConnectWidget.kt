@@ -32,23 +32,35 @@ class ConnectWidget : AppWidgetProvider() {
     class Toggle : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != ACTION_TOGGLE) return
-            // The same steps as QuickTile.onClick.
+            // The same steps as QuickTile.onClick, off the main thread (the
+            // core's start reads its files; a broadcast has 10 s), with the
+            // broadcast kept alive until they end.
+            val app = context.applicationContext
             if (CoreService.on) {
-                CoreService.turnOff(context)
-            } else if (CoreService.usesVpn(context) && VpnService.prepare(context) != null) {
+                CoreService.turnOff(app)
+                updateAll(app)
+                return
+            }
+            if (CoreService.usesVpn(app) && VpnService.prepare(app) != null) {
                 // The VPN permission is asked in the app.
-                openApp(context)
-            } else {
+                openApp(app)
+                updateAll(app)
+                return
+            }
+            val pending = goAsync()
+            CoreService.background {
                 try {
-                    CoreService.turnOn(context)
+                    CoreService.turnOn(app)
                 } catch (e: Exception) {
-                    // Android refused to start the service from here: the app
-                    // opens, and its button turns it on.
+                    // Android refused to start the service from here (nothing
+                    // was turned on): the app opens, and its button turns it on.
                     Log.w(TAG, "starting the service failed; opening the app", e)
-                    openApp(context)
+                    openApp(app)
+                } finally {
+                    updateAll(app)
+                    pending.finish()
                 }
             }
-            updateAll(context)
         }
 
         private fun openApp(context: Context) {

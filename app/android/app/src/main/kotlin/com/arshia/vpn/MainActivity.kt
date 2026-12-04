@@ -3,6 +3,7 @@ package com.arshia.vpn
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
@@ -13,7 +14,11 @@ import android.graphics.Canvas
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
+import android.util.Log
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import android.net.Uri
@@ -42,6 +47,15 @@ class MainActivity : FlutterActivity() {
     private var updateChannel: MethodChannel? = null
     /** Waits for the user's answer to the VPN permission. */
     private var pendingOn: Result? = null
+
+    /**
+     * The VPN permission's dialog is open for a Connect. Kept across the
+     * activity being made again (a configuration change the manifest does
+     * not list, or the process ended while the dialog was open): the new
+     * activity gets the answer, and pendingOn, the old engine's call, is
+     * gone; without this an allowed VPN was never turned on.
+     */
+    private var askingVpn = false
     // A backup waiting for the place the user picks to save it.
     private var pendingSave: Pair<ByteArray, Result>? = null
     // A backup being picked to open.
@@ -51,19 +65,48 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         holdPhoneUpright(resources.configuration)
+        askingVpn = savedInstanceState?.getBoolean(STATE_ASKING_VPN) == true
+        // Before the engine reads it (launchAction).
+        intent?.let { dropForeignConnect(it) }
         super.onCreate(savedInstanceState)
         removeOtherCards()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_ASKING_VPN, askingVpn)
     }
 
     /** A tile long-press returns an already open UI to its home page. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        dropForeignConnect(intent)
         setIntent(intent)
         if (intent.action == TileService.ACTION_QS_TILE_PREFERENCES) {
             androidChannel?.invokeMethod("openHome", null)
         }
         if (intent.action == ACTION_CONNECT) {
             androidChannel?.invokeMethod("connect", null)
+        }
+    }
+
+    /**
+     * A connect asked by another app (security audit L1): this activity is
+     * exported (the launcher needs it), so any app could send ACTION_CONNECT
+     * and connect the VPN. Only the app's own intent (connectIntent, behind
+     * an immutable PendingIntent) carries the token; any other opens the app
+     * as the launcher does, without connecting.
+     */
+    private fun dropForeignConnect(intent: Intent) {
+        if (intent.action == ACTION_CONNECT && !isOwnConnect(this, intent)) {
+            Log.w(TAG, "a connect from outside the app was ignored")
+            intent.action = Intent.ACTION_MAIN
+        }
+        // Checked once: the token goes no further (the engine, a later recreation).
+        try {
+            intent.removeExtra(EXTRA_CONNECT_TOKEN)
+        } catch (e: Exception) {
+            // Extras another app made that do not unpack.
         }
     }
 
@@ -125,6 +168,8 @@ class MainActivity : FlutterActivity() {
                 "dashboardAddress" -> result.success(com.arshia.vpn.core.mobile.Mobile.dashboardAddress())
                 "setOn" -> {
                     if (call.argument<Boolean>("on") != true) {
+                        // Only the stop here; the core's side runs on the
+                        // service's control thread, not this one.
                         CoreService.turnOff(this)
                         result.success(null)
                     } else {
@@ -137,17 +182,33 @@ class MainActivity : FlutterActivity() {
                         } else {
                             pendingOn?.error("vpn_denied", "superseded", null)
                             pendingOn = result
-                            startActivityForResult(consent, VPN_REQUEST)
+                            askingVpn = true
+                            try {
+                                startActivityForResult(consent, VPN_REQUEST)
+                            } catch (e: ActivityNotFoundException) {
+                                pendingOn = null
+                                askingVpn = false
+                                result.error("vpn_denied", "this device cannot allow a VPN", null)
+                            }
                         }
                     }
                 }
                 "isRunning" -> result.success(com.arshia.vpn.core.mobile.Mobile.running())
+                // Why the VPN last went off, and its retries (CoreService.serviceState).
+                "serviceState" -> result.success(CoreService.serviceState(this))
+                // A setting the VPN interface takes only when set up again (tun.mtu).
+                "applyTunnelSettings" -> {
+                    CoreService.reconnect(this)
+                    result.success(null)
+                }
                 // Opened from the auto-connect notification: the UI connects.
                 "launchAction" -> {
                     result.success(intent?.action)
                     if (intent?.action == ACTION_CONNECT) intent?.action = Intent.ACTION_MAIN
                 }
-                "protectionInfo" -> result.success(
+                // Off the main thread: the Wi-Fi's name and the networks are
+                // binder calls, read every few seconds while the page shows.
+                "protectionInfo" -> inBackground(result) {
                     mapOf(
                         "sdk" to Build.VERSION.SDK_INT,
                         "vpn_permission" to (VpnService.prepare(this) == null),
@@ -161,8 +222,8 @@ class MainActivity : FlutterActivity() {
                         "dns_server" to if (CoreService.tunnelUp) "172.19.0.2" else "",
                         "location_permission" to Automation.hasLocation(this),
                         "network" to Automation.network(this),
-                    ),
-                )
+                    )
+                }
                 "openVpnSettings" -> {
                     try {
                         startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
@@ -184,6 +245,10 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "setAutomation" -> {
+                    // The auto-connect's offer is a notification (Android 13+ asks).
+                    if (call.argument<Boolean>("untrusted_wifi") == true || call.argument<Boolean>("mobile_data") == true) {
+                        askForNotifications()
+                    }
                     Automation.configure(
                         this,
                         untrustedWifi = call.argument<Boolean>("untrusted_wifi") == true,
@@ -424,12 +489,21 @@ class MainActivity : FlutterActivity() {
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
-    private fun turnOn(result: Result) {
-        try {
-            CoreService.turnOn(this)
-            result.success(null)
-        } catch (e: Exception) {
-            result.error("start_failed", e.message, null)
+    /**
+     * Turns the VPN on off the main thread (the core's start reads its
+     * files, and a hung core must not freeze the UI); [result] is answered
+     * on it, or nothing when the call came from an engine no longer there.
+     */
+    private fun turnOn(result: Result?) {
+        val app = applicationContext
+        CoreService.background {
+            try {
+                CoreService.turnOn(app)
+                main.post { result?.success(null) }
+            } catch (e: Exception) {
+                Log.w(TAG, "turning the VPN on failed", e)
+                main.post { result?.error("start_failed", e.message, null) }
+            }
         }
     }
 
@@ -445,8 +519,16 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (requestCode != VPN_REQUEST) return
-        val result = pendingOn ?: return
+        val asked = askingVpn
+        askingVpn = false
+        val result = pendingOn
         pendingOn = null
+        if (result == null) {
+            // Asked by an activity made again since (askingVpn): the user
+            // allowed it for a Connect, so it connects; the new UI sees it.
+            if (asked && resultCode == RESULT_OK) turnOn(null)
+            return
+        }
         if (resultCode == RESULT_OK) turnOn(result) else result.error("vpn_denied", "the VPN was not allowed", null)
     }
 
@@ -525,7 +607,9 @@ class MainActivity : FlutterActivity() {
         // for the core (up to 15 s, and the WARP backup's engine), so not on
         // the UI thread.
         if (isFinishing && !CoreService.on) {
-            Thread({ CoreService.stopCore() }, "stop-core").start()
+            // In order with the service's own changes: a Connect a moment
+            // before is not cut by this stop.
+            CoreService.stopCoreLater()
         }
         // This activity's thread goes with it; the next one has its own.
         worker.shutdown()
@@ -541,7 +625,44 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        private const val TAG = "MainActivity"
         const val ACTION_CONNECT = "com.arshia.vpn.CONNECT"
+        private const val EXTRA_CONNECT_TOKEN = "com.arshia.vpn.extra.CONNECT_TOKEN"
+        private const val STATE_ASKING_VPN = "asking_vpn"
+        private const val LAUNCH_PREFS = "launch"
+        private const val CONNECT_TOKEN = "connect_token"
+
+        /**
+         * The app's own intent to open and connect (the auto-connect
+         * notification): it carries a token only this app knows, kept in
+         * its private storage, so another app cannot make one.
+         */
+        fun connectIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_CONNECT)
+                .putExtra(EXTRA_CONNECT_TOKEN, connectToken(context))
+
+        /** Whether [intent] is the app's own connect (connectIntent). */
+        fun isOwnConnect(context: Context, intent: Intent): Boolean {
+            if (intent.action != ACTION_CONNECT) return false
+            val given = try {
+                intent.getStringExtra(EXTRA_CONNECT_TOKEN)
+            } catch (e: Exception) {
+                // Extras another app made that do not unpack.
+                null
+            } ?: return false
+            return MessageDigest.isEqual(given.toByteArray(), connectToken(context).toByteArray())
+        }
+
+        @Synchronized
+        private fun connectToken(context: Context): String {
+            val prefs = context.getSharedPreferences(LAUNCH_PREFS, Context.MODE_PRIVATE)
+            prefs.getString(CONNECT_TOKEN, null)?.let { return it }
+            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            val token = Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE)
+            prefs.edit().putString(CONNECT_TOKEN, token).commit()
+            return token
+        }
         private const val LOCATION_REQUEST = 10
         private const val VPN_REQUEST = 7
         private const val SAVE_REQUEST = 8
