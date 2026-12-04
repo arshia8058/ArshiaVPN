@@ -1,6 +1,94 @@
 # Changelog
 
-## Unreleased (3.0.0)
+## 3.0.0 (unreleased)
+
+Not released yet: this is the integration of four lines of work (CI, core, Android service, app). Everything below
+passes go vet/test and flutter analyze/test, and the APKs build in CI, but **none of it has been tried on a phone
+yet** (see "Not yet tested on a device" at the end).
+
+### Connection / اتصال
+
+- **en:** The Android service no longer works on the main thread: status polling and the watchdog run on their own
+  thread, and every call into the core has a time limit, so a hung core is restarted instead of freezing the app.
+  Start, stop, tunnel and network changes run in order on one control thread.
+- **en:** Reconnecting is bounded (5 s to 120 s apart, at most 8 tries in 10 minutes), pauses while there is no
+  network and resumes when it comes back. When the tries are spent, a notification and Home suggest another server.
+- **en:** Home says why the VPN went off when it was not you (Android ended it, another VPN took over, the engine
+  hung, reconnecting gave up, …), with a "Change server" button when the engine hung or reconnecting gave up.
+- **en:** Always-on VPN and Android's restarts start the VPN properly; the foreground service starts before the
+  engine, and when Android refuses it the engine stays off and the reason is kept.
+- **en:** Network changes are debounced (2.5 s) and the tunnel is rebuilt when the MTU changes. A connection test
+  that fails within 20 s of a network switch is retried every 3 s.
+- **en:** Ports from the upstream engine 1.0.22: Android 11 and older no longer crash the first time the WARP backup
+  starts (pidfd probe guarded); a WARP engine stuck without a tunnel is restarted; Go crash output is kept for the
+  next start; a clear "DNS" sign-in error when only the configured DNS servers fail; upstream-proxy detection and
+  ping fixes.
+- **en:** Settings › Connection › Reset connection settings puts transport, IP version, connections, network, DNS,
+  MTU/QUIC and the region's routing lists back to their defaults; accounts, location, routing rules and the local
+  proxy's address and login stay.
+- **en:** Connection profiles (Settings): Browsing, Gaming and Download. Each one changes only settings the engine
+  really reads (transport, IP version, number of connections, QUIC); Gaming also picks the location with the best
+  Smart score. The page shows what will change and whether the engine restarts.
+- **en:** Smart selection also weighs delay variation and failed tests from this session (from 3 tests on), keeps
+  results for 10 minutes, and no longer stays stuck after a cancelled test.
+- **en:** The Quick Settings tile and the widget switch off the main thread. A trusted Wi-Fi whose name Android hides
+  never auto-connects.
+- **fa:** سرویس اندروید دیگر روی رشته‌ی اصلی کار نمی‌کند و هر درخواست به موتور محدودیت زمانی دارد؛ موتوری که گیر کند
+  دوباره راه‌اندازی می‌شود و برنامه هنگ نمی‌کند.
+- **fa:** اتصال دوباره محدود است (۵ تا ۱۲۰ ثانیه فاصله، حداکثر ۸ بار در ۱۰ دقیقه) و بدون اینترنت صبر می‌کند. وقتی
+  تلاش‌ها تمام شود، نوتیفیکیشن و صفحه‌ی اصلی سرور دیگری پیشنهاد می‌کنند.
+- **fa:** صفحه‌ی اصلی می‌گوید وی‌پی‌ان چرا خاموش شد (وقتی کار شما نبوده) و اگر موتور گیر کرده یا اتصال دوباره ناموفق
+  بوده، دکمه‌ی «تغییر سرور» دارد.
+- **fa:** VPN همیشه‌روشن اندروید درست کار می‌کند؛ تغییر شبکه با تأخیر ۲٫۵ ثانیه اعمال می‌شود و تست ناموفق در ۲۰ ثانیه‌ی
+  اول بعد از تغییر شبکه دوباره امتحان می‌شود.
+- **fa:** از موتور اصلی ۱.۰.۲۲: رفع کرش اندروید ۱۱ و قدیمی‌تر در اولین اجرای WARP، راه‌اندازی دوباره‌ی WARP بدون تونل،
+  نگه‌داشتن گزارش کرش، و خطای روشن «DNS» در ورود.
+- **fa:** «بازنشانی تنظیمات اتصال» در تنظیمات › اتصال؛ حساب‌ها، مکان، قوانین مسیریابی و پروکسی محلی دست نمی‌خورند.
+- **fa:** پروفایل‌های اتصال (مرور، بازی، دانلود) فقط تنظیماتی را عوض می‌کنند که موتور واقعاً می‌خواند؛ «بازی» بهترین
+  مکان هوشمند را هم انتخاب می‌کند.
+- **fa:** انتخاب هوشمند نوسان تأخیر و تست‌های ناموفق را هم حساب می‌کند و بعد از لغو تست گیر نمی‌کند.
+- **fa:** کاشی تنظیمات سریع و ویجت بیرون از رشته‌ی اصلی کار می‌کنند و Wi-Fi مورد اعتماد با نام پنهان خودکار وصل نمی‌شود.
+
+### Security / امنیت
+
+- **en:** While the VPN runs, the local proxy (127.0.0.1:10810) asks for a login made for that run, so other apps on
+  the phone cannot use it (unless you set your own login, or use proxy-only mode). The updater and the leak test use
+  it. The WARP backup's local port is random on Android.
+- **en:** Backups are encrypted with a passphrase you choose (scrypt + AES-256-GCM, `.avpnbackup`). Old plain backups
+  still import. The backup also leaves out the WARP identity and the dashboard key.
+- **en:** The routing lists are downloaded from fixed versions and checked against a SHA-256; a list that does not
+  match is refused and the old one kept. The region's apps are no longer added to the bypass by themselves: add them
+  with "Suggested apps" (automatic suggestions are off by default).
+- **en:** The engine no longer trusts user-installed certificates on Android, like the rest of the app.
+- **en:** Only ArshiaVPN's own notification can connect through the CONNECT action; another app only opens it.
+  Turning the VPN off from the tile or the notification needs the phone unlocked (Android 12+).
+- **en:** Security Center runs real leak tests (public IP, IPv6, DNS through the tunnel); an unknown result never
+  counts as a pass, and it warns when split tunnelling leaves apps outside the VPN.
+- **fa:** تا وقتی وی‌پی‌ان روشن است، پروکسی محلی یک رمز مخصوص همان اجرا می‌خواهد تا برنامه‌های دیگر گوشی نتوانند از آن
+  استفاده کنند؛ پورت WARP روی اندروید تصادفی است.
+- **fa:** پشتیبان با رمزی که خودتان انتخاب می‌کنید رمزگذاری می‌شود (`.avpnbackup`)؛ پشتیبان‌های قدیمی همچنان وارد
+  می‌شوند.
+- **fa:** فهرست‌های مسیریابی از نسخه‌ی ثابت دانلود و با SHA-256 بررسی می‌شوند؛ برنامه‌های منطقه دیگر خودبه‌خود به
+  فهرست عبور اضافه نمی‌شوند (با «برنامه‌های پیشنهادی» اضافه کنید).
+- **fa:** موتور دیگر به گواهی‌های نصب‌شده توسط کاربر اعتماد نمی‌کند؛ فقط نوتیفیکیشن خود برنامه می‌تواند وصل کند و خاموش
+  کردن از کاشی یا نوتیفیکیشن قفل‌گشایی می‌خواهد.
+- **fa:** مرکز امنیت تست نشت واقعی دارد (IP عمومی، IPv6، DNS) و نتیجه‌ی نامعلوم هرگز «سالم» حساب نمی‌شود.
+
+### App / برنامه
+
+- **en:** Home has a quick switch between all apps, selected apps and proxy only, and the server card says the
+  quality in words.
+- **en:** Stats label estimates honestly (stability, variation, HTTPS response time), the 30-day chart shows days
+  without traffic as zero, and monthly totals use the Persian calendar in Persian.
+- **en:** Hidden tabs no longer rebuild on every status poll and page timers stop in the background, for less battery
+  use.
+- **en:** After an in-app update, the VPN reconnects off the main thread.
+- **fa:** صفحه‌ی اصلی کلید سریع حالت (همه‌ی برنامه‌ها / برنامه‌های انتخابی / فقط پروکسی) دارد و کیفیت سرور را با کلمه
+  می‌گوید.
+- **fa:** آمار برچسب‌های دقیق‌تر دارد، نمودار ۳۰ روزه روزهای بدون ترافیک را صفر نشان می‌دهد و جمع ماهانه در فارسی
+  شمسی است.
+- **fa:** زبانه‌های پنهان با هر به‌روزرسانی وضعیت دوباره ساخته نمی‌شوند و تایمرها در پس‌زمینه متوقف می‌شوند.
+- **fa:** بعد از به‌روزرسانی داخل برنامه، اتصال دوباره بیرون از رشته‌ی اصلی انجام می‌شود.
 
 ### Release / انتشار
 
@@ -35,6 +123,18 @@
   `FOREGROUND_SERVICE_DATA_SYNC`, show 2.5.0 and the history through 2.5.0, say that the "shared relay" switch does
   nothing in builds from this repository, and no longer state an unverifiable hev-socks5-tunnel version.
 - **fa:** README و سایت درباره‌ی به‌روزرسانی داخل برنامه، مجوزها، نسخه‌ی ۲.۵.۰ و گزینه‌ی «رله‌ی اشتراکی» اصلاح شدند.
+
+### Not yet tested on a device / هنوز روی گوشی تست نشده
+
+- **en:** Tested by unit and widget tests and by CI's build only. Still to check on real phones: the service's
+  reconnect, watchdog and always-on start; the stop reason on Home after a real failure; the per-run proxy login
+  with the updater and leak test; encrypted backup export/import; the pinned routing list downloads; the tile,
+  widget and notification on Android 12+ (unlock); trusted Wi-Fi with a hidden SSID; the WARP pidfd guard on
+  Android 11 and older; the reconnect after an in-app update; and the connection profiles' real effect on speed.
+- **fa:** فقط با تست‌های خودکار و ساخت CI بررسی شده است. هنوز باید روی گوشی واقعی امتحان شود: اتصال دوباره و
+  نگهبان سرویس، دلیل خاموش شدن در صفحه‌ی اصلی، رمز پروکسی محلی، پشتیبان رمزگذاری‌شده، دانلود فهرست‌های مسیریابی،
+  کاشی/ویجت/نوتیفیکیشن در اندروید ۱۲ به بالا، Wi-Fi با نام پنهان، WARP در اندروید ۱۱ و قدیمی‌تر، اتصال بعد از
+  به‌روزرسانی، و اثر واقعی پروفایل‌های اتصال.
 
 ## 2.5.0 — 2026-12-04
 
