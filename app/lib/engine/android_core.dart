@@ -90,6 +90,126 @@ class AppRouting {
   ].join('|');
 }
 
+/// Why the VPN service last went off (CoreService.kt, STOP_*), as Android's
+/// side knows it: kept until the next start, so Home can say it after the
+/// retries are spent, instead of a reason that a retry cleared.
+enum ServiceStop {
+  /// The user turned it off (the app, the tile, the widget, the notification).
+  user,
+
+  /// Android ended the service while it was on.
+  system,
+
+  /// Another VPN took over, or the user ended it in Android's settings.
+  revoked,
+
+  /// Android refused the foreground service (a background start, Android 12+).
+  fgsRefused,
+
+  /// The core did not start.
+  startFailed,
+
+  /// The VPN permission is missing (revoked since).
+  noPermission,
+
+  /// The VPN interface could not be set up.
+  tunnelFailed,
+
+  /// The VPN's tunnel ended by itself.
+  tunnelEnded,
+
+  /// The core stopped by itself.
+  coreStopped,
+
+  /// The core stopped answering and restarting it did not help.
+  coreHung,
+
+  /// The core gave the connect up, and reconnecting is off.
+  connectFailed,
+
+  /// The retries were spent: another server may work.
+  gaveUp,
+
+  /// A reason this version does not know.
+  other;
+
+  static ServiceStop? parse(String? code) => switch (code) {
+    null || '' => null,
+    'user' => user,
+    'system' => system,
+    'revoked' => revoked,
+    'fgs_refused' => fgsRefused,
+    'start_failed' => startFailed,
+    'no_permission' => noPermission,
+    'tunnel_failed' => tunnelFailed,
+    'tunnel_ended' => tunnelEnded,
+    'core_stopped' => coreStopped,
+    'core_hung' => coreHung,
+    'connect_failed' => connectFailed,
+    'gave_up' => gaveUp,
+    _ => other,
+  };
+
+  /// Not the user's doing: worth showing on Home while the VPN is off.
+  bool get unexpected => this != user;
+}
+
+/// The VPN service's own state (CoreService.serviceState): whether it runs,
+/// whether the core confirmed the tunnel (never assumed), why it last went
+/// off, and the reconnects spent.
+@immutable
+class ServiceState {
+  const ServiceState({
+    required this.on,
+    required this.connected,
+    this.stop,
+    this.stopDetail = '',
+    this.stoppedAt,
+    this.reconnectAttempt = 0,
+    this.reconnectMax = 0,
+    this.waitingForNetwork = false,
+  });
+
+  factory ServiceState.fromMap(Map<Object?, Object?> m) {
+    int number(Object? v) => v is num ? v.toInt() : 0;
+    final at = number(m['stop_at']);
+    final on = m['on'] == true;
+    return ServiceState(
+      on: on,
+      // Connected only as the core confirmed it, and only while on.
+      connected: on && m['connected'] == true,
+      stop: ServiceStop.parse(m['stop_reason'] as String?),
+      stopDetail: (m['stop_detail'] as String?) ?? '',
+      stoppedAt: at > 0 ? DateTime.fromMillisecondsSinceEpoch(at) : null,
+      reconnectAttempt: number(m['reconnect_attempt']),
+      reconnectMax: number(m['reconnect_max']),
+      waitingForNetwork: m['waiting_for_network'] == true,
+    );
+  }
+
+  final bool on;
+  final bool connected;
+
+  /// Why it last went off; null when it was started since, or never stopped.
+  final ServiceStop? stop;
+  final String stopDetail;
+  final DateTime? stoppedAt;
+
+  /// Reconnects tried since the connection last worked, of [reconnectMax].
+  final int reconnectAttempt;
+  final int reconnectMax;
+
+  /// The connect was given up with no network; the network coming back
+  /// tries again.
+  final bool waitingForNetwork;
+
+  /// Off, for a reason that was not the user's: Home may say why.
+  bool get stoppedUnexpectedly => !on && (stop?.unexpected ?? false);
+
+  /// Reconnecting now, as "2 of 8".
+  bool get reconnecting => on && !connected && reconnectAttempt > 0;
+}
+
 /// The user did not allow the app to set up a VPN.
 class VpnNotAllowed implements Exception {
   const VpnNotAllowed();
@@ -186,6 +306,31 @@ class AndroidCore {
     } on PlatformException catch (e) {
       if (e.code == 'vpn_denied') throw const VpnNotAllowed();
       throw CoreApiException(0, e.message ?? e.code);
+    }
+  }
+
+  /// The VPN service's state, with why it last went off; null when Android
+  /// could not be asked.
+  static Future<ServiceState?> serviceState() async {
+    try {
+      final m = await _channel.invokeMapMethod<Object?, Object?>(
+        'serviceState',
+      );
+      return m == null ? null : ServiceState.fromMap(m);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Sets a running VPN's interface up again with the current settings
+  /// (tun.mtu after a save, which the service also notices by itself).
+  static Future<void> applyTunnelSettings() async {
+    try {
+      await _channel.invokeMethod<void>('applyTunnelSettings');
+    } on PlatformException {
+      // The VPN is off: the next connect takes the settings.
     }
   }
 
