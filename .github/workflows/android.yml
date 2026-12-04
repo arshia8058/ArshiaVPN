@@ -13,9 +13,16 @@
 # runner's throwaway debug key (installable, but a later build signed with a
 # different key cannot update it in place), and a tag does not publish them.
 #
-# Artifacts: ArshiaVPN-android (the built APKs plus a debug APK) and
+# Artifacts: ArshiaVPN-android (the release APKs and SHA256SUMS.txt: exactly
+# what a tag publishes), ArshiaVPN-android-debug (a debuggable arm64-v8a
+# build for testing; never published in a release) and
 # ArshiaVPN-android-unsigned (universal and arm64-v8a release APKs with the
 # signature removed and zipaligned, to sign outside CI with apksigner).
+#
+# The release key exists on the runner only during the release build step
+# (written just before it, deleted in an always() step right after it).
+# Every action is pinned to a full commit SHA; Dependabot
+# (.github/dependabot.yml) proposes updates.
 name: Android
 
 on:
@@ -80,6 +87,23 @@ jobs:
           flutter analyze
           flutter test
 
+  govulncheck:
+    # Known vulnerabilities in the core's Go dependencies and standard
+    # library that its code actually reaches. A separate job: a new advisory
+    # shows up here without blocking the build or a release.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: govulncheck
+        working-directory: core
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
   android:
     needs: test
     runs-on: ubuntu-24.04
@@ -114,7 +138,37 @@ jobs:
           go install "golang.org/x/mobile/cmd/gomobile@$GOMOBILE_VERSION" "golang.org/x/mobile/cmd/gobind@$GOMOBILE_VERSION"
       - name: WARP engine
         uses: ./.github/actions/warp-engine
+      - name: Core library and app packages
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          module="$(sed -n 's/^module //p' core/go.mod)"
+          minapi="$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' app/android/app/build.gradle.kts)"
+          mkdir -p app/android/app/libs out debug
+          (cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -javapkg=com.arshia.vpn.core -trimpath \
+            -ldflags "-s -w -X $module/internal/version.Current=$VERSION" \
+            -o ../app/android/app/libs/core.aar ./mobile)
+          cd app
+          flutter pub get
+      - name: Debug APK (CI artifact only)
+        # A debug build (debuggable, the runner's debug key, arm64-v8a) for
+        # testing on a device. It is never published in a release: it is
+        # debuggable and imports settings from external storage. It is built
+        # before the release key is on disk, which also fetches Gradle's
+        # plugins and dependencies without the key present. Its intermediates
+        # go afterwards: the disk is small.
+        working-directory: app
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION="$VERSION"
+          cp build/app/outputs/flutter-apk/app-debug.apk "../debug/ArshiaVPN-$VERSION-debug.apk"
+          rm -rf build/app/intermediates build/app/tmp
+          df -h .
       - name: Release key
+        # Written only for the next step (the release build) and removed
+        # right after it, whatever happens.
+        id: key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -122,42 +176,42 @@ jobs:
         run: |
           if [ -z "$KEYSTORE" ]; then
             echo "::warning::no release key secrets: the APKs are signed with the runner's debug key"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          umask 077
           printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
           printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$PASSWORD" "${ALIAS:-arshiavpn}" "$PASSWORD" > app/android/key.properties
-      - name: Build
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Build release APKs
+        working-directory: app
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          v='${{ needs.test.outputs.version }}'
-          module="$(sed -n 's/^module //p' core/go.mod)"
-          minapi="$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' app/android/app/build.gradle.kts)"
-          mkdir -p app/android/app/libs out
-          (cd core && gomobile bind -target=android -androidapi "${minapi:-26}" -javapkg=com.arshia.vpn.core -trimpath \
-            -ldflags "-s -w -X $module/internal/version.Current=$v" \
-            -o ../app/android/app/libs/core.aar ./mobile)
-          cd app
-          flutter pub get
-          flutter build apk --release --split-per-abi --dart-define=APP_VERSION=$v
+          v="$VERSION"
+          flutter build apk --release --split-per-abi --dart-define=APP_VERSION="$v"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/ArshiaVPN-$v-$abi.apk"
           done
-          flutter build apk --release --dart-define=APP_VERSION=$v
+          flutter build apk --release --dart-define=APP_VERSION="$v"
           cp build/app/outputs/flutter-apk/app-release.apk "../out/ArshiaVPN-$v-universal.apk"
           cp build/app/outputs/flutter-apk/app-release.apk ../out/ArshiaVPN.apk
-          # A debug build (debuggable, debug key, arm64-v8a) for testing on a
-          # device. The release intermediates go first: the disk is small.
-          rm -rf build/app/intermediates build/app/tmp
-          df -h .
-          flutter build apk --debug --target-platform android-arm64 --dart-define=APP_VERSION=$v
-          cp build/app/outputs/flutter-apk/app-debug.apk "../out/ArshiaVPN-$v-debug.apk"
-          cd ../out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
+          cd ../out && sha256sum -- *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Remove the key
+        if: always()
+        run: |
+          rm -f app/android/release.jks app/android/key.properties
+          # The Gradle daemon read the passwords; it does not outlive the build.
+          if [ -x app/android/gradlew ]; then (cd app/android && ./gradlew --stop) || true; fi
       - name: Unsigned release APKs
         # The release APKs with every signature removed and zipaligned, for
         # signing outside CI (apksigner sign --ks ...). Kept as a separate
         # artifact.
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          v='${{ needs.test.outputs.version }}'
+          v="$VERSION"
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           mkdir -p unsigned
           for abi in universal arm64-v8a; do
@@ -169,12 +223,20 @@ jobs:
               echo "::error::unsigned/ArshiaVPN-$v-$abi-unsigned.apk still has a signature"; exit 1
             fi
           done
-          cd unsigned && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
+          cd unsigned && sha256sum -- *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Verify APK
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+          SIGNED: ${{ steps.key.outputs.signed }}
         run: |
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          v="$VERSION"
+          # Only release APKs go to the release (the debug APK is a separate
+          # artifact).
+          for f in out/*-debug*; do
+            if [ -e "$f" ]; then echo "::error::a debug APK is in out/: $f"; exit 1; fi
+          done
           # The WARP backup's engine is in every APK, for its ABI.
-          v='${{ needs.test.outputs.version }}'
           n="$(unzip -l out/ArshiaVPN.apk | grep -cE "lib/(arm64-v8a|armeabi-v7a|x86_64)/libaether.so")"
           if [ "$n" != 3 ]; then echo "::error::the universal APK has $n of 3 WARP engines"; exit 1; fi
           unzip -l "out/ArshiaVPN-$v-arm64-v8a.apk" | grep -q "lib/arm64-v8a/libaether.so"
@@ -196,7 +258,7 @@ jobs:
           # (UpdateInstaller.kt, OFFICIAL_CERT_SHA256). With the release key
           # here, every APK must carry it, or the release could never update
           # an installed copy.
-          if [ -f app/android/key.properties ]; then
+          if [ "$SIGNED" = true ]; then
             pin="$(sed -n 's/.*OFFICIAL_CERT_SHA256 = "\([0-9a-f]*\)".*/\1/p' app/android/app/src/main/kotlin/com/arshia/vpn/UpdateInstaller.kt)"
             [ ${#pin} = 64 ] || { echo "::error::OFFICIAL_CERT_SHA256 not found in UpdateInstaller.kt"; exit 1; }
             for f in out/ArshiaVPN-$v-universal.apk out/ArshiaVPN-$v-arm64-v8a.apk out/ArshiaVPN-$v-armeabi-v7a.apk out/ArshiaVPN-$v-x86_64.apk out/ArshiaVPN.apk; do
@@ -206,13 +268,15 @@ jobs:
             done
             echo "every release APK carries the official certificate $pin"
           fi
-      - name: Remove the key
-        if: always()
-        run: rm -f app/android/release.jks app/android/key.properties
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ArshiaVPN-android
           path: out/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ArshiaVPN-android-debug
+          path: debug/*
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -295,5 +359,7 @@ jobs:
           names = {a["name"] for a in r["assets"]}
           need = {f"ArshiaVPN-{v}-universal.apk", f"ArshiaVPN-{v}-arm64-v8a.apk", "SHA256SUMS.txt"}
           assert need <= names, f"missing {need - names}"
+          debug = sorted(n for n in names if "-debug" in n)
+          assert not debug, f"debug APK in the release: {debug}"
           print("release ok for the in-app update:", sorted(names))
           PY
