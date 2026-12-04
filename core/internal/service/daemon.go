@@ -380,6 +380,10 @@ func (d *Daemon) Shutdown() {
 	}
 	d.stopWarpProvision()
 	warp.Default.Stop()
+	// The phone's process hosts the next start too: with the engine gone,
+	// that one must not take WARP for carrying the connections (it then
+	// never started the engine, and sent them to its closed port).
+	warpActive.Store(false)
 }
 
 // superviseEngine keeps the proxy engine running: it starts the engine,
@@ -625,6 +629,9 @@ func (d *Daemon) networkChange(up bool) {
 	netstate.SetLabel("") // another network: its operator is asked again
 	d.forgetOperator()
 	if !up {
+		// A WARP gateway search running now cannot succeed; it must not
+		// move on to a way that does not fit the next network.
+		warp.NoteNetworkLost()
 		return
 	}
 	// Another network: Mozilla's server's own address and the user's

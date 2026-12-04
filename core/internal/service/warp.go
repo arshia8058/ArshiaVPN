@@ -100,6 +100,12 @@ func warpRoute(n config.Network) (kind, address, username, password string, viaW
 // connection fails (and from the start on a network that needed it).
 func (d *Daemon) connectWithWarp(ctx context.Context, connect func() (*proxy.Controller, error)) (*proxy.Controller, error) {
 	n := d.config().Network
+	if warpWanted(n) && warpActive.Load() && !warp.Default.Ready() {
+		// The engine carries the connections but has no tunnel: it may be
+		// stuck in a search on a way that does not fit this network. It
+		// starts again from what worked on the network, as after a start.
+		resetWarp(n, "it has no tunnel")
+	}
 	if !warpWanted(n) || warpActive.Load() {
 		return connect()
 	}
@@ -181,6 +187,20 @@ func dropWarp(n config.Network) {
 		logx.Warn("WARP: going back to direct connections failed err=%s", logx.Err(err))
 	}
 	logx.Info("WARP: connections go directly again")
+}
+
+// resetWarp stops the engine and sends the connections directly until WARP
+// is started again (the next connection decides).
+func resetWarp(n config.Network, why string) {
+	if warp.Default.Address() == "" && !warpActive.Load() {
+		return
+	}
+	logx.Info("WARP: stopping it; %s", why)
+	warpActive.Store(false)
+	warp.Default.Stop()
+	if err := configureAPIRelay(n); err != nil {
+		logx.Warn("WARP: going back to direct connections failed err=%s", logx.Err(err))
+	}
 }
 
 // operatorLookup is how long the operator lookup may take.
@@ -542,6 +562,10 @@ func (d *Daemon) connectWarpOnly(ctx context.Context, e *proxyEngine) (*proxy.Co
 	n := d.config().Network
 	warpStarting.Store(true)
 	defer warpStarting.Store(false)
+	if warp.Default.Address() != "" && !warp.Default.Ready() {
+		// Running without a tunnel (see connectWithWarp): from the start.
+		resetWarp(n, "it has no tunnel")
+	}
 	if _, err := d.startWarp(ctx); err != nil {
 		return nil, err
 	}
