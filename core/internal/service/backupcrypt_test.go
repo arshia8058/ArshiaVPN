@@ -68,3 +68,36 @@ func TestOpenBackupDataPlain(t *testing.T) {
 		t.Fatalf("%q %v", got, err)
 	}
 }
+
+// A file's scrypt parameters are bounded together, not one by one: each in
+// its range could still ask for 4 GiB (logN 20, r 32) and crash the phone
+// before the passphrase was even checked.
+func TestBackupCostBound(t *testing.T) {
+	if !backupCostAllowed(backupScryptLogN, backupScryptR, backupScryptP) {
+		t.Fatal("the app's own parameters are refused")
+	}
+	for _, c := range []struct{ logN, r, p int }{
+		{20, 32, 1}, // 4 GiB
+		{20, 8, 1},  // 1 GiB
+		{17, 8, 1},  // 128 MiB: allowed alone ...
+		{18, 8, 1},  // 256 MiB
+		{15, 32, 1}, // 128 MiB ...
+		{17, 8, 16}, // ... but not 16 times
+		{9, 8, 1},
+		{15, 0, 1},
+		{15, 8, 0},
+	} {
+		allowed := backupCostAllowed(c.logN, c.r, c.p)
+		want := c == struct{ logN, r, p int }{17, 8, 1} || c == struct{ logN, r, p int }{15, 32, 1}
+		if allowed != want {
+			t.Errorf("logN=%d r=%d p=%d: allowed=%v, want %v", c.logN, c.r, c.p, allowed, want)
+		}
+	}
+	// A file asking for 4 GiB is refused as damaged, before scrypt runs.
+	sealed, _ := encryptBackup([]byte("x"), "correct horse battery")
+	i := len(backupMagic)
+	sealed[i+1], sealed[i+2] = 20, 32
+	if _, err := decryptBackup(sealed, "correct horse battery"); err == nil || errors.Is(err, errBackupPassphrase) {
+		t.Fatalf("a 4 GiB file: %v", err)
+	}
+}

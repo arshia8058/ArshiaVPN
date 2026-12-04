@@ -41,9 +41,14 @@ const (
 	backupScryptLogN = 15
 	backupScryptR    = 8
 	backupScryptP    = 1
-	// backupMaxLogN bounds what a file may ask for when it is opened, so a
-	// crafted file cannot make the phone spend gigabytes.
+	// backupMaxLogN, backupMaxMemory and backupMaxWork bound what a file
+	// may ask for when it is opened, so a crafted file cannot make the phone
+	// spend gigabytes (scrypt takes 128*r*N bytes: logN 20 with r 32 alone
+	// was 4 GiB) or minutes. The memory is 4 times what a backup made here
+	// needs, the work 16 times.
 	backupMaxLogN    = 20
+	backupMaxMemory  = 128 << 20
+	backupMaxWork    = 16 * 128 * backupScryptR << backupScryptLogN
 	backupSaltSize   = 16
 	backupHeaderSize = len(backupMagic) + 4 + backupSaltSize + 12
 	// minBackupPassphrase is the shortest passphrase taken, in characters.
@@ -69,6 +74,18 @@ func checkBackupPassphrase(passphrase string) error {
 		return fmt.Errorf("the passphrase must be at least %d characters", minBackupPassphrase)
 	}
 	return nil
+}
+
+// backupCostAllowed reports whether scrypt parameters read from a file are
+// within what the app opens: each in its range, and the memory (128*r*N
+// bytes) and the work (p times that) within backupMaxMemory and
+// backupMaxWork.
+func backupCostAllowed(logN, r, p int) bool {
+	if logN < 10 || logN > backupMaxLogN || r < 1 || r > 32 || p < 1 || p > 16 {
+		return false
+	}
+	memory := int64(128*r) << logN
+	return memory <= backupMaxMemory && int64(p)*memory <= backupMaxWork
 }
 
 func backupKey(passphrase string, salt []byte, logN, r, p int) ([]byte, error) {
@@ -117,7 +134,7 @@ func decryptBackup(data []byte, passphrase string) ([]byte, error) {
 	header := data[:backupHeaderSize]
 	i := len(backupMagic)
 	kdf, logN, r, p := header[i], int(header[i+1]), int(header[i+2]), int(header[i+3])
-	if kdf != backupKDFScrypt || logN < 10 || logN > backupMaxLogN || r < 1 || r > 32 || p < 1 || p > 16 {
+	if kdf != backupKDFScrypt || !backupCostAllowed(logN, r, p) {
 		return nil, errors.New("this backup was made by a newer version of the app, or is damaged")
 	}
 	salt := header[i+4 : i+4+backupSaltSize]

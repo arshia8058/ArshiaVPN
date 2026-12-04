@@ -55,7 +55,8 @@ yet** (see "Not yet tested on a device" at the end).
   the phone cannot use it (unless you set your own login, or use proxy-only mode). The updater and the leak test use
   it. The WARP backup's local port is random on Android.
 - **en:** Backups are encrypted with a passphrase you choose (scrypt + AES-256-GCM, `.avpnbackup`). Old plain backups
-  still import. The backup also leaves out the WARP identity and the dashboard key.
+  still import. The backup also leaves out the WARP identity and the dashboard key. Opening a backup bounds scrypt's
+  memory (128 MiB) and work together, so a crafted file cannot ask for gigabytes and crash the app.
 - **en:** The routing lists are downloaded from fixed versions and checked against a SHA-256; a list that does not
   match is refused and the old one kept. The region's apps are no longer added to the bypass by themselves: add them
   with "Suggested apps" (automatic suggestions are off by default).
@@ -67,7 +68,8 @@ yet** (see "Not yet tested on a device" at the end).
 - **fa:** تا وقتی وی‌پی‌ان روشن است، پروکسی محلی یک رمز مخصوص همان اجرا می‌خواهد تا برنامه‌های دیگر گوشی نتوانند از آن
   استفاده کنند؛ پورت WARP روی اندروید تصادفی است.
 - **fa:** پشتیبان با رمزی که خودتان انتخاب می‌کنید رمزگذاری می‌شود (`.avpnbackup`)؛ پشتیبان‌های قدیمی همچنان وارد
-  می‌شوند.
+  می‌شوند. باز کردن پشتیبان حافظه‌ی scrypt را محدود می‌کند تا فایل دستکاری‌شده نتواند گیگابایت‌ها حافظه بخواهد و برنامه را
+  ببندد.
 - **fa:** فهرست‌های مسیریابی از نسخه‌ی ثابت دانلود و با SHA-256 بررسی می‌شوند؛ برنامه‌های منطقه دیگر خودبه‌خود به
   فهرست عبور اضافه نمی‌شوند (با «برنامه‌های پیشنهادی» اضافه کنید).
 - **fa:** موتور دیگر به گواهی‌های نصب‌شده توسط کاربر اعتماد نمی‌کند؛ فقط نوتیفیکیشن خود برنامه می‌تواند وصل کند و خاموش
