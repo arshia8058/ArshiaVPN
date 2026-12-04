@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The in-app update: Android's installer, which asks the user to
+         confirm, and only after they allow "Install unknown apps" for
+         ArshiaVPN in Android's settings. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- The apps a user can route: also the system's, which have no icon
          (Google Play services, the download manager). The app is not on
          Google Play, whose rules limit this permission. -->
@@ -111,6 +115,10 @@
             android:exported="false" />
         <!-- Automation: network changes (a PendingIntent callback) and restarts. -->
         <receiver android:name=".NetworkReceiver" android:exported="false" />
+        <!-- The installer's answers to an in-app update (a PendingIntent). -->
+        <receiver
+            android:name=".UpdateInstaller$StatusReceiver"
+            android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -39,6 +39,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  */
 class MainActivity : FlutterActivity() {
     private var androidChannel: MethodChannel? = null
+    private var updateChannel: MethodChannel? = null
     /** Waits for the user's answer to the VPN permission. */
     private var pendingOn: Result? = null
     // A backup waiting for the place the user picks to save it.
@@ -111,6 +112,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app/android")
         androidChannel = channel
+        // The in-app update (UpdateInstaller.kt).
+        val updates = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app/update")
+        updateChannel = updates
+        UpdateInstaller.attach(this, updates)
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "dataDir" -> result.success(CoreService.dataDir(this).absolutePath)
@@ -502,6 +507,8 @@ class MainActivity : FlutterActivity() {
         } ?: uri.lastPathSegment ?: ""
 
     override fun onDestroy() {
+        updateChannel?.let { UpdateInstaller.detach(it) }
+        updateChannel = null
         // A call waiting on a system dialog this activity no longer owns is
         // answered here: without it the app waits on a future that can never
         // complete, and its button looks dead. (The decoupled launcher API

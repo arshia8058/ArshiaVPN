@@ -2,7 +2,7 @@ name: arshia_vpn
 description: "ArshiaVPN — Android client for the Go VPN core"
 publish_to: 'none'
 
-version: 2.3.1+23100
+version: 2.4.0+24000
 
 environment:
   sdk: ^3.13.5

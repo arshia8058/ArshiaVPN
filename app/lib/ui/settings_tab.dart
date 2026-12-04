@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
 import '../engine/android_core.dart';
+import '../engine/app_updater.dart';
 import '../l10n/app_localizations.dart';
 import '../storage/prefs.dart';
 import 'app.dart';
@@ -13,6 +14,7 @@ import 'settings_page.dart';
 import 'split_tunnel_page.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'update_ui.dart';
 import 'format.dart' show maskEmail;
 import 'widgets.dart' show openLink;
 
@@ -183,6 +185,17 @@ class SettingsTab extends StatelessWidget {
                   title: s.advanced,
                   onTap: () => push(const AdvancedPage()),
                 ),
+                if (AppUpdater.instance case final u?)
+                  ListenableBuilder(
+                    listenable: u,
+                    builder: (context, _) => NavRow(
+                      title: s.updates,
+                      value: u.hasUpdate
+                          ? '${s.newBadge} · ${s.n(u.latest!.version)}'
+                          : s.n(u.current),
+                      onTap: () => push(const UpdatesPage()),
+                    ),
+                  ),
                 NavRow(title: s.about, onTap: () => push(const AboutPage())),
               ],
             ),

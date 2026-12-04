@@ -440,4 +440,134 @@ class S {
     'مرور خصوصی روی شبکه رمزگذاری‌شده موزیلا، با یک حساب رایگان فایرفاکس.',
   );
   String get getStarted => _p('Get started', 'شروع');
+
+  // In-app updates.
+  String get updates => _p('Updates', 'به‌روزرسانی');
+  String get updateTitle =>
+      _p('A new ArshiaVPN is out', 'نسخه جدید ArshiaVPN منتشر شد');
+  String updateVersions(String newV, String cur) => _p(
+    'Version ${n(newV)} · you have ${n(cur)}',
+    'نسخه ${n(newV)} · نسخه فعلی شما ${n(cur)}',
+  );
+  String get downloadInstall => _p('Download and install', 'دانلود و نصب');
+  String get resumeDownload => _p('Resume download', 'ادامه دانلود');
+  String get install => _p('Install', 'نصب');
+  String get whatsNew => _p('What\'s new', 'تغییرات');
+  String get moreNotes => _p('All changes', 'همه تغییرات');
+  String get closeNotice => _p('Close', 'بستن');
+  String get readyToDownload => _p('Ready to download', 'آماده دانلود');
+  String get downloading => _p('Downloading…', 'در حال دانلود…');
+  String downloadingPercent(int p) =>
+      _p('Downloading: ${n(p)}%', 'در حال دانلود: ${n(p)}٪');
+  String sizeOf(String done, String total) =>
+      _p('${n(done)} of ${n(total)}', '${n(done)} از ${n(total)}');
+  String get downloadComplete => _p('Download complete', 'دانلود کامل شد');
+  String get downloadCancelled => _p(
+    'Download cancelled. It continues where it stopped.',
+    'دانلود لغو شد. دفعه بعد از همان‌جا ادامه می‌دهد.',
+  );
+  String get downloadFailed => _p('Download failed', 'دانلود ناموفق بود');
+  String get verifyingFile =>
+      _p('Checking the file…', 'در حال بررسی صحت فایل…');
+  String get readyToInstall =>
+      _p('Checked and ready to install', 'فایل بررسی شد و آماده نصب است');
+  String get installing => _p(
+    'Confirm the install in Android\'s window',
+    'نصب را در پنجره اندروید تایید کنید',
+  );
+  String get installPermissionTitle =>
+      _p('Allow installing the update', 'اجازه نصب به‌روزرسانی');
+  String get installPermissionBody => _p(
+    'Android installs updates from ArshiaVPN only if you allow it: turn on "Allow from this source" for ArshiaVPN, then come back. The update continues by itself.',
+    'اندروید فقط با اجازه شما به‌روزرسانی را از ArshiaVPN نصب می‌کند: گزینه «مجاز از این منبع» را برای ArshiaVPN روشن کنید و برگردید. نصب خودش ادامه پیدا می‌کند.',
+  );
+  String get openInstallSettings => _p('Open settings', 'باز کردن تنظیمات');
+  String get vpnInstallNote => _p(
+    'The VPN stops for a moment while Android installs, then reconnects.',
+    'هنگام نصب، VPN چند لحظه قطع می‌شود و بعد دوباره وصل می‌شود.',
+  );
+  String get checkForUpdates => _p('Check for updates', 'بررسی به‌روزرسانی');
+  String get checking => _p('Checking…', 'در حال بررسی…');
+  String get upToDate => _p('ArshiaVPN is up to date', 'برنامه شما به‌روز است');
+  String get installedVersion => _p('Installed version', 'نسخه نصب‌شده');
+  String get latestVersion => _p('Latest release', 'آخرین نسخه منتشرشده');
+  String get lastChecked => _p('Last checked', 'آخرین بررسی');
+  String get never => _p('Never', 'هنوز نه');
+  String get justNow => _p('Just now', 'همین الان');
+  String minutesAgo(int m) => _p('${n(m)} min ago', '${n(m)} دقیقه پیش');
+  String hoursAgo(int h) => _p('${n(h)} h ago', '${n(h)} ساعت پیش');
+  String daysAgo(int d) => _p('${n(d)} d ago', '${n(d)} روز پیش');
+  String get autoCheck =>
+      _p('Check for updates automatically', 'بررسی خودکار به‌روزرسانی');
+  String get autoCheckHint => _p(
+    'At most twice a day, when the app opens. Nothing runs in the background.',
+    'حداکثر دو بار در روز، هنگام باز شدن برنامه. چیزی در پس‌زمینه اجرا نمی‌شود.',
+  );
+  String get updateSource => _p(
+    'Updates come only from this app\'s GitHub releases (github.com/arshia8058/ArshiaVPN). Each file is checked against its published SHA-256 and must carry the same signature as the installed app.',
+    'به‌روزرسانی فقط از Releaseهای گیت‌هاب همین برنامه (github.com/arshia8058/ArshiaVPN) دریافت می‌شود. هر فایل با SHA-256 منتشرشده‌اش مقایسه می‌شود و باید همان امضای برنامه نصب‌شده را داشته باشد.',
+  );
+  String get newBadge => _p('New', 'جدید');
+  String updateError(String code) => switch (code) {
+    'offline' => _p(
+      'No connection to GitHub. Check the internet and try again.',
+      'اتصال به گیت‌هاب برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.',
+    ),
+    'rateLimited' => _p(
+      'GitHub limits how often a phone may ask. Try again in an hour.',
+      'گیت‌هاب تعداد درخواست‌ها را محدود کرده است. یک ساعت دیگر دوباره تلاش کنید.',
+    ),
+    'server' => _p(
+      'GitHub answered with an error. Try again later.',
+      'گیت‌هاب خطا داد. کمی بعد دوباره تلاش کنید.',
+    ),
+    'badRelease' => _p(
+      'The release\'s information is incomplete. Nothing was changed.',
+      'اطلاعات Release ناقص است. چیزی تغییر نکرد.',
+    ),
+    'noApk' => _p(
+      'This release has no APK for this phone.',
+      'این نسخه APK مناسب این گوشی ندارد.',
+    ),
+    'network' => _p(
+      'The download stopped: the connection was lost. Try again to continue it.',
+      'دانلود متوقف شد چون اتصال قطع شد. با تلاش دوباره از همان‌جا ادامه می‌دهد.',
+    ),
+    'untrustedHost' => _p(
+      'The download was sent to an unknown site and was stopped.',
+      'دانلود به سایتی ناشناس هدایت شد و متوقف شد.',
+    ),
+    'size' => _p(
+      'The file is not the size GitHub states. It was deleted.',
+      'حجم فایل با مقدار اعلام‌شده در گیت‌هاب یکی نیست. فایل حذف شد.',
+    ),
+    'hash' => _p(
+      'The file\'s SHA-256 does not match the published one. It was deleted.',
+      'هش SHA-256 فایل با مقدار منتشرشده یکی نیست. فایل حذف شد.',
+    ),
+    'signature' => _p(
+      'The update is signed with a different key than this app. It was not installed.',
+      'امضای به‌روزرسانی با امضای این برنامه یکی نیست. نصب انجام نشد.',
+    ),
+    'package' => _p(
+      'The file is not ArshiaVPN. It was deleted.',
+      'این فایل ArshiaVPN نیست. فایل حذف شد.',
+    ),
+    'notNewer' => _p(
+      'The file is not newer than the installed app.',
+      'این فایل از نسخه نصب‌شده جدیدتر نیست.',
+    ),
+    'corrupt' => _p(
+      'The file is damaged. It was deleted; download it again.',
+      'فایل خراب است و حذف شد. دوباره دانلود کنید.',
+    ),
+    'storage' => _p(
+      'Not enough room on the phone.',
+      'فضای کافی روی گوشی نیست.',
+    ),
+    _ => _p(
+      'Android could not install the update.',
+      'اندروید نتوانست به‌روزرسانی را نصب کند.',
+    ),
+  };
 }

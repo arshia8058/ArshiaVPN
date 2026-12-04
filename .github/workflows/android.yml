@@ -227,7 +227,31 @@ jobs:
             echo "::notice::no release key secrets: not publishing debug-signed APKs; publish the release with locally signed APKs"
             exit 0
           fi
-          notes="ArshiaVPN $tag for Android 8.0+ (minSdk 26).
+          v="${tag#v}"
+          # The in-app updater (app/lib/engine/app_updater.dart) reads this
+          # release through GitHub's API: the latest stable release, its
+          # tag v<major.minor.patch>, the APK for each processor (and the
+          # universal one), GitHub's SHA-256 of each file or SHA256SUMS.txt,
+          # and these notes, whose CHANGELOG.md section it shows as "What's
+          # new". A release missing any of them is not published.
+          for f in "ArshiaVPN-$v-universal.apk" "ArshiaVPN-$v-arm64-v8a.apk" \
+                   "ArshiaVPN-$v-armeabi-v7a.apk" "ArshiaVPN-$v-x86_64.apk" ArshiaVPN.apk SHA256SUMS.txt; do
+            [ -f "out/$f" ] || { echo "::error::out/$f is missing: the in-app update needs it"; exit 1; }
+          done
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          changes="$(awk -v v="$v" '
+            $0 ~ "^## " v "( |$)" { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md)"
+          if [ -z "$(printf '%s' "$changes" | tr -d '[:space:]')" ]; then
+            echo "::warning::CHANGELOG.md has no section for $v: the in-app update shows no changes"
+          fi
+          notes="$changes
+
+          ---
+
+          ArshiaVPN $tag for Android 8.0+ (minSdk 26).
 
           - ArshiaVPN.apk / ArshiaVPN-*-universal.apk: every phone
           - ArshiaVPN-*-arm64-v8a.apk: most modern phones (smaller)
@@ -238,5 +262,17 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" out/* --clobber
           else
-            gh release create "$tag" out/* --title "ArshiaVPN $tag" --notes "$notes"
+            gh release create "$tag" out/* --title "ArshiaVPN $tag" --notes "$notes" --latest
           fi
+          # What the app will see: a stable release with every file.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > rel.json
+          python3 - "$v" <<'PY'
+          import json, sys
+          v = sys.argv[1]
+          r = json.load(open("rel.json"))
+          assert not r["draft"] and not r["prerelease"], "draft or pre-release"
+          names = {a["name"] for a in r["assets"]}
+          need = {f"ArshiaVPN-{v}-universal.apk", f"ArshiaVPN-{v}-arm64-v8a.apk", "SHA256SUMS.txt"}
+          assert need <= names, f"missing {need - names}"
+          print("release ok for the in-app update:", sorted(names))
+          PY

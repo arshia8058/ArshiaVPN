@@ -13,6 +13,7 @@ import 'components.dart';
 import 'orbit.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'update_ui.dart';
 import 'widgets.dart'
     show
         CloudflareLogo,
@@ -86,6 +87,8 @@ class HomePage extends StatelessWidget {
                 _OrbitBlock(size: orbit),
                 const SizedBox(height: 10),
                 _StatusBlock(),
+                // A new version: its notice, download and install.
+                const UpdateCard(),
                 const SizedBox(height: 18),
                 _ServerCard(onTap: onOpenServers),
                 const SizedBox(height: 10),

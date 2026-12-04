@@ -4,6 +4,31 @@
 
 (nothing yet)
 
+## 2.4.0 — 2026-12-04
+
+### Updates / به‌روزرسانی
+
+- **en:** In-app updates. When a new version is published on GitHub Releases, a card on the home page shows its
+  number, what changed, Download and install, and × to close it until the next version. The APK for the phone's
+  processor downloads inside the app with its progress, size, Cancel and resume, and is checked before it is ever
+  offered: GitHub's SHA-256 of the file (or the release's SHA256SUMS.txt), its size, that it is ArshiaVPN, newer, and
+  signed with the same key as the installed app. Android's own installer then asks you to confirm; your accounts and
+  settings stay, and a VPN that was on reconnects after the update.
+- **en:** Settings › Updates: the installed and the latest version, the last check, Check for updates, the new
+  version's changes, and the automatic check (on by default: when the app opens, at most twice a day, nothing in the
+  background). Drafts and pre-releases are never offered.
+- **fa:** به‌روزرسانی داخل برنامه: وقتی نسخه‌ی جدیدی در GitHub Releases منتشر شود، کارتی در صفحه‌ی اصلی شماره‌ی نسخه،
+  تغییرات، دکمه‌ی «دانلود و نصب» و دکمه‌ی × را نشان می‌دهد. APK مناسب پردازنده‌ی گوشی داخل برنامه دانلود می‌شود (درصد،
+  حجم، لغو و ادامه‌ی دانلود) و پیش از نصب، هش SHA-256، حجم، نام بسته، جدیدتر بودن و امضای آن بررسی می‌شود. نصب با تایید
+  خودتان در پنجره‌ی اندروید انجام می‌شود، حساب‌ها و تنظیمات می‌مانند و VPN روشن دوباره وصل می‌شود.
+- **fa:** بخش «تنظیمات › به‌روزرسانی»: نسخه‌ی نصب‌شده و آخرین نسخه، زمان آخرین بررسی، دکمه‌ی بررسی، تغییرات نسخه‌ی جدید
+  و بررسی خودکار (حداکثر دو بار در روز هنگام باز شدن برنامه، بدون کار در پس‌زمینه).
+
+### Release / انتشار
+
+- **en:** The release job publishes this version's CHANGELOG section as the release notes (the app shows it as
+  "What's new"), checks SHA256SUMS.txt, and fails a release the in-app update could not use.
+
 ## 2.3.1 — 2026-12-04
 
 ### Updates / به‌روزرسانی

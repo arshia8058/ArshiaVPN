@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_settings.dart';
+import 'app_info.dart' show appVersion;
 import 'engine/android_core.dart';
+import 'engine/app_updater.dart';
+import 'engine/updates.dart' show updateProxy;
 import 'engine/core_controller.dart';
 import 'monitor/session_history.dart';
 import 'servers/outcome_tracker.dart';
@@ -44,10 +47,22 @@ Future<void> main() async {
       await AndroidCore.launchAction() == 'com.arshia.vpn.CONNECT';
   if (prefs.autoConnectOnLaunch || fromNotification) _connectOnLaunch(core);
   AndroidCore.connectRequests.addListener(() => _connectOnLaunch(core));
+  // The in-app update from GitHub Releases: checked a few seconds after
+  // the start and when the app comes back, at most twice a day; through
+  // the VPN's own proxy while it runs (networks that block GitHub).
+  final updater = await AppUpdater.load(
+    dataDir: dataDir,
+    platform: AndroidUpdatePlatform(),
+    current: appVersion,
+    proxy: () => updateProxy(core.status),
+  );
+  AppUpdater.instance = updater;
+  updater.startAutomatic();
   AppLifecycleListener(
     onResume: () {
       core.resume();
       core.retryNow();
+      unawaited(updater.onResume());
     },
     onShow: () {
       core.onScreen = true;
