@@ -1,14 +1,15 @@
 # Changelog
 
-## 3.0.0 — 2026-12-05 (pre-release)
+## 3.0.0 — 2026-12-05
 
-Published as a GitHub **Pre-release**, not as the latest stable release (2.5.0 stays that). It brings together four
+First published as a GitHub Pre-release on 2026-12-05 and promoted to the latest stable release the same night, after a
+successful test on the developer's phone. It brings together four
 lines of work (CI, core, Android service, app). Everything below passes go vet/test and flutter analyze/test, and the
-APKs build and are signed in CI, but **none of it has been tried on a real phone yet** (see "Not yet tested on a
-device" at the end).
+APKs build and are signed in CI. Overall use was checked on one real phone; the specific items under "Not yet tested on a
+device" at the end were not each verified.
 
-منتشرشده به‌صورت **پیش‌انتشار (Pre-release)** در گیت‌هاب، نه آخرین نسخه‌ی پایدار (نسخه‌ی پایدار همچنان ۲.۵.۰ است).
-همه‌ی تست‌های خودکار و ساخت CI موفق بوده‌اند، اما **هیچ‌کدام از تغییرات هنوز روی گوشی واقعی تست نشده است**.
+ابتدا به‌صورت پیش‌انتشار منتشر شد و پس از تست موفق روی گوشی توسعه‌دهنده، همان شب نسخه‌ی پایدار شد.
+همه‌ی تست‌های خودکار و ساخت CI موفق بوده‌اند؛ موارد فهرست «تست‌نشده روی دستگاه» در انتها جداگانه بررسی نشده‌اند.
 
 ### Breaking changes / تغییرات ناسازگار
 

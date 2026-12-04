@@ -84,7 +84,7 @@
 
 ## ✨ امکانات
 
-همه‌ی موارد زیر در کد فعلی شاخه‌ی `main` (نسخه‌ی ۳.۰.۰، پیش‌انتشار) پیاده‌سازی شده‌اند. آزمون روی گوشی واقعی برای بخشی از آن‌ها هنوز انجام نشده است؛ جزئیات در [بخش امنیت](#unverified) و [docs/TESTING.md](docs/TESTING.md).
+همه‌ی موارد زیر در کد فعلی شاخه‌ی `main` (نسخه‌ی ۳.۰.۰) پیاده‌سازی شده‌اند. آزمون روی گوشی واقعی برای بخشی از آن‌ها هنوز انجام نشده است؛ جزئیات در [بخش امنیت](#unverified) و [docs/TESTING.md](docs/TESTING.md).
 
 ### 🔌 اتصال و موتور
 
@@ -340,7 +340,7 @@ flowchart LR
 
 ### ۱. دانلود
 
-نسخه‌ی ۳.۰.۰ یک **پیش‌انتشار (Pre-release)** است: تست‌های خودکار و ساخت CI را گذرانده، اما هنوز روی گوشی واقعی تست نشده است. از صفحه‌ی [انتشار v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) یکی از فایل‌ها را دانلود کنید (راهنمای انتخاب در [بخش دانلود](#downloads)):
+نسخه‌ی ۳.۰.۰ آخرین نسخه‌ی پایدار است. از صفحه‌ی [انتشار v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) یکی از فایل‌ها را دانلود کنید (راهنمای انتخاب در [بخش دانلود](#downloads)):
 
 - **بیشتر گوشی‌ها:** [`ArshiaVPN-3.0.0-arm64-v8a.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v3.0.0/ArshiaVPN-3.0.0-arm64-v8a.apk)
 - **اگر مطمئن نیستید (همه‌ی گوشی‌ها):** [`ArshiaVPN-3.0.0-universal.apk`](https://github.com/arshia8058/ArshiaVPN/releases/download/v3.0.0/ArshiaVPN-3.0.0-universal.apk)
@@ -351,7 +351,7 @@ flowchart LR
 
 1. فایل APK را باز کنید و اگر اندروید پرسید، اجازه‌ی «نصب برنامه‌های ناشناس» را برای مرورگر یا مدیر فایل بدهید.
 2. **اگر نسخه‌ی ۲.x دارید:** نسخه‌ی جدید مستقیم روی آن نصب می‌شود و حساب‌ها و تنظیمات می‌مانند (کلید امضا یکسان است).
-3. **از نسخه‌ی 2.4.0 به بعد** لازم نیست دوباره به گیت‌هاب بیایید: برنامه نسخه‌ی جدید را خودش نشان می‌دهد (پیش‌انتشارهایی مثل ۳.۰.۰ فقط وقتی که «تنظیمات › به‌روزرسانی › دریافت نسخه‌های آزمایشی» روشن باشد)، دانلود می‌کند و پس از بررسی هش و امضا، با تایید شما نصب می‌کند. بار اول اندروید می‌پرسد که آیا ArshiaVPN اجازه‌ی نصب برنامه داشته باشد؛ گزینه‌ی «مجاز از این منبع» را روشن کنید.
+3. **از نسخه‌ی 2.4.0 به بعد** لازم نیست دوباره به گیت‌هاب بیایید: برنامه نسخه‌ی جدید را خودش نشان می‌دهد (پیش‌انتشارها فقط وقتی که «تنظیمات › به‌روزرسانی › دریافت نسخه‌های آزمایشی» روشن باشد)، دانلود می‌کند و پس از بررسی هش و امضا، با تایید شما نصب می‌کند. بار اول اندروید می‌پرسد که آیا ArshiaVPN اجازه‌ی نصب برنامه داشته باشد؛ گزینه‌ی «مجاز از این منبع» را روشن کنید.
 4. **اگر نسخه‌ی ۱.x دارید:** اول آن را حذف کنید؛ نسخه‌ی ۲ با کلید امضای جدیدی امضا شده و اندروید آن را روی نسخه‌ی ۱ نصب نمی‌کند (خطای «App not installed» یا «package conflicts»). پس از نصب باید دوباره وارد حساب شوید.
 
 ### ۳. اولین اجرا و ورود به حساب
@@ -613,12 +613,12 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # rege
 
 ## ⬇️ دانلود و نسخه‌ها
 
-- **جدیدترین نسخه (پیش‌انتشار، هنوز روی گوشی واقعی تست نشده):** [v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0)
-- **آخرین نسخه‌ی پایدار:** [v2.5.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v2.5.0)
+- **آخرین نسخه‌ی پایدار:** [v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0)
+- **نسخه‌ی قبلی:** [v2.5.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v2.5.0)
 - **همه‌ی نسخه‌ها:** [صفحه‌ی Releases](https://github.com/arshia8058/ArshiaVPN/releases)
 - **تغییرات هر نسخه:** [CHANGELOG.md](CHANGELOG.md)
 
-### فایل‌های نسخه‌ی ۳.۰.۰ (پیش‌انتشار)
+### فایل‌های نسخه‌ی ۳.۰.۰
 
 | فایل | حجم تقریبی | مناسب برای |
 |---|---|---|
@@ -635,7 +635,7 @@ ARSHIA_SHOTS=1 flutter test test/screenshots_test.dart --update-goldens   # rege
 
 > **تغییرات ناسازگار ۳.۰.۰:** (۱) وقتی VPN روشن است، پروکسی محلی `127.0.0.1:10810` رمز مخصوص همان اجرا می‌خواهد؛ برنامه‌هایی که بدون رمز از آن استفاده می‌کردند در حالت VPN کار نمی‌کنند (رمز دلخواه بگذارید یا حالت «فقط پروکسی» را انتخاب کنید). (۲) پشتیبان‌ها با رمز عبور رمزگذاری می‌شوند (`.avpnbackup`) و نسخه‌های قدیمی‌تر نمی‌توانند آن‌ها را وارد کنند؛ پشتیبان‌های ساده‌ی قدیمی همچنان وارد می‌شوند. (۳) برنامه‌های پیشنهادی منطقه دیگر خودکار به فهرست عبور اضافه نمی‌شوند؛ از «برنامه‌های پیشنهادی» اضافه کنید.
 
-> **به‌روزرسانی از ۲.۵.۰:** چون ۳.۰.۰ پیش‌انتشار است، برنامه آن را فقط وقتی پیشنهاد می‌دهد که «تنظیمات › به‌روزرسانی › دریافت نسخه‌های آزمایشی» روشن باشد؛ در غیر این صورت APK را دستی از [صفحه‌ی v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) نصب کنید (حساب‌ها و تنظیمات می‌مانند).
+> **به‌روزرسانی از ۲.۴.۰ یا ۲.۵.۰:** برنامه این نسخه را خودش پیشنهاد می‌دهد؛ یا APK را دستی از [صفحه‌ی v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) نصب کنید (حساب‌ها و تنظیمات می‌مانند).
 
 ### بررسی امضا (اختیاری)
 
@@ -655,7 +655,7 @@ apksigner verify --print-certs ArshiaVPN-3.0.0-arm64-v8a.apk
 
 | نسخه | مهم‌ترین تغییرات |
 |---|---|
-| **۳.۰.۰** (پیش‌انتشار) | سرویس اندروید بیرون از رشته‌ی اصلی و اتصال دوباره‌ی محدود، دلیل خاموش شدن VPN در صفحه‌ی اصلی، پروفایل‌های اتصال، رمز پروکسی محلی در حالت VPN، پشتیبان رمزگذاری‌شده، فهرست‌های مسیریابی با SHA-256، تست نشت واقعی، Go 1.27.4 و رفع آسیب‌پذیری‌ها؛ فایل debug دیگر منتشر نمی‌شود. هنوز روی گوشی واقعی تست نشده |
+| **۳.۰.۰** | سرویس اندروید بیرون از رشته‌ی اصلی و اتصال دوباره‌ی محدود، دلیل خاموش شدن VPN در صفحه‌ی اصلی، پروفایل‌های اتصال، رمز پروکسی محلی در حالت VPN، پشتیبان رمزگذاری‌شده، فهرست‌های مسیریابی با SHA-256، تست نشت واقعی، Go 1.27.4 و رفع آسیب‌پذیری‌ها؛ فایل debug دیگر منتشر نمی‌شود |
 | **۲.۵.۰** | به‌روزرسانی داخل برنامه فقط با کلید امضای رسمی ثبت‌شده در برنامه، بررسی سازگاری با اندروید و پردازنده پیش از نصب، ادامه‌ی دانلود در پس‌زمینه با نوتیفیکیشن، تاریخ انتشار و «بعدا یادآوری کن»، گزینه‌ی نسخه‌های آزمایشی؛ حذف کد قدیمی آپدیت دسکتاپ |
 | **۲.۴.۰** | به‌روزرسانی داخل برنامه از GitHub Releases: کارت نسخه‌ی جدید، دانلود APK مناسب پردازنده با امکان لغو و ادامه، بررسی SHA-256 و امضا، نصب با تایید کاربر؛ بخش «تنظیمات › به‌روزرسانی» |
 | **۲.۳.۱** | versionCode یکسان برای همه‌ی APKهای یک نسخه (نصب روی هر نسخه‌ی قبلی)، رفع راه‌اندازی دوباره‌ی بی‌دلیل هسته پس از خواب گوشی، رفع چند اشکال اتصال و نوتیفیکیشن، حفظ رمزها هنگام خطای لحظه‌ای Keystore |
@@ -724,7 +724,7 @@ cd app && flutter analyze && flutter test
 <summary><b>کدام فایل APK را دانلود کنم؟</b></summary>
 <br>
 
-برای بیشتر گوشی‌ها `ArshiaVPN-3.0.0-arm64-v8a.apk` (پیش‌انتشار) مناسب است. اگر مطمئن نیستید، `ArshiaVPN-3.0.0-universal.apk` روی همه‌ی گوشی‌ها نصب می‌شود. فایل `debug` (که در نسخه‌های قدیمی‌تر در Releases بود) را نصب نکنید؛ فقط برای تست است.
+برای بیشتر گوشی‌ها `ArshiaVPN-3.0.0-arm64-v8a.apk` مناسب است. اگر مطمئن نیستید، `ArshiaVPN-3.0.0-universal.apk` روی همه‌ی گوشی‌ها نصب می‌شود. فایل `debug` (که در نسخه‌های قدیمی‌تر در Releases بود) را نصب نکنید؛ فقط برای تست است.
 </details>
 
 <details>
@@ -857,7 +857,7 @@ cd app && flutter analyze && flutter test
 
 **ArshiaVPN** is an unofficial Android app (Android 8.0+, package `com.arshia.vpn`) that carries the phone's traffic through Mozilla's VPN proxy network, the one Firefox's built-in VPN uses. You only need a free Firefox Account. It has one engine, Mozilla/Firefox (Firefox Account → Guardian → Mozilla's TLS / HTTP/2 / HTTP/3 MASQUE proxies), and an optional **Cloudflare WARP backup** (the Aether engine, `libaether.so`) used only as a way to reach Mozilla when Mozilla is blocked; Mozilla stays the exit. No VLESS/VMess/Reality/sing-box, and no server of ours.
 
-- **Download:** [v3.0.0 pre-release](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) (not yet tested on a real device; 2.5.0 is the [latest stable release](https://github.com/arshia8058/ArshiaVPN/releases/latest)): `ArshiaVPN-<version>-arm64-v8a.apk` (most phones) or `ArshiaVPN-<version>-universal.apk` (any phone). Upgrading from 1.x requires uninstalling first (new signing key). Release certificate SHA-256: `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
+- **Download:** [v3.0.0](https://github.com/arshia8058/ArshiaVPN/releases/tag/v3.0.0) ([latest stable release](https://github.com/arshia8058/ArshiaVPN/releases/latest)): `ArshiaVPN-<version>-arm64-v8a.apk` (most phones) or `ArshiaVPN-<version>-universal.apk` (any phone). Upgrading from 1.x requires uninstalling first (new signing key). Release certificate SHA-256: `e02de6134662ca6ec24dcd3184300a3d5f44c3a84cd3cd720abc011219bff48c`.
 - **Build:** `scripts/build-android.sh` (Go from `core/go.mod`, Flutter 3.50.1, JDK 17+, Android SDK, NDK `30.0.16248370`). Tests: `cd core && go vet ./... && go test ./...`, `cd app && flutter analyze && flutter test`.
 - **Docs:** [ARCHITECTURE](docs/ARCHITECTURE.md) · [TESTING](docs/TESTING.md) · [CHANGELOG](CHANGELOG.md) · [NOTICE](NOTICE)
 - **Not yet verified on a real device:** real VPN traffic, kill switch, automation, leak tests, WARP on a blocking network (see [docs/TESTING.md](docs/TESTING.md)).
