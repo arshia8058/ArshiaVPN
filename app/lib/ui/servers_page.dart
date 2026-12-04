@@ -7,7 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../servers/smart_select.dart';
 import 'app.dart';
 import 'components.dart';
-import 'format.dart' show foldForSearch;
+import 'format.dart' show foldForSearch, formatAgo;
 import 'home_page.dart' show currentPlace;
 import 'strings.dart';
 import 'theme.dart';
@@ -333,7 +333,7 @@ class _PingButton extends StatelessWidget {
     final busy = app.catalog.pinging;
     return TextButton.icon(
       onPressed: busy
-          ? app.catalog.cancelPing
+          ? () => unawaited(app.catalog.cancelPing())
           : () {
               tapFeedback(app.prefs.haptics);
               unawaited(app.catalog.ping());
@@ -360,16 +360,20 @@ class _SmartCard extends StatefulWidget {
 class _SmartCardState extends State<_SmartCard> {
   bool _busy = false;
 
-  Future<void> _run() async {
+  Future<void> _run({bool force = false}) async {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
     final l = AppLocalizations.of(context);
     tapFeedback(app.prefs.haptics);
     setState(() => _busy = true);
     try {
-      final pick = await app.catalog.chooseSmart();
+      final pick = await app.catalog.chooseSmart(force: force);
       if (!mounted) return;
-      final text = pick == null
+      final stopped = pick == null && !app.catalog.pinging && _stopped;
+      _stopped = false;
+      final text = stopped
+          ? s.smartStopped
+          : pick == null
           ? s.smartNone
           : s.smartPicked(
               countryName(l, pick.code),
@@ -386,61 +390,90 @@ class _SmartCardState extends State<_SmartCard> {
     }
   }
 
+  bool _stopped = false;
+
+  void _stop() {
+    _stopped = true;
+    unawaited(ArshiaScope.of(context).catalog.cancelPing());
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final l = AppLocalizations.of(context);
     final accent = AccentScope.of(context);
-    return GlassCard(
-      highlight: widget.selected,
-      onTap: _busy ? null : _run,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.accent.withValues(alpha: 0.12),
-              border: Border.all(color: accent.accent.withValues(alpha: 0.4)),
-            ),
-            child: Center(
-              child: GlyphIcon(Glyph.bolt, size: 20, color: accent.bright),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.smartTitle,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+    final catalog = ArshiaScope.of(context).catalog;
+    final at = catalog.pingedAt;
+    final hint = _busy
+        ? s.smartStop
+        : at == null
+        ? s.smartBody
+        : s.smartMeasuredAgo(s.n(formatAgo(l, at)));
+    return Semantics(
+      button: true,
+      label: '${s.smartTitle}. $hint',
+      child: GestureDetector(
+        onLongPress: _busy ? null : () => _run(force: true),
+        child: GlassCard(
+          highlight: widget.selected,
+          onTap: _busy ? _stop : _run,
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent.accent.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: accent.accent.withValues(alpha: 0.4),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  s.smartBody,
-                  style: const TextStyle(
-                    color: Palette.textMuted,
-                    fontSize: 12.5,
-                  ),
+                child: Center(
+                  child: GlyphIcon(Glyph.bolt, size: 20, color: accent.bright),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.smartTitle,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hint,
+                      style: const TextStyle(
+                        color: Palette.textMuted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_busy)
+                const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (widget.selected)
+                StatusPill(label: s.inUse, color: accent.bright)
+              else
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
+                  color: accent.accent,
+                ),
+            ],
           ),
-          const SizedBox(width: 8),
-          if (_busy)
-            const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else if (widget.selected)
-            StatusPill(label: s.inUse, color: accent.bright)
-          else
-            Icon(Icons.chevron_right_rounded, color: accent.accent),
-        ],
+        ),
       ),
     );
   }
@@ -633,6 +666,7 @@ class _LocationSheet extends StatelessWidget {
         final reachable = loc.answered && loc.pingError.isEmpty;
         final pinging = app.catalog.pending.contains(loc.code);
         final o = app.prefs.outcomes[code.toUpperCase()];
+        final q = app.catalog.quality(code);
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -697,8 +731,32 @@ class _LocationSheet extends StatelessWidget {
                         color: Palette.textSoft,
                         filled: false,
                       ),
+                    if (q.jitterMs != null)
+                      StatusPill(
+                        label:
+                            '${s.jitterShort} ±${s.n(q.jitterMs!.round())} ${s.ms}',
+                        color: Palette.textSoft,
+                        filled: false,
+                      ),
+                    if (q.loss != null)
+                      StatusPill(
+                        label:
+                            '${s.lossShort} ${s.n((q.loss! * 100).round())}%',
+                        color: q.loss! > 0 ? Palette.amber : Palette.textSoft,
+                        filled: false,
+                      ),
                   ],
                 ),
+                if (q.attempts > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    q.enough ? s.fromTests(q.attempts) : s.fewTests(q.attempts),
+                    style: const TextStyle(
+                      color: Palette.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Text(
                   s.cities(cities.length),

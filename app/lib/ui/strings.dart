@@ -120,8 +120,24 @@ class S {
   String get testing => _p('Testing…', 'در حال تست…');
   String get smartTitle => _p('Smart selection', 'انتخاب هوشمند');
   String get smartBody => _p(
-    'Picks by measured ping, your own success history and reachability.',
-    'بر اساس پینگ اندازه‌گیری‌شده، سابقه موفقیت شما و دسترس‌پذیری انتخاب می‌کند.',
+    'Picks by measured ping, how much it varies, failed tests, your own connection history and reachability.',
+    'بر اساس پینگ اندازه‌گیری‌شده، میزان نوسان آن، تست‌های ناموفق، سابقه اتصال شما و دسترس‌پذیری انتخاب می‌کند.',
+  );
+  String smartMeasuredAgo(String ago) => _p(
+    'Tested $ago; results are reused for 10 min. Hold to test again.',
+    'تست‌شده $ago؛ نتیجه‌ها تا ۱۰ دقیقه دوباره استفاده می‌شوند. برای تست دوباره نگه دارید.',
+  );
+  String get smartStop => _p('Tap to stop', 'برای توقف بزنید');
+  String get smartStopped => _p(
+    'Test stopped; the location stays as it was.',
+    'تست متوقف شد؛ مکان تغییری نکرد.',
+  );
+  String get jitterShort => _p('Jitter', 'نوسان');
+  String get lossShort => _p('Failed tests', 'تست ناموفق');
+  String fromTests(int c) => _p('from ${n(c)} tests', 'از ${n(c)} تست');
+  String fewTests(int c) => _p(
+    '${n(c)} of 3 tests needed for jitter and failed-test figures',
+    '${n(c)} از ۳ تست لازم برای نوسان و درصد تست ناموفق',
   );
   String get smartUse => _p('Use Smart', 'استفاده از هوشمند');
   String get smartNone => _p(
