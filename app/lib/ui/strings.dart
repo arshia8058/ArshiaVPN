@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/android_core.dart' show ServiceStop;
 import 'format.dart' show jalaliMonths, toJalali;
 
 /// The words of ArshiaVPN's screens, in English and Persian. The pages kept
@@ -788,6 +789,60 @@ class S {
     _ => _p(
       'Android could not install the update.',
       'اندروید نتوانست به‌روزرسانی را نصب کند.',
+    ),
+  };
+  // Why the VPN went off (AndroidCore.serviceState), on Home.
+  String get stopTitle => _p('The VPN went off', 'وی‌پی‌ان خاموش شد');
+  String get stopChangeServer => _p('Change server', 'تغییر سرور');
+  String stopReason(ServiceStop r) => switch (r) {
+    ServiceStop.user => _p('You turned it off.', 'خودتان خاموشش کردید.'),
+    ServiceStop.system => _p(
+      'Android ended the VPN.',
+      'اندروید وی‌پی‌ان را بست.',
+    ),
+    ServiceStop.revoked => _p(
+      'Another VPN took over, or it was turned off in Android\'s settings.',
+      'وی‌پی‌ان دیگری جایش را گرفت، یا در تنظیمات اندروید خاموش شد.',
+    ),
+    ServiceStop.fgsRefused => _p(
+      'Android did not let it start in the background. Open the app to connect.',
+      'اندروید اجازه نداد در پس‌زمینه روشن شود. برای اتصال برنامه را باز کنید.',
+    ),
+    ServiceStop.startFailed => _p(
+      'The engine did not start.',
+      'موتور روشن نشد.',
+    ),
+    ServiceStop.noPermission => _p(
+      'The VPN permission is missing. Connect again to allow it.',
+      'اجازهٔ وی‌پی‌ان نیست. برای دادن اجازه دوباره وصل شوید.',
+    ),
+    ServiceStop.tunnelFailed => _p(
+      'The VPN interface could not be set up.',
+      'رابط وی‌پی‌ان ساخته نشد.',
+    ),
+    ServiceStop.tunnelEnded => _p(
+      'The tunnel ended by itself.',
+      'تونل خودبه‌خود بسته شد.',
+    ),
+    ServiceStop.coreStopped => _p(
+      'The engine stopped by itself.',
+      'موتور خودبه‌خود متوقف شد.',
+    ),
+    ServiceStop.coreHung => _p(
+      'The engine stopped answering and a restart did not help. Another server may work.',
+      'موتور جواب نداد و راه‌اندازی دوباره هم کمکی نکرد. شاید سرور دیگری کار کند.',
+    ),
+    ServiceStop.connectFailed => _p(
+      'It could not connect, and reconnecting is off.',
+      'وصل نشد و اتصال دوباره خاموش است.',
+    ),
+    ServiceStop.gaveUp => _p(
+      'It could not reconnect after several tries. Another server may work.',
+      'بعد از چند بار تلاش دوباره وصل نشد. شاید سرور دیگری کار کند.',
+    ),
+    ServiceStop.other => _p(
+      'It stopped for a reason this version does not know.',
+      'به دلیلی متوقف شد که این نسخه نمی‌شناسد.',
     ),
   };
 }

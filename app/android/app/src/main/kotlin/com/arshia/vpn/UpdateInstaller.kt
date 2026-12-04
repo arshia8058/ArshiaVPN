@@ -339,6 +339,8 @@ object UpdateInstaller {
      * go, and a VPN that was on when the install started comes back on, as
      * auto-connect starts it (a notification offers it when Android refuses
      * a start from the background).
+     * Call it off the main thread: turnOn waits for the core to start
+     * (BootReceiver runs it on CoreService's control thread).
      */
     fun afterUpdate(c: Context) {
         File(c.cacheDir, "updates").deleteRecursively()

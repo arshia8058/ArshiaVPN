@@ -313,7 +313,19 @@ class BootReceiver : BroadcastReceiver() {
             Automation.register(context)
         }
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            UpdateInstaller.afterUpdate(context)
+            // afterUpdate may reconnect, and turnOn waits for the core to
+            // start: never on the main thread (a receiver runs there).
+            val pending = goAsync()
+            val app = context.applicationContext
+            CoreService.background {
+                try {
+                    UpdateInstaller.afterUpdate(app)
+                } catch (e: Exception) {
+                    Log.w("Automation", "the reconnect after an update failed", e)
+                } finally {
+                    pending.finish()
+                }
+            }
         }
     }
 }

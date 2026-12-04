@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/android_core.dart';
 import '../engine/core_controller.dart';
 import '../engine/engine_path.dart';
 import '../engine/models.dart';
@@ -96,6 +97,8 @@ class HomePage extends StatelessWidget {
                 ],
                 // A new version: its notice, download and install.
                 const UpdateCard(),
+                // Why the VPN last went off, when it was not the user.
+                StopNotice(onChangeServer: onOpenServers),
                 const SizedBox(height: 18),
                 _ServerCard(onTap: onOpenServers),
                 const SizedBox(height: 10),
@@ -107,6 +110,96 @@ class HomePage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Why the VPN service last went off (AndroidCore.serviceState), while it is
+/// off and the reason was not the user's. Gave-up and hung engines offer
+/// another server. Read when Home opens and each time the VPN goes off.
+class StopNotice extends StatefulWidget {
+  const StopNotice({super.key, required this.onChangeServer});
+  final VoidCallback onChangeServer;
+
+  /// Reads the service's state; tests replace it.
+  @visibleForTesting
+  static Future<ServiceState?> Function() read = AndroidCore.serviceState;
+
+  @override
+  State<StopNotice> createState() => _StopNoticeState();
+}
+
+class _StopNoticeState extends State<StopNotice> {
+  ServiceState? _state;
+  VpnPhase? _phase;
+  CoreController? _core;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final core = ArshiaScope.of(context).core;
+    if (!identical(core, _core)) {
+      _core?.removeListener(_changed);
+      _core = core..addListener(_changed);
+      _changed();
+    }
+  }
+
+  @override
+  void dispose() {
+    _core?.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    final phase = vpnPhase(_core!);
+    if (phase == _phase) return;
+    _phase = phase;
+    if (phase != VpnPhase.off) {
+      if (_state != null) setState(() => _state = null);
+      return;
+    }
+    StopNotice.read().then((st) {
+      if (mounted && _phase == VpnPhase.off) setState(() => _state = st);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = _state;
+    final stop = st?.stop;
+    if (st == null || stop == null || !st.stoppedUnexpectedly) {
+      return const SizedBox.shrink();
+    }
+    final s = S.of(context);
+    final other = stop == ServiceStop.gaveUp || stop == ServiceStop.coreHung;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        key: const ValueKey('stop-notice'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.stopTitle,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              s.stopReason(stop),
+              style: const TextStyle(color: Palette.textSoft, fontSize: 13),
+            ),
+            if (other)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: widget.onChangeServer,
+                  child: Text(s.stopChangeServer),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Fetches [url] and gives its body; [proxy] ("host:port", the VPN's own
-/// local proxy) sends it through the tunnel, null sends it straight out.
+/// Fetches [url] and gives its body; [proxy] (the VPN's own local proxy as
+/// updateProxy gives it: "host:port", or "user:pass@host:port" with the
+/// core's per-session login while the VPN runs) sends it through the
+/// tunnel, null sends it straight out.
 /// It throws on any failure (no answer, an HTTP error, a timeout).
 typedef LeakFetch = Future<String> Function(
   Uri url, {
@@ -158,7 +160,8 @@ class LeakTester {
   static Uri dnsProbeUrl(int n, String id) =>
       Uri.parse('https://$n.$id.bash.ws/');
 
-  /// Runs every test; [proxy] is the VPN's local proxy ("host:port"), null
+  /// Runs every test; [proxy] is the VPN's local proxy from updateProxy
+  /// ("host:port" or "user:pass@host:port", the session login), null
   /// when there is none (the tunnel's figures then stay unmeasured).
   Future<LeakResult> run({
     required String? proxy,
