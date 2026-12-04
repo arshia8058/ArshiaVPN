@@ -122,6 +122,13 @@ class SettingsTab extends StatelessWidget {
             SectionLabel(s.appearance),
             CardList(
               children: [
+                SwitchRow(
+                  key: const ValueKey('show-mode-switch'),
+                  title: s.showModeSwitch,
+                  subtitle: s.showModeSwitchHint,
+                  value: app.settings.showAppModeSwitch,
+                  onChanged: (v) => app.settings.update(showAppModeSwitch: v),
+                ),
                 NavRow(
                   title: s.language,
                   value: switch (app.settings.language) {

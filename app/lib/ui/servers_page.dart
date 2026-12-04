@@ -466,12 +466,7 @@ class _SmartCardState extends State<_SmartCard> {
               else if (widget.selected)
                 StatusPill(label: s.inUse, color: accent.bright)
               else
-                Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
-                  color: accent.accent,
-                ),
+                Icon(Icons.chevron_right_rounded, color: accent.accent),
             ],
           ),
         ),

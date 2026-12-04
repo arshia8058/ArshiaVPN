@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
 import 'app.dart';
 import 'components.dart';
+import 'home_mode_switch.dart';
 import 'orbit.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -62,6 +63,7 @@ class HomePage extends StatelessWidget {
     return ShownListenableBuilder(
       listenable: Listenable.merge([
         app.core,
+        app.settings,
         app.stats,
         app.prefs,
         app.history,
@@ -88,6 +90,10 @@ class HomePage extends StatelessWidget {
                 _OrbitBlock(size: orbit),
                 const SizedBox(height: 10),
                 _StatusBlock(),
+                if (app.settings.showAppModeSwitch) ...[
+                  const SizedBox(height: 12),
+                  const HomeModeSwitch(),
+                ],
                 // A new version: its notice, download and install.
                 const UpdateCard(),
                 const SizedBox(height: 18),
@@ -404,49 +410,76 @@ class _ServerCard extends StatelessWidget {
         ? '${place.city.split(',').first} · ${place.code.toUpperCase()}'
         : countryName(l, place.code, place.name);
     final ping = phase == VpnPhase.connected ? app.stats.delayMs : 0;
-    return GlassCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          FlagDisk(code: place.code, size: 40),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (app.prefs.smart || rec)
+    // The same bands as the figure's colour (pingColor).
+    final quality = ping < 150
+        ? s.qualityGood
+        : ping < 400
+        ? s.qualityFair
+        : s.qualitySlow;
+    return Semantics(
+      button: true,
+      label: [
+        '${s.serverLabel}: $title',
+        if (ping > 0) '${s.n(ping)} ${s.ms}, $quality',
+      ].join(', '),
+      excludeSemantics: true,
+      child: GlassCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            FlagDisk(code: place.code, size: 40),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    app.prefs.smart ? s.smartTitle : s.chooseLocation,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Palette.textMuted,
-                      fontSize: 12.5,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-              ],
-            ),
-          ),
-          if (ping > 0)
-            Text(
-              '${s.n(ping)} ${s.ms}',
-              style: TextStyle(
-                color: pingColor(ping, accent.bright),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+                  if (app.prefs.smart || rec)
+                    Text(
+                      app.prefs.smart ? s.smartTitle : s.chooseLocation,
+                      style: const TextStyle(
+                        color: Palette.textMuted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                ],
               ),
-            )
-          else
-            const Icon(Icons.chevron_right_rounded, color: Palette.textMuted),
-        ],
+            ),
+            if (ping > 0)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${s.n(ping)} ${s.ms}',
+                    style: TextStyle(
+                      color: pingColor(ping, accent.bright),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    quality,
+                    style: TextStyle(
+                      color: pingColor(ping, accent.bright),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Icon(Icons.chevron_right_rounded, color: Palette.textMuted),
+          ],
+        ),
       ),
     );
   }

@@ -416,6 +416,19 @@ class S {
   String get mode => _p('Mode', 'حالت');
   String get modeVpn => _p('VPN · every app', 'VPN · همه برنامه‌ها');
   String get modeProxy => _p('Local proxy only', 'فقط پراکسی محلی');
+  String get quickAll => _p('All apps', 'همه برنامه‌ها');
+  String get quickSelected => _p('Selected apps', 'برنامه‌های منتخب');
+  String get quickProxy => _p('Proxy only', 'فقط پراکسی');
+  String get showModeSwitch =>
+      _p('Mode switch on Home', 'کلید تغییر حالت در خانه');
+  String get showModeSwitchHint => _p(
+    'All apps, selected apps or proxy only, one tap from Home.',
+    'همه برنامه‌ها، برنامه‌های منتخب یا فقط پراکسی، با یک لمس از خانه.',
+  );
+  String get qualityGood => _p('Good', 'خوب');
+  String get qualityFair => _p('Fair', 'متوسط');
+  String get qualitySlow => _p('Slow', 'کند');
+  String get serverLabel => _p('Server', 'سرور');
   String get automation => _p('Automation', 'خودکارسازی');
   String get notifications =>
       _p('Live stats in notification', 'آمار زنده در اعلان');

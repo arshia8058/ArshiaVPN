@@ -69,10 +69,7 @@ class ArshiaState {
   /// What the accounts page shows of the core: its accounts (read every
   /// few polls), the ones busy, and the connection to the core.
   late final Selected<CoreController, (Object?, String, bool)> accountsView =
-      _keep(
-        core,
-        (c) => (c.accounts, c.busyAccounts.join(','), c.connected),
-      );
+      _keep(core, (c) => (c.accounts, c.busyAccounts.join(','), c.connected));
 
   /// The look of the app (the accent): the root rebuilds on it, not on
   /// every saved preference (a favorite, a connection outcome).
