@@ -229,7 +229,7 @@
 |---|---|---|
 | **Flutter / Dart** | Flutter `3.50.1` (در CI)، Dart SDK `^3.13.5` | رابط کاربری، منطق نمایش، آمار، تاریخچه و تنظیمات کاربر (`app/lib`) |
 | **Kotlin (اندروید)** | Kotlin Gradle Plugin `2.4.0`، JVM target 17 | `VpnService`، نوتیفیکیشن، خودکارسازی، کاشی و ویجت، ارتباط با Flutter از طریق MethodChannel (`app/android/.../kotlin/com/arshia/vpn`) |
-| **Go** | `go 1.27.2` (`core/go.mod`) | هسته‌ی VPN: ورود به حساب فایرفاکس، Guardian، جلسه‌های HTTP/2 و HTTP/3 (MASQUE)، SOCKS5، DoH، مسیریابی (`core/`) |
+| **Go** | `go 1.27.4` (`core/go.mod`) | هسته‌ی VPN: ورود به حساب فایرفاکس، Guardian، جلسه‌های HTTP/2 و HTTP/3 (MASQUE)، SOCKS5، DoH، مسیریابی (`core/`) |
 | **gomobile** | `v0.0.0-20260908204917-8b95e45f8d3e` | تبدیل هسته‌ی Go به کتابخانه‌ی اندرویدی `core.aar` |
 | **hev-socks5-tunnel** (C، با NDK) | کپی داخل مخزن (`app/android/hev-socks5-tunnel`)؛ نسخه‌ی upstream آن در مخزن ثبت نشده است (`REV_ID=2.19.3` در `build.gradle.kts` فقط برچسب ساخت است و با یک commit مشخص تطبیق داده نشده) | تبدیل ترافیک رابط TUN اندروید به SOCKS5 برای هسته |
 | **Aether** (موتور WARP) | انتشار `arman-v2.4.0-1` از [arman-org/Aether](https://github.com/arman-org/Aether) | اتصال پشتیبان از طریق Cloudflare WARP؛ به‌صورت برنامه‌ی جداگانه (`libaether.so`) اجرا می‌شود |
@@ -322,7 +322,7 @@ flowchart LR
 |---|---|
 | سیستم‌عامل ساخت | لینوکس یا macOS با پردازنده‌ی x86_64 (طبق `scripts/build-android.sh`) |
 | Flutter | `3.50.1` (کانال stable؛ متغیر `FLUTTER_VERSION` در workflow) |
-| Go | `1.27.2` (`core/go.mod`) |
+| Go | `1.27.4` (`core/go.mod`) |
 | JDK | ۱۷ یا بالاتر (CI از Temurin 21 استفاده می‌کند) |
 | Android SDK | با متغیر محیطی `ANDROID_HOME`؛ `compileSdk` و `targetSdk` از پیش‌فرض‌های Flutter می‌آیند |
 | Android NDK | `30.0.16248370` (‏`ndkVersion` در `app/android/app/build.gradle.kts`) |
@@ -428,7 +428,7 @@ cd ArshiaVPN
 export ANDROID_HOME="$HOME/Android/Sdk"          # your Android SDK path
 sdkmanager "ndk;30.0.16248370"                   # the NDK named in build.gradle.kts
 flutter --version                                # expected: 3.50.1
-go version                                       # expected: go1.27.2 (core/go.mod)
+go version                                       # expected: go1.27.4 (core/go.mod)
 ```
 
 </div>

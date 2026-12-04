@@ -74,6 +74,12 @@ yet** (see "Not yet tested on a device" at the end).
   کردن از کاشی یا نوتیفیکیشن قفل‌گشایی می‌خواهد.
 - **fa:** مرکز امنیت تست نشت واقعی دارد (IP عمومی، IPv6، DNS) و نتیجه‌ی نامعلوم هرگز «سالم» حساب نمی‌شود.
 
+- **en:** The core is built with Go 1.27.4 and updated golang.org/x/net 0.60.0, quic-go 0.59.1, brotli 1.2.7 and
+  klauspost/compress 1.20.2, which fix the advisories govulncheck found reachable from the core's code (HTTP/2 and
+  HTTP/3 parsing, certificate checks, decompression).
+- **fa:** هسته با Go 1.27.4 و نسخه‌های به‌روز x/net، quic-go، brotli و compress ساخته می‌شود تا آسیب‌پذیری‌هایی که
+  govulncheck پیدا کرد برطرف شوند.
+
 ### App / برنامه
 
 - **en:** Home has a quick switch between all apps, selected apps and proxy only, and the server card says the

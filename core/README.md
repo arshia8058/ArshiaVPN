@@ -61,7 +61,7 @@ The development guides are in English. The public relay setup guide is in Persia
 
 ## Build and local verification
 
-Run commands from the project root. The module declares Go `1.27.2`. Dependency versions are pinned in [go.mod](go.mod) and [go.sum](go.sum).
+Run commands from the project root. The module declares Go `1.27.4`. Dependency versions are pinned in [go.mod](go.mod) and [go.sum](go.sum).
 
 ```powershell
 go test -count=1 -timeout=180s ./...
