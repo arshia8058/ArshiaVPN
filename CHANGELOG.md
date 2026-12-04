@@ -1,8 +1,40 @@
 # Changelog
 
-## Unreleased
+## Unreleased (3.0.0)
 
-(nothing yet)
+### Release / انتشار
+
+- **en:** The debug APK is no longer published in GitHub Releases (it is debuggable and imports settings from
+  external storage). CI still builds it, as the `ArshiaVPN-android-debug` workflow artifact, for testing. The in-app
+  updater never chose it, so updates are unaffected.
+- **en:** CI: every GitHub Action is pinned to a full commit SHA (with its version in a comment); checkout keeps no
+  credentials. The release key and `key.properties` are written only for the release build step and deleted right
+  after it in an `always()` step (the debug build now runs before the key exists).
+- **en:** CI: a `govulncheck` job for the Go core, and Dependabot (weekly, few PRs) for GitHub Actions, Go modules
+  (`core/`) and pub packages (`app/`).
+- **fa:** فایل debug دیگر در GitHub Releases منتشر نمی‌شود و فقط به‌عنوان آرتیفکت CI برای تست ساخته می‌شود؛
+  به‌روزرسانی داخل برنامه هرگز آن را انتخاب نمی‌کرد.
+- **fa:** CI: همه‌ی actionها به commit SHA پین شدند، کلید انتشار فقط در مرحله‌ی ساخت release روی runner است و بلافاصله
+  پاک می‌شود، و govulncheck و Dependabot اضافه شدند.
+
+### Security / امنیت
+
+- **en:** Android cloud backup and device transfer also leave out the WARP identity (`warp/`), `config.json`,
+  `dashboard.key`, the shared preferences and `accounts/secret.key` (the accounts folder already was). A restored
+  copy registers WARP again and starts from default connection settings.
+- **en:** Logs › Copy all masks emails and full IP addresses in the copied text (loopback addresses stay). The page
+  itself still shows verbose logs in full.
+- **fa:** پشتیبان‌گیری ابری و انتقال به گوشی جدید، هویت WARP، `config.json`، `dashboard.key`، تنظیمات
+  SharedPreferences و `secret.key` را هم منتقل نمی‌کند.
+- **fa:** «کپی همه» در صفحه‌ی لاگ، ایمیل‌ها و نشانی‌های IP کامل را پنهان می‌کند.
+
+### Docs / مستندات
+
+- **en:** README and the website describe the in-app updater correctly (GitHub Releases only, SHA-256 and the pinned
+  release certificate checked, installed only after you confirm), list `REQUEST_INSTALL_PACKAGES` and
+  `FOREGROUND_SERVICE_DATA_SYNC`, show 2.5.0 and the history through 2.5.0, say that the "shared relay" switch does
+  nothing in builds from this repository, and no longer state an unverifiable hev-socks5-tunnel version.
+- **fa:** README و سایت درباره‌ی به‌روزرسانی داخل برنامه، مجوزها، نسخه‌ی ۲.۵.۰ و گزینه‌ی «رله‌ی اشتراکی» اصلاح شدند.
 
 ## 2.5.0 — 2026-12-04
 
