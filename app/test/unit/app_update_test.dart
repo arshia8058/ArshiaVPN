@@ -302,7 +302,7 @@ void main() {
         now = now.add(const Duration(hours: 23));
         expect(u.showCard, isFalse);
         // Kept across a restart.
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await u.saved;
         final again = await AppUpdater.load(
           dataDir: tmp.path,
           platform: platform,
@@ -336,7 +336,7 @@ void main() {
       expect(u.latest!.version, '2.5.0');
       expect(u.latest!.prerelease, isTrue);
       expect(u.showCard, isTrue);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await u.saved;
       // A test version kept is forgotten at a start with them turned off.
       final kept = jsonDecode(state.readAsStringSync()) as Map<String, Object?>;
       expect(kept['beta'], isTrue);
@@ -573,7 +573,7 @@ void main() {
       await u.check();
       await u.download();
       u.dismiss();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await u.saved;
       final loaded = await AppUpdater.load(
         dataDir: tmp.path,
         platform: platform,

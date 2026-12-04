@@ -321,7 +321,16 @@ class AppUpdater extends ChangeNotifier {
     }
   }
 
-  Future<void> _save() async {
+  /// The state writes, one after another: two at once would share the
+  /// .tmp file and could leave an older state renamed over a newer one.
+  Future<void> _saving = Future<void>.value();
+
+  /// Completes when every state write asked for so far is on disk.
+  Future<void> get saved => _saving;
+
+  Future<void> _save() => _saving = _saving.then((_) => _write());
+
+  Future<void> _write() async {
     final f = stateFile;
     if (f == null) return;
     final body = jsonEncode({
