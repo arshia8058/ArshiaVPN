@@ -196,7 +196,8 @@ jobs:
             pin="$(sed -n 's/.*OFFICIAL_CERT_SHA256 = "\([0-9a-f]*\)".*/\1/p' app/android/app/src/main/kotlin/com/arshia/vpn/UpdateInstaller.kt)"
             [ ${#pin} = 64 ] || { echo "::error::OFFICIAL_CERT_SHA256 not found in UpdateInstaller.kt"; exit 1; }
             for f in out/ArshiaVPN-$v-universal.apk out/ArshiaVPN-$v-arm64-v8a.apk out/ArshiaVPN-$v-armeabi-v7a.apk out/ArshiaVPN-$v-x86_64.apk out/ArshiaVPN.apk; do
-              cert="$("$bt/apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')"
+              "$bt/apksigner" verify "$f"
+              cert="$(python3 scripts/apk_cert.py "$f")"
               if [ "$cert" != "$pin" ]; then echo "::error::$f is signed with $cert, not the official key $pin"; exit 1; fi
             done
             echo "every release APK carries the official certificate $pin"
