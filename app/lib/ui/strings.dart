@@ -366,8 +366,20 @@ class S {
   String get uploaded => _p('Uploaded', 'ارسال‌شده');
   String get duration => _p('Duration', 'مدت');
   String get ping => _p('Ping', 'پینگ');
-  String get stability => _p('Stability', 'پایداری');
-  String get jitter => _p('Jitter', 'نوسان');
+  String get responseTime => _p('Response time', 'زمان پاسخ');
+  String get stability => _p('Stability (est.)', 'پایداری (تخمینی)');
+  String get jitter => _p('Variation (est.)', 'نوسان (تخمینی)');
+  String estimatedFrom(int c) => _p(
+    'Stability and variation are estimated from ${n(c)} connection tests, not measured continuously. Response time is the last test\'s HTTPS reply through the tunnel.',
+    'پایداری و نوسان از ${n(c)} تست اتصال تخمین زده شده‌اند و پیوسته اندازه‌گیری نمی‌شوند. زمان پاسخ، پاسخ HTTPS آخرین تست از درون تونل است.',
+  );
+  String get monthly => _p('By month', 'ماهانه');
+  String recordedDays(int c) =>
+      _p('${n(c)} days recorded', '${n(c)} روز ثبت‌شده');
+  String get vpnOnlyNote => _p(
+    'Through the VPN. Apps left out by split tunneling are not counted.',
+    'از راه VPN. برنامه‌هایی که با تونل‌زنی تفکیکی بیرون مانده‌اند حساب نمی‌شوند.',
+  );
   String get tests => _p('tests', 'تست');
   String get thisSession => _p('This session', 'این نشست');
   String get noSession =>

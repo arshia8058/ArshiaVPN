@@ -86,14 +86,20 @@ class StatsMonitor extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The share of recent connection tests that passed; null without tests.
+  /// The share of recent connection tests that passed; null without
+  /// tests. An estimate from the app's and the engine's connection tests,
+  /// not a measured link quality: see [probes] for how many.
   double? get successRate {
     if (probes.isEmpty) return null;
     return probes.where((p) => p.ok).length / probes.length;
   }
 
-  /// The mean change between consecutive passed tests' delays, in ms;
-  /// null with fewer than two.
+  /// The passed tests [jitterMs] is made of.
+  int get passedProbes => probes.where((p) => p.ok).length;
+
+  /// The mean change between consecutive passed tests' response times, in
+  /// ms; null with fewer than two. It is an estimate from the
+  /// connection tests (seconds to minutes apart), not a measured jitter.
   double? get jitterMs {
     final ok = [
       for (final p in probes)
