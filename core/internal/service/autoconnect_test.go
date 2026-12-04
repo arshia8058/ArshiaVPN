@@ -85,8 +85,12 @@ func TestAutoConnectGivesUpAndTurnsTheProxyOff(t *testing.T) {
 // The window counts from when a network connected.
 func TestAutoConnectWaitsForTheNetwork(t *testing.T) {
 	calls := fakeAutoConnect(t, time.Minute, func(int32) bool { return true })
-	d := runOffDaemon(t, config.SystemProxySet)
+	// The network fake is installed before the daemon runs (and restored
+	// after it stops): swapping it while Run reads it is a data race.
 	online := setNetwork(t)
+	online.Store(true)
+	d := runOffDaemon(t, config.SystemProxySet)
+	online.Store(false)
 	d.AutoConnect()
 	time.Sleep(50 * time.Millisecond)
 	if n := calls.Load(); n != 0 || !autoConnecting(t, d) {
