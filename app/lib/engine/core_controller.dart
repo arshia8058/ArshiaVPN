@@ -101,6 +101,10 @@ class CoreController extends ChangeNotifier {
   /// it lists only later ones, for as long as the app runs.
   int connectionsClearedAfter = 0;
 
+  /// Connections the user (or the app for them) started: turning the VPN
+  /// on, or choosing a location. Smart's history counts each one once.
+  int connectAttempts = 0;
+
   /// Accounts with an action in progress.
   final Set<String> busyAccounts = {};
 
@@ -258,6 +262,7 @@ class CoreController extends ChangeNotifier {
   /// Turns the proxy on or off ([turnOn] on the phone, the core's API on the
   /// computer) and waits, briefly, until the core reports it.
   Future<void> setOn(bool on) => _act(() async {
+    if (on) connectAttempts++;
     switchingProxy = true;
     notifyListeners();
     try {
@@ -371,8 +376,10 @@ class CoreController extends ChangeNotifier {
 
   /// Chooses the location (a country code, `fastest`, or empty for the
   /// recommended one); the proxy restarts on it.
-  Future<void> setLocation(String country) =>
-      _act(() => _require().setLocation(country));
+  Future<void> setLocation(String country) => _act(() async {
+    connectAttempts++;
+    await _require().setLocation(country);
+  });
 
   /// Stops polling, before the app quits.
   void stopPolling() {

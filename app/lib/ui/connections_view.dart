@@ -10,6 +10,7 @@ import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import 'format.dart';
 import 'widgets.dart';
+import 'visible_polling.dart';
 
 /// The proxy's connections, as the core lists them (memory only): the open
 /// ones and the last closed ones, in the order they started (new ones at
@@ -58,9 +59,9 @@ String _title(AppLocalizations l, String key) => switch (key) {
   _ => l.connDestination,
 };
 
-class _ConnectionsViewState extends State<ConnectionsView> {
+class _ConnectionsViewState extends State<ConnectionsView>
+    with VisiblePolling<ConnectionsView> {
   List<ProxyConnection> _all = const [];
-  Timer? _timer;
   bool _reading = false;
   String _text = '';
   bool _follow = true;
@@ -73,16 +74,15 @@ class _ConnectionsViewState extends State<ConnectionsView> {
   Set<String> get _hiddenColumns =>
       widget.settings?.hiddenConnectionColumns ?? _hidden;
 
+  /// Read every second while shown and the app is in front.
   @override
-  void initState() {
-    super.initState();
-    _read();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _read());
-  }
+  Duration get pollEvery => const Duration(seconds: 1);
+
+  @override
+  void poll() => _read();
 
   @override
   void dispose() {
-    _timer?.cancel();
     _sideways.dispose();
     _down.dispose();
     super.dispose();

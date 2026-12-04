@@ -199,7 +199,16 @@ Future<void> loadFonts() async {
 /// A running app on [api]: its core polled once, the history and the
 /// monitor fed. [minutes] is how long the session has been confirmed.
 class Harness {
-  Harness(this.api, {this.lang = 'en', this.tab = 0, this.minutes = 42});
+  Harness(
+    this.api, {
+    this.lang = 'en',
+    this.tab = 0,
+    this.minutes = 42,
+    this.modeSwitch = false,
+  });
+
+  /// Settings' "Mode switch on Home".
+  final bool modeSwitch;
 
   final FakeApi api;
   final String lang;
@@ -272,7 +281,9 @@ class Harness {
         bytesUp: 9 * 1024 * 1024,
       ),
     ]);
-    final settings = AppSettings()..language = lang;
+    final settings = AppSettings()
+      ..language = lang
+      ..showAppModeSwitch = modeSwitch;
     await tester.pumpWidget(
       VpnApp(
         core: core,

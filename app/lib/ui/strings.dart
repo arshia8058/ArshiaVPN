@@ -120,8 +120,24 @@ class S {
   String get testing => _p('Testing…', 'در حال تست…');
   String get smartTitle => _p('Smart selection', 'انتخاب هوشمند');
   String get smartBody => _p(
-    'Picks by measured ping, your own success history and reachability.',
-    'بر اساس پینگ اندازه‌گیری‌شده، سابقه موفقیت شما و دسترس‌پذیری انتخاب می‌کند.',
+    'Picks by measured ping, how much it varies, failed tests, your own connection history and reachability.',
+    'بر اساس پینگ اندازه‌گیری‌شده، میزان نوسان آن، تست‌های ناموفق، سابقه اتصال شما و دسترس‌پذیری انتخاب می‌کند.',
+  );
+  String smartMeasuredAgo(String ago) => _p(
+    'Tested $ago; results are reused for 10 min. Hold to test again.',
+    'تست‌شده $ago؛ نتیجه‌ها تا ۱۰ دقیقه دوباره استفاده می‌شوند. برای تست دوباره نگه دارید.',
+  );
+  String get smartStop => _p('Tap to stop', 'برای توقف بزنید');
+  String get smartStopped => _p(
+    'Test stopped; the location stays as it was.',
+    'تست متوقف شد؛ مکان تغییری نکرد.',
+  );
+  String get jitterShort => _p('Jitter', 'نوسان');
+  String get lossShort => _p('Failed tests', 'تست ناموفق');
+  String fromTests(int c) => _p('from ${n(c)} tests', 'از ${n(c)} تست');
+  String fewTests(int c) => _p(
+    '${n(c)} of 3 tests needed for jitter and failed-test figures',
+    '${n(c)} از ۳ تست لازم برای نوسان و درصد تست ناموفق',
   );
   String get smartUse => _p('Use Smart', 'استفاده از هوشمند');
   String get smartNone => _p(
@@ -166,7 +182,8 @@ class S {
   String get verified => _p('Verified', 'تاییدشده');
   String get configured => _p('By configuration', 'طبق پیکربندی');
   String get attention => _p('Attention', 'نیاز به توجه');
-  String get unavailable => _p('Unavailable', 'نامشخص');
+  String get unavailable => _p('Unknown', 'نامشخص');
+  String get notTested => _p('Not tested', 'تست نشده');
   String get off => _p('Off', 'خاموش');
   String get tunnel => _p('Encrypted tunnel', 'تونل رمزگذاری‌شده');
   String get tunnelOn => _p(
@@ -250,14 +267,119 @@ class S {
   String get splitTunneling => _p('Split tunneling', 'تونل‌زنی تفکیکی');
   String get transport => _p('Transport', 'پروتکل انتقال');
 
+  // Security Center: the real leak test.
+  String get leakTest => _p('Leak test', 'تست نشت');
+  String get runLeakTest => _p('Run leak test', 'اجرای تست نشت');
+  String get leakTesting => _p('Testing for leaks…', 'در حال تست نشت…');
+  String get noLeakTestYet => _p(
+    'No leak test for this connection yet.',
+    'هنوز برای این اتصال تست نشت انجام نشده.',
+  );
+  String lastLeakTest(String when) =>
+      _p('Last leak test: $when', 'آخرین تست نشت: $when');
+  String get leakTestOld => _p(
+    'The last test was for an earlier connection; it no longer counts.',
+    'آخرین تست مربوط به اتصال قبلی بود و دیگر حساب نمی‌شود.',
+  );
+  String get leakTestNeedsVpn => _p(
+    'Connect first: the test measures what goes through the tunnel.',
+    'اول وصل شوید: این تست چیزی را می‌سنجد که از تونل عبور می‌کند.',
+  );
+  String get leakTestServices => _p(
+    'The test asks api.ipify.org, api6.ipify.org and bash.ws through the tunnel, and ipinfo.io and ipify directly (your own address, to compare). Nothing is written to the logs.',
+    'این تست از راه تونل از api.ipify.org و api6.ipify.org و bash.ws، و مستقیم از ipinfo.io و ipify (آدرس خود شما، برای مقایسه) می‌پرسد. چیزی در گزارش‌ها ثبت نمی‌شود.',
+  );
+  String get technicalDetails => _p('Technical details', 'جزئیات فنی');
+  String nUnknown(int c) => _p('${n(c)} unknown', '${n(c)} نامشخص');
+  String get seenThroughTunnel =>
+      _p('Seen through the tunnel', 'دیده‌شده از درون تونل');
+  String get yourOwnConnection => _p('Your own connection', 'اتصال خود شما');
+  String get engineExitCheck => _p('Engine\'s exit check', 'بررسی خروجی موتور');
+  String get resolversSeen => _p('DNS servers seen', 'سرورهای DNS دیده‌شده');
+  String get testTook => _p('Took', 'مدت تست');
+  String get none => _p('None', 'هیچ');
+  String get noAnswer => _p('No answer', 'بی‌پاسخ');
+  String get dnsNotTested => _p(
+    'Not tested yet. The leak test checks which DNS servers answer your lookups through the tunnel.',
+    'هنوز تست نشده. تست نشت بررسی می‌کند کدام سرورهای DNS درخواست‌های شما را از درون تونل پاسخ می‌دهند.',
+  );
+  String get dnsServiceFailed => _p(
+    'Not tested: the DNS test service did not answer. Try again later.',
+    'تست نشد: سرویس تست DNS پاسخ نداد. کمی بعد دوباره امتحان کنید.',
+  );
+  String get dnsNoLeak => _p(
+    'No leak found: your lookups were answered by DNS servers at the VPN\'s end, not by your own network.',
+    'نشتی پیدا نشد: درخواست‌های DNS شما را سرورهای سمت VPN پاسخ دادند، نه شبکه خود شما.',
+  );
+  String get dnsLeak => _p(
+    'Possible leak: a DNS server of your own network answered a lookup sent through the tunnel.',
+    'احتمال نشت: یک سرور DNS از شبکه خود شما به درخواستی که از تونل فرستاده شد پاسخ داد.',
+  );
+  String get dnsNoBaseline => _p(
+    'Tested, but your own network could not be identified to compare, so it is not counted as a pass.',
+    'تست انجام شد، اما شبکه خود شما برای مقایسه شناسایی نشد؛ پس به‌عنوان قبولی حساب نمی‌شود.',
+  );
+  String get ipv6RoutedNotTested => _p(
+    'All IPv6 (::/0) is sent into the tunnel. Not tested yet.',
+    'تمام IPv6 (::/0) به داخل تونل فرستاده می‌شود. هنوز تست نشده.',
+  );
+  String get ipv6ViaTunnel => _p(
+    'IPv6 goes through the tunnel: an IPv6-only site saw the VPN\'s address, not yours.',
+    'IPv6 از تونل عبور می‌کند: یک سایت فقط-IPv6 آدرس VPN را دید، نه آدرس شما را.',
+  );
+  String get ipv6Leak => _p(
+    'Leak: an IPv6-only site saw your own IPv6 address.',
+    'نشت: یک سایت فقط-IPv6 آدرس IPv6 خود شما را دید.',
+  );
+  String get ipv6HeldBack => _p(
+    'Your network has IPv6, but none left through the tunnel. Android sends all IPv6 into the VPN, where it is held back.',
+    'شبکه شما IPv6 دارد، اما چیزی از تونل خارج نشد. اندروید همه IPv6 را به VPN می‌فرستد و آنجا نگه داشته می‌شود.',
+  );
+  String get ipv6None => _p(
+    'No IPv6 through the tunnel, and none answered on your own network either: nothing to leak.',
+    'از تونل IPv6 عبور نکرد و در شبکه خود شما هم پاسخی نیامد: چیزی برای نشت نیست.',
+  );
+  String get ipv6ProxyMode => _p(
+    'Proxy mode: apps that ignore the proxy use your own IPv6.',
+    'حالت پراکسی: برنامه‌هایی که از پراکسی استفاده نمی‌کنند با IPv6 خود شما وصل می‌شوند.',
+  );
+  String get publicIpLeak => _p(
+    'Leak: sites see your own address through the tunnel.',
+    'نشت: سایت‌ها از درون تونل آدرس خود شما را می‌بینند.',
+  );
+  String publicIpSeen(String country) => _p(
+    'Sites see the VPN\'s address$country, not yours.',
+    'سایت‌ها آدرس VPN$country را می‌بینند، نه آدرس شما را.',
+  );
+  String get splitTunnelTitle =>
+      _p('Apps outside the VPN', 'برنامه‌های بیرون از VPN');
+  String get splitAllApps =>
+      _p('Every app uses the VPN.', 'همه برنامه‌ها از VPN استفاده می‌کنند.');
+  String splitSomeApps(int c) => _p(
+    'Split tunneling is on (${n(c)} apps chosen). Apps left outside the VPN use your own connection and are not protected.',
+    'تونل‌زنی تفکیکی روشن است (${n(c)} برنامه انتخاب شده). برنامه‌هایی که بیرون از VPN هستند با اتصال خود شما وصل می‌شوند و محافظت نمی‌شوند.',
+  );
+
   // Statistics.
   String get liveTraffic => _p('Live traffic', 'ترافیک زنده');
   String get downloaded => _p('Downloaded', 'دریافت‌شده');
   String get uploaded => _p('Uploaded', 'ارسال‌شده');
   String get duration => _p('Duration', 'مدت');
   String get ping => _p('Ping', 'پینگ');
-  String get stability => _p('Stability', 'پایداری');
-  String get jitter => _p('Jitter', 'نوسان');
+  String get responseTime => _p('Response time', 'زمان پاسخ');
+  String get stability => _p('Stability (est.)', 'پایداری (تخمینی)');
+  String get jitter => _p('Variation (est.)', 'نوسان (تخمینی)');
+  String estimatedFrom(int c) => _p(
+    'Stability and variation are estimated from ${n(c)} connection tests, not measured continuously. Response time is the last test\'s HTTPS reply through the tunnel.',
+    'پایداری و نوسان از ${n(c)} تست اتصال تخمین زده شده‌اند و پیوسته اندازه‌گیری نمی‌شوند. زمان پاسخ، پاسخ HTTPS آخرین تست از درون تونل است.',
+  );
+  String get monthly => _p('By month', 'ماهانه');
+  String recordedDays(int c) =>
+      _p('${n(c)} days recorded', '${n(c)} روز ثبت‌شده');
+  String get vpnOnlyNote => _p(
+    'Through the VPN. Apps left out by split tunneling are not counted.',
+    'از راه VPN. برنامه‌هایی که با تونل‌زنی تفکیکی بیرون مانده‌اند حساب نمی‌شوند.',
+  );
   String get tests => _p('tests', 'تست');
   String get thisSession => _p('This session', 'این نشست');
   String get noSession =>
@@ -294,6 +416,68 @@ class S {
   String get mode => _p('Mode', 'حالت');
   String get modeVpn => _p('VPN · every app', 'VPN · همه برنامه‌ها');
   String get modeProxy => _p('Local proxy only', 'فقط پراکسی محلی');
+  // Connection profiles.
+  String get profiles => _p('Connection profile', 'پروفایل اتصال');
+  String get profileCustom => _p('Custom', 'سفارشی');
+  String get profileBrowsing => _p('Browsing', 'وب‌گردی');
+  String get profileGaming => _p('Gaming', 'بازی');
+  String get profileDownload => _p('Download', 'دانلود');
+  String get profileBrowsingHint =>
+      _p('The engine\'s defaults.', 'تنظیمات پیش‌فرض موتور.');
+  String get profileGamingHint => _p(
+    'Lower delay: carries games\' and calls\' QUIC, tries IPv4 and IPv6 together, two sessions, and the location with the best Smart score.',
+    'تاخیر کمتر: QUIC بازی‌ها و تماس‌ها را عبور می‌دهد، IPv4 و IPv6 را هم‌زمان امتحان می‌کند، دو نشست، و مکانی با بهترین امتیاز هوشمند.',
+  );
+  String get profileDownloadHint => _p(
+    'More throughput: four parallel sessions to Mozilla; QUIC off so downloads use TCP.',
+    'سرعت بیشتر: چهار نشست موازی به موزیلا؛ QUIC خاموش تا دانلودها از TCP استفاده کنند.',
+  );
+  String get profileApply => _p('Apply', 'اعمال');
+  String get profileActive => _p('Active', 'فعال');
+  String get profileChanges => _p('What it changes', 'چه چیزی تغییر می‌کند');
+  String get profileNothing => _p(
+    'Already set: nothing to change.',
+    'از قبل تنظیم است؛ تغییری لازم نیست.',
+  );
+  String get profileRestart => _p(
+    'Applying restarts the engine: open connections drop for a moment.',
+    'اعمال، موتور را دوباره راه‌اندازی می‌کند: اتصال‌های باز لحظه‌ای قطع می‌شوند.',
+  );
+  String get profileSmartStep =>
+      _p('Location: the best Smart score', 'مکان: بهترین امتیاز هوشمند');
+  String profileApplied(String name) =>
+      _p('$name profile applied', 'پروفایل $name اعمال شد');
+  String get profileNote => _p(
+    'Each profile only sets the engine settings listed under it, which you can also change one by one in Settings › Advanced.',
+    'هر پروفایل فقط تنظیمات موتورِ فهرست‌شده زیر آن را تغییر می‌دهد که در تنظیمات › پیشرفته هم یکی‌یکی قابل تغییرند.',
+  );
+  String get settingTransport => _p('Transport', 'پروتکل انتقال');
+  String get settingIpVersion =>
+      _p('IP version to Mozilla', 'نسخه IP به موزیلا');
+  String get settingSessions => _p('Parallel sessions', 'نشست‌های موازی');
+  String get settingQuic =>
+      _p('Apps\' QUIC (UDP 443)', 'QUIC برنامه‌ها (UDP 443)');
+  String get valueOn => _p('carried', 'عبور');
+  String get valueOff => _p('refused (TCP)', 'رد (TCP)');
+  String get loadingSettings =>
+      _p('Reading the settings…', 'در حال خواندن تنظیمات…');
+  String get settingsUnavailable => _p(
+    'The engine\'s settings could not be read.',
+    'تنظیمات موتور خوانده نشد.',
+  );
+  String get quickAll => _p('All apps', 'همه برنامه‌ها');
+  String get quickSelected => _p('Selected apps', 'برنامه‌های منتخب');
+  String get quickProxy => _p('Proxy only', 'فقط پراکسی');
+  String get showModeSwitch =>
+      _p('Mode switch on Home', 'کلید تغییر حالت در خانه');
+  String get showModeSwitchHint => _p(
+    'All apps, selected apps or proxy only, one tap from Home.',
+    'همه برنامه‌ها، برنامه‌های منتخب یا فقط پراکسی، با یک لمس از خانه.',
+  );
+  String get qualityGood => _p('Good', 'خوب');
+  String get qualityFair => _p('Fair', 'متوسط');
+  String get qualitySlow => _p('Slow', 'کند');
+  String get serverLabel => _p('Server', 'سرور');
   String get automation => _p('Automation', 'خودکارسازی');
   String get notifications =>
       _p('Live stats in notification', 'آمار زنده در اعلان');

@@ -1,4 +1,5 @@
 import '../engine/models.dart';
+import 'leak_test.dart';
 import 'protection.dart';
 
 /// How sure a check is.
@@ -17,9 +18,13 @@ enum CheckLevel {
 
   /// Android or the engine does not tell; shown as such, never guessed.
   unavailable,
+
+  /// Could be measured, but no test has measured it yet (or the test's
+  /// service did not answer). Never counted as a pass.
+  notTested,
 }
 
-enum CheckId { tunnel, killSwitch, dns, ipv6, publicIp, location }
+enum CheckId { tunnel, killSwitch, dns, ipv6, publicIp, location, splitTunnel }
 
 /// One line of the Security Center.
 class SecurityCheck {
@@ -36,15 +41,24 @@ class SecurityCheck {
 }
 
 /// The checks, from the engine's status ([connected] is the app's strict
-/// rule: running and a connection test passed) and Android's [info].
+/// rule: running and a connection test passed), Android's [info], the last
+/// leak test ([leak], null before one ran for this connection) and the
+/// split-tunnel setting ([splitApps] apps chosen while it is on, 0 off).
 List<SecurityCheck> securityChecks({
   required CoreStatus? status,
   required bool connected,
   required ProtectionInfo info,
+  LeakResult? leak,
+  int splitApps = 0,
 }) {
   final on = status?.proxyOn ?? false;
   final vpnMode = info.mode != 'proxy';
   final checks = <SecurityCheck>[];
+  final tunnelOn = on && (info.tunnelUp || !vpnMode);
+  // A leak test counts only while the tunnel it measured is up.
+  final measured = connected && leak != null && leak.throughTunnel
+      ? leak
+      : null;
 
   // The tunnel.
   checks.add(switch ((connected, on)) {
@@ -63,7 +77,8 @@ List<SecurityCheck> securityChecks({
   });
 
   // The kill switch: Android's Always-on VPN with "Block connections
-  // without VPN". Android tells a running VPN service on 10 and later.
+  // without VPN". Android tells a running VPN service on 10 and later;
+  // otherwise it is unknown, never assumed.
   final alwaysOn = info.alwaysOn;
   final lockdown = info.lockdown;
   checks.add(
@@ -92,70 +107,132 @@ List<SecurityCheck> securityChecks({
           ),
   );
 
-  // DNS: in VPN mode apps ask the tunnel's own DNS address, which hands
-  // out stand-in addresses; the name itself goes to Mozilla's proxy, which
-  // resolves it there. The engine's own lookups use its resolver.
+  // DNS: a real test resolves unique names through the tunnel and asks
+  // the test service which resolvers looked them up.
   final resolver = status?.dns ?? '';
-  checks.add(
-    !on || !info.tunnelUp && vpnMode
-        ? SecurityCheck(CheckId.dns, CheckLevel.off, extra: resolver)
-        : vpnMode
-        ? SecurityCheck(
-            CheckId.dns,
-            CheckLevel.configured,
-            detail: 'tunnel',
-            extra: resolver,
-          )
-        : SecurityCheck(
-            CheckId.dns,
-            CheckLevel.warning,
-            detail: 'proxy_mode',
-            extra: resolver,
-          ),
-  );
+  checks.add(switch (()) {
+    _ when !tunnelOn => SecurityCheck(
+      CheckId.dns,
+      CheckLevel.off,
+      extra: resolver,
+    ),
+    _ when !vpnMode => SecurityCheck(
+      CheckId.dns,
+      CheckLevel.warning,
+      detail: 'proxy_mode',
+      extra: resolver,
+    ),
+    _ when measured == null => SecurityCheck(
+      CheckId.dns,
+      CheckLevel.notTested,
+      detail: 'not_tested',
+      extra: resolver,
+    ),
+    _ when !measured.dnsTested => SecurityCheck(
+      CheckId.dns,
+      CheckLevel.notTested,
+      detail: 'service_failed',
+      extra: measured.dnsError,
+    ),
+    _ => switch (measured.dnsLeak) {
+      true => SecurityCheck(
+        CheckId.dns,
+        CheckLevel.warning,
+        detail: 'leak',
+        extra: _resolverText(measured.resolvers),
+      ),
+      false => SecurityCheck(
+        CheckId.dns,
+        CheckLevel.verified,
+        detail: 'no_leak',
+        extra: _resolverText(measured.resolvers),
+      ),
+      null => SecurityCheck(
+        CheckId.dns,
+        CheckLevel.notTested,
+        detail: 'no_baseline',
+        extra: _resolverText(measured.resolvers),
+      ),
+    },
+  });
 
-  // IPv6: the VPN takes ::/0, so IPv6 cannot leave beside it.
+  // IPv6: what an IPv6-only address answers through the tunnel, against
+  // the phone's own IPv6.
   final exit6 = status?.exit?.ipv6 ?? '';
-  checks.add(
-    !on || !info.tunnelUp
-        ? const SecurityCheck(CheckId.ipv6, CheckLevel.off)
-        : info.ipv6Routed
-        ? SecurityCheck(
-            CheckId.ipv6,
-            CheckLevel.configured,
-            detail: 'routed',
-            extra: exit6,
-          )
-        : const SecurityCheck(
-            CheckId.ipv6,
-            CheckLevel.warning,
-            detail: 'not_routed',
-          ),
-  );
+  checks.add(switch (()) {
+    _ when !tunnelOn => const SecurityCheck(CheckId.ipv6, CheckLevel.off),
+    _ when !vpnMode => const SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.warning,
+      detail: 'proxy_mode',
+    ),
+    _ when !info.ipv6Routed => const SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.warning,
+      detail: 'not_routed',
+    ),
+    _ when measured == null => SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.notTested,
+      detail: 'routed_not_tested',
+      extra: exit6,
+    ),
+    _ when measured.ipv6Leak => SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.warning,
+      detail: 'leak',
+      extra: measured.tunnelIpv6!,
+    ),
+    _ when measured.tunnelIpv6 != null => SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.verified,
+      detail: 'via_tunnel',
+      extra: measured.tunnelIpv6!,
+    ),
+    // Nothing came out over IPv6 through the tunnel, and Android sends
+    // all of it (::/0) into the VPN: held back there, not measured leaking.
+    _ when measured.directIpv6 != null => const SecurityCheck(
+      CheckId.ipv6,
+      CheckLevel.configured,
+      detail: 'held_back',
+    ),
+    _ => const SecurityCheck(CheckId.ipv6, CheckLevel.verified, detail: 'none'),
+  });
 
-  // The public IP the engine's exit probe saw through the tunnel.
+  // The public IP: the leak test's own request through the tunnel, else
+  // the engine's exit probe.
   final exit = status?.exit;
-  final ip = exit == null
+  final probeIp = exit == null
       ? ''
       : exit.ipv4.isNotEmpty
       ? exit.ipv4
       : exit.ipv6;
-  checks.add(
-    connected && ip.isNotEmpty
-        ? SecurityCheck(
-            CheckId.publicIp,
-            CheckLevel.verified,
-            detail: exit!.countryCode,
-            extra: ip,
-          )
-        : on
-        ? const SecurityCheck(
-            CheckId.publicIp,
-            CheckLevel.unavailable,
-            detail: 'not_verified',
-          )
-        : const SecurityCheck(CheckId.publicIp, CheckLevel.off),
-  );
+  checks.add(switch (()) {
+    _ when measured != null && measured.ipv4Leak => SecurityCheck(
+      CheckId.publicIp,
+      CheckLevel.warning,
+      detail: 'leak',
+      extra: measured.tunnelIpv4!,
+    ),
+    _ when measured?.tunnelIpv4 != null => SecurityCheck(
+      CheckId.publicIp,
+      CheckLevel.verified,
+      detail: exit?.countryCode ?? '',
+      extra: measured!.tunnelIpv4!,
+    ),
+    _ when connected && probeIp.isNotEmpty => SecurityCheck(
+      CheckId.publicIp,
+      CheckLevel.verified,
+      detail: exit!.countryCode,
+      extra: probeIp,
+    ),
+    _ when on => const SecurityCheck(
+      CheckId.publicIp,
+      CheckLevel.unavailable,
+      detail: 'not_verified',
+    ),
+    _ => const SecurityCheck(CheckId.publicIp, CheckLevel.off),
+  });
 
   // The exit country matches the chosen location.
   final mismatch = status?.exitMismatch;
@@ -182,20 +259,44 @@ List<SecurityCheck> securityChecks({
             detail: 'not_verified',
           ),
   );
+
+  // Split tunneling: apps left outside the VPN use the phone's own
+  // connection by design. Only in VPN mode (proxy mode is flagged above).
+  if (vpnMode) {
+    checks.add(
+      splitApps > 0
+          ? SecurityCheck(
+              CheckId.splitTunnel,
+              CheckLevel.warning,
+              detail: 'apps',
+              extra: '$splitApps',
+            )
+          : const SecurityCheck(
+              CheckId.splitTunnel,
+              CheckLevel.configured,
+              detail: 'all_apps',
+            ),
+    );
+  }
   return checks;
 }
 
-/// 0..100: the share of checks that are verified or configured, for the
-/// shield's ring. Checks that are only unavailable count half.
+String _resolverText(List<DnsResolver> rs) => [
+  for (final r in rs.take(4))
+    [r.ip, if (r.countryCode.isNotEmpty) r.countryCode].join(' · '),
+  if (rs.length > 4) '+${rs.length - 4}',
+].join('\n');
+
+/// 0..100: the share of checks that are verified, or hold by how the VPN
+/// is set up. Unknown, untested, off and warning checks earn nothing: a
+/// result nobody measured never counts as a pass.
 int protectionScore(List<SecurityCheck> checks) {
   if (checks.isEmpty) return 0;
-  var points = 0.0;
+  var points = 0;
   for (final c in checks) {
-    points += switch (c.level) {
-      CheckLevel.verified || CheckLevel.configured => 1,
-      CheckLevel.unavailable => 0.5,
-      _ => 0,
-    };
+    if (c.level == CheckLevel.verified || c.level == CheckLevel.configured) {
+      points++;
+    }
   }
   return (points * 100 / checks.length).round();
 }

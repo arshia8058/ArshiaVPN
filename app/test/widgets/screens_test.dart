@@ -1,5 +1,7 @@
 // One widget test per screen of ArshiaVPN 2, on the in-memory core.
 import 'package:arshia_vpn/engine/android_core.dart';
+import 'package:arshia_vpn/security/leak_monitor.dart';
+import 'package:arshia_vpn/security/leak_test.dart';
 import 'package:arshia_vpn/ui/app.dart';
 import 'package:arshia_vpn/ui/split_tunnel_page.dart';
 import 'package:flutter/services.dart';
@@ -138,6 +140,45 @@ void main() {
     h.dispose();
   });
 
+  testWidgets('security: the leak test runs and its result counts', (
+    tester,
+  ) async {
+    LeakMonitor.fakeTester = LeakTester(
+      fetch: (url, {proxy, required timeout}) async {
+        final host = url.host;
+        if (host == 'api.ipify.org') {
+          return proxy == null ? '{"ip":"5.160.1.2"}' : '{"ip":"203.0.113.9"}';
+        }
+        if (host == 'ipinfo.io') {
+          return '{"ip":"5.160.1.2","country":"IR","org":"AS44244 Irancell"}';
+        }
+        if (host == 'bash.ws' && url.path == '/id') return 'abc123';
+        if (url.path.startsWith('/dnsleak/test/')) {
+          return '[{"ip":"172.68.1.1","country":"de","asn":"AS13335 CF",'
+              '"type":"dns"}]';
+        }
+        throw Exception('no answer');
+      },
+    );
+    addTearDown(() => LeakMonitor.fakeTester = null);
+    final h = Harness(demoApi(state: 'connected'), tab: 2);
+    await h.pump(tester);
+    expect(find.text('No leak test for this connection yet.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Run leak test'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Last leak test'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('No leak found'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('No leak found'), findsOneWidget);
+    h.dispose();
+  });
+
   testWidgets('statistics: live figures and history', (tester) async {
     final h = Harness(demoApi(state: 'connected'), tab: 3);
     await h.pump(tester);
@@ -165,7 +206,12 @@ void main() {
     final aqua = find.byWidgetPredicate(
       (w) => w is Semantics && w.properties.label == 'aqua',
     );
-    await tester.ensureVisible(aqua);
+    // The swatches sit below the fold of a lazy ListView: scroll them in.
+    await tester.scrollUntilVisible(
+      aqua,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(aqua);
     await tester.pumpAndSettle();

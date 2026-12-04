@@ -1,17 +1,21 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
+import '../monitor/usage_series.dart';
 import 'app.dart';
 import 'app_usage_page.dart';
 import 'components.dart';
+import 'format.dart' show jalaliMonths, toJalali;
 import 'history_page.dart';
 import 'home_page.dart' show VpnPhase, vpnPhase;
 import 'strings.dart';
 import 'theme.dart';
+import 'visible_polling.dart';
 import 'widgets.dart' show warpOrange;
 
 /// Live speed, this session's totals, delay and stability, the data used
@@ -55,7 +59,7 @@ class _StatsPageState extends State<StatsPage> {
   Widget build(BuildContext context) {
     final app = ArshiaScope.of(context);
     final s = S.of(context);
-    return ListenableBuilder(
+    return ShownListenableBuilder(
       listenable: Listenable.merge([app.stats, app.history, app.core]),
       builder: (context, _) {
         final stats = app.stats;
@@ -89,7 +93,7 @@ class _StatsPageState extends State<StatsPage> {
                 (s.uploaded, bytesText(s, current?.bytesUp ?? 0), null),
                 (s.duration, clockText(s, dur), null),
                 (
-                  s.ping,
+                  s.responseTime,
                   stats.delayMs > 0 ? '${s.n(stats.delayMs)} ${s.ms}' : '—',
                   stats.delayMs > 0
                       ? pingColor(stats.delayMs, AccentScope.of(context).bright)
@@ -125,7 +129,7 @@ class _StatsPageState extends State<StatsPage> {
               ],
               footnote: rate == null
                   ? null
-                  : '${s.n(stats.probes.length)} ${s.tests}',
+                  : s.estimatedFrom(stats.probes.length),
             ),
             if (_usage != null || AppUsagePage.available)
               SectionLabel(s.dataUsage),
@@ -350,18 +354,25 @@ class _UsageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final from = today.subtract(const Duration(days: 29));
-    var todayBytes = const UsageBytes(0, 0);
+    // Every one of the 30 days, with 0 for a day with no record.
+    final series = dailyVpn(usage.days, now);
+    final todayBytes = series.last;
     var monthBytes = const UsageBytes(0, 0);
-    final days = <double>[];
-    for (final d in usage.days.reversed) {
-      final date = d.date;
-      if (date == null || date.isBefore(from)) continue;
-      monthBytes += d.counts.vpn;
-      days.add(d.counts.vpn.total.toDouble());
-      if (!date.isBefore(today)) todayBytes += d.counts.vpn;
+    for (final b in series) {
+      monthBytes += b;
     }
+    final months = monthlyTotals(
+      usage.days,
+      monthOf: s.fa
+          ? (d) {
+              final j = toJalali(d);
+              return (j.year, j.month);
+            }
+          : null,
+    ).take(6).toList();
+    String monthName(MonthUsage m) => s.fa
+        ? s.n('${jalaliMonths[m.month - 1]} ${m.year}')
+        : DateFormat.yMMM('en').format(DateTime(m.year, m.month));
     Widget figure(String label, UsageBytes b) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,6 +396,7 @@ class _UsageCard extends StatelessWidget {
     );
     return GlassCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -392,14 +404,59 @@ class _UsageCard extends StatelessWidget {
               figure(s.last30, monthBytes),
             ],
           ),
-          if (days.length > 1) ...[
+          if (monthBytes.total > 0) ...[
             const SizedBox(height: 10),
-            Sparkline(
-              values: days,
-              color: AccentScope.of(context).accent,
-              height: 34,
+            Semantics(
+              label: '${s.last30}: ${bytesText(s, monthBytes.total)}',
+              child: Sparkline(
+                values: [for (final b in series) b.total.toDouble()],
+                color: AccentScope.of(context).accent,
+                height: 34,
+              ),
             ),
           ],
+          if (months.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              s.monthly,
+              style: const TextStyle(color: Palette.textMuted, fontSize: 12.5),
+            ),
+            for (final m in months)
+              Padding(
+                key: ValueKey('month-${m.year}-${m.month}'),
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        monthName(m),
+                        style: const TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                    Text(
+                      s.recordedDays(m.days),
+                      style: const TextStyle(
+                        color: Palette.textMuted,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      bytesText(s, m.counts.vpn.total),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            s.vpnOnlyNote,
+            style: const TextStyle(color: Palette.textMuted, fontSize: 11.5),
+          ),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import 'format.dart';
 import 'widgets.dart';
+import 'visible_polling.dart';
 
 /// The span the total covers.
 enum _Period { all, week, month }
@@ -28,29 +29,23 @@ class DataUsageView extends StatefulWidget {
   State<DataUsageView> createState() => _DataUsageViewState();
 }
 
-class _DataUsageViewState extends State<DataUsageView> {
+class _DataUsageViewState extends State<DataUsageView>
+    with VisiblePolling<DataUsageView> {
   static const _refresh = Duration(seconds: 5);
 
   DataUsage? _usage;
   CoreUnavailable? _problem;
-  Timer? _timer;
   _Period _period = _Period.all;
 
   /// The page of days shown, 0 the newest.
   int _page = 0;
 
+  /// Read every few seconds while shown and the app is in front.
   @override
-  void initState() {
-    super.initState();
-    _load();
-    _timer = Timer.periodic(_refresh, (_) => _load());
-  }
+  Duration get pollEvery => _refresh;
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  void poll() => _load();
 
   Future<void> _load() async {
     try {
