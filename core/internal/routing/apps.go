@@ -23,9 +23,11 @@ import (
 // list is JSON, only the
 // package names: {country, apps: [package, ...]}. The lists are GPL-3.0,
 // so they are downloaded, not shipped.
+// Both name one commit (AppListCommit, pins.go), and the file must have its
+// pinned SHA-256: the list decides which apps skip the VPN.
 var AppListURLs = []string{
-	"https://raw.githubusercontent.com/arman-org/android-direct-apps/main/dist/{region}.json",
-	"https://cdn.jsdelivr.net/gh/arman-org/android-direct-apps@main/dist/{region}.json",
+	"https://raw.githubusercontent.com/arman-org/android-direct-apps/" + AppListCommit + "/dist/{region}.json",
+	"https://cdn.jsdelivr.net/gh/arman-org/android-direct-apps@" + AppListCommit + "/dist/{region}.json",
 }
 
 // appListURLs are AppListURLs for region.
@@ -74,6 +76,9 @@ func DownloadAppList(ctx context.Context, client *http.Client, dir, region strin
 	var errs []error
 	for _, url := range appListURLs(region) {
 		data, err := fetchAppList(ctx, client, url)
+		if err == nil {
+			err = verifyAppListPin(region, url, data)
+		}
 		if err == nil {
 			return securefile.WritePrivate(filepath.Join(dir, AppListFile(region)), data)
 		}

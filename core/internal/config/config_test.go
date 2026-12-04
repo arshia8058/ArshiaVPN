@@ -654,3 +654,20 @@ func TestResetConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A config saved with the unpinned list defaults of an earlier version
+// takes the pinned ones.
+func TestLoadPinsLegacyListURLs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	old := `{"version": 2, "routing": {"geosite_url": "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geosite.dat", "geoip_url": "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geoip.dat"}}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Routing.GeoSiteURL != routing.DefaultGeoSiteURL || cfg.Routing.GeoIPURL != routing.DefaultGeoIPURL {
+		t.Fatalf("lists %s %s", cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL)
+	}
+}

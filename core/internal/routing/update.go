@@ -18,9 +18,10 @@ import (
 // they cover every region (RegionRules). The domain list has tags such as
 // ir, category-ir, cn, geolocation-cn, category-ru, tld-ru, and private;
 // the network list has ir, cn, ru, af, tr, id, br, and private.
+// Pinned to one commit, with the files' SHA-256 checked (pins.go).
 const (
-	DefaultGeoSiteURL = "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geosite.dat"
-	DefaultGeoIPURL   = "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geoip.dat"
+	DefaultGeoSiteURL = chocolateBase + "geosite.dat"
+	DefaultGeoIPURL   = chocolateBase + "geoip.dat"
 )
 
 // Source is a set of the two lists (the ones v2rayNG offers).
@@ -39,9 +40,7 @@ type Source struct {
 // domain list are two Russian blocklists that no preset uses.
 var Sources = []Source{
 	{"chocolate4u", "Chocolate4U", DefaultGeoSiteURL, DefaultGeoIPURL},
-	{"loyalsoldier", "Loyalsoldier",
-		"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat",
-		"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"},
+	{"loyalsoldier", "Loyalsoldier", loyalsoldierBase + "geosite.dat", loyalsoldierBase + "geoip.dat"},
 }
 
 // RegionSource is the usual list set of region: Loyalsoldier's for China,
@@ -155,6 +154,7 @@ func Download(ctx context.Context, client *http.Client, dir, geositeURL, geoipUR
 }
 
 func downloadOne(ctx context.Context, client *http.Client, path, url string) error {
+	url = PinnedURL(url)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
@@ -173,6 +173,9 @@ func downloadOne(ctx context.Context, client *http.Client, path, url string) err
 	}
 	if len(data) > maxListSize {
 		return fmt.Errorf("larger than %d MiB", maxListSize>>20)
+	}
+	if err := verifyPin(url, data); err != nil {
+		return err
 	}
 	var tags int
 	if err := entries(data, func(string) bool { return true }, func(string, []byte) error { tags++; return nil }); err != nil || tags == 0 {

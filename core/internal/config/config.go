@@ -573,6 +573,12 @@ func Load(path string) (cfg Config, created bool, err error) {
 		cfg.Routing.Warp = append([]string(nil), DefaultWarpRules...)
 		rewrite = true
 	}
+	// The lists' unpinned defaults of earlier versions (a branch, or
+	// "latest") are the pinned ones now (routing/pins.go).
+	if site, ip := routing.PinnedURL(cfg.Routing.GeoSiteURL), routing.PinnedURL(cfg.Routing.GeoIPURL); site != cfg.Routing.GeoSiteURL || ip != cfg.Routing.GeoIPURL {
+		cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL = site, ip
+		rewrite = true
+	}
 	cfg.Network.UpstreamProxy = CleanUpstreamProxy(cfg.Network.UpstreamProxy)
 	if cfg.Accounts.Order == nil {
 		cfg.Accounts.Order = []AccountRef{}

@@ -553,6 +553,7 @@ class CoreService : VpnService() {
      * and the next connect takes the change: the running VPN is not cut.
      */
     private fun checkSuggested() {
+        if (!autoSuggest(this)) return
         val first = !hasAppChoice(this)
         if (!first && (!suggestDue(this) || System.currentTimeMillis() - tunnelUpAt < SUGGEST_SETTLE_MS)) return
         if (!suggesting.compareAndSet(false, true)) return
@@ -739,6 +740,11 @@ class CoreService : VpnService() {
         /** The routing region's apps the user unchecked: never added again by themselves. */
         const val DECLINED = "declined_apps"
 
+        /** The user allowed the region's apps to be added to the bypass by themselves (off by default). */
+        const val AUTO_SUGGEST = "auto_suggest_apps"
+
+        fun autoSuggest(context: Context) = prefs(context).getBoolean(AUTO_SUGGEST, false)
+
         /** When suggest last looked at the installed apps. */
         private const val SUGGESTED_AT = "suggested_at"
 
@@ -797,6 +803,10 @@ class CoreService : VpnService() {
          * page opens). Reports whether the bypassed apps changed.
          */
         fun suggest(context: Context, force: Boolean = false): Boolean {
+            // Security audit M3: the list is downloaded; apps are added to the
+            // bypass only if the user turned automatic suggestions on.
+            // Otherwise the user adds them with "Suggested apps".
+            if (!autoSuggest(context)) return false
             val p = prefs(context)
             val now = System.currentTimeMillis()
             if (!force && now - p.getLong(SUGGESTED_AT, 0) < SUGGEST_EVERY_MS) return false
