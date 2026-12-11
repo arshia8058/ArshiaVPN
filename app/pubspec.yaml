@@ -17,7 +17,7 @@ dependencies:
   # Pinned, as the lock file had it: "any" makes two builds of the same
   # commit resolve differently.
   intl: 0.20.3
-  material_ui: 1.11.0
+  material_ui: 1.13.0
   webview_flutter: ^4.14.1
   webview_windows: ^0.4.0
 
