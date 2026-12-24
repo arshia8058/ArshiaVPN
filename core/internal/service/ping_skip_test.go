@@ -21,13 +21,13 @@ func pingCountry(code string) serverlist.Country {
 // measured again on another network.
 func TestSlowLocationsAreSkippedForAWhile(t *testing.T) {
 	network := "home"
-	oldNetwork, oldPing := networkNow, pingLocations
-	t.Cleanup(func() { networkNow, pingLocations = oldNetwork, oldPing })
-	networkNow = func() (string, bool) { return network, true }
+	oldNetwork, oldPing := currentNetworkNowFunc(), pingLocations
+	t.Cleanup(func() { pingLocations = oldPing; setNetworkNow(oldNetwork) })
+	setNetworkNow(func() (string, bool) { return network, true })
 
 	figures := map[string]int64{"NL": 80, "US": 300, "JP": 0} // JP answers nothing
 	var measured []string
-	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ func(proxy.LocationPing)) []proxy.LocationPing {
+	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ int, _ func(proxy.LocationPing)) []proxy.LocationPing {
 		measured = measured[:0]
 		var out []proxy.LocationPing
 		for _, c := range targets {
@@ -46,11 +46,11 @@ func TestSlowLocationsAreSkippedForAWhile(t *testing.T) {
 	d := &Daemon{countries: []serverlist.Country{pingCountry("NL"), pingCountry("US"), pingCountry("JP")}}
 	ctx := context.Background()
 
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 3 {
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false); len(measured) != 3 {
 		t.Fatalf("first measurement covered %v; want all three", measured)
 	}
 
-	results, _ := d.measureLocations(ctx, "token", nil, false, PingProgress{})
+	results, _ := d.measureLocations(ctx, "token", nil, false, PingProgress{}, false)
 	if len(measured) != 1 || measured[0] != "NL" {
 		t.Fatalf("second measurement covered %v; want only the quick NL", measured)
 	}
@@ -67,7 +67,7 @@ func TestSlowLocationsAreSkippedForAWhile(t *testing.T) {
 	}
 
 	// A person pressing the button gets every location measured.
-	if _, _ = d.measureLocations(ctx, "token", nil, true, PingProgress{}); len(measured) != 3 {
+	if _, _ = d.measureLocations(ctx, "token", nil, true, PingProgress{}, false); len(measured) != 3 {
 		t.Fatalf("a fresh measurement covered %v; want all three", measured)
 	}
 
@@ -75,14 +75,14 @@ func TestSlowLocationsAreSkippedForAWhile(t *testing.T) {
 	for code := range d.pingSkip {
 		d.pingSkip[code] = time.Now().Add(-time.Second)
 	}
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 3 {
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false); len(measured) != 3 {
 		t.Fatalf("after the skip ran out, measured %v; want all three", measured)
 	}
 
 	// Another network measures everything again at once.
-	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}) // US and JP skipped again
+	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false) // US and JP skipped again
 	network = "office"
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 3 {
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false); len(measured) != 3 {
 		t.Fatalf("on another network, measured %v; want all three", measured)
 	}
 }
@@ -90,10 +90,10 @@ func TestSlowLocationsAreSkippedForAWhile(t *testing.T) {
 // The locations that answered fastest last time are measured first, and a
 // follower hears the order and each location as it comes.
 func TestMeasurementStartsWithLastFastestAndReportsProgress(t *testing.T) {
-	oldNetwork, oldPing := networkNow, pingLocations
-	t.Cleanup(func() { networkNow, pingLocations = oldNetwork, oldPing })
-	networkNow = func() (string, bool) { return "home", true }
-	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, update func(proxy.LocationPing)) []proxy.LocationPing {
+	oldNetwork, oldPing := currentNetworkNowFunc(), pingLocations
+	t.Cleanup(func() { pingLocations = oldPing; setNetworkNow(oldNetwork) })
+	setNetworkNow(func() (string, bool) { return "home", true })
+	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ int, update func(proxy.LocationPing)) []proxy.LocationPing {
 		var out []proxy.LocationPing
 		for _, c := range targets {
 			p := proxy.LocationPing{Code: c.CountryCode, PingMS: 50}
@@ -111,7 +111,7 @@ func TestMeasurementStartsWithLastFastestAndReportsProgress(t *testing.T) {
 	d.measureLocations(context.Background(), "token", nil, true, PingProgress{
 		Start:  func(codes []string) { started = codes },
 		Update: func(p proxy.LocationPing) { updated = append(updated, p.Code) },
-	})
+	}, false)
 	if got := strings.Join(started, ","); got != "JP,US,NL,DE" {
 		t.Fatalf("order = %s; want the last fastest first, then the server list's order", got)
 	}
@@ -124,15 +124,16 @@ func TestMeasurementStartsWithLastFastestAndReportsProgress(t *testing.T) {
 // through (a filtered one, before WARP): none is skipped next time. WARP
 // starting to carry the connections measures every location again too.
 func TestUnansweredNetworkAndWarpSkipNothing(t *testing.T) {
-	oldNetwork, oldPing := networkNow, pingLocations
+	oldNetwork, oldPing := currentNetworkNowFunc(), pingLocations
 	t.Cleanup(func() {
-		networkNow, pingLocations = oldNetwork, oldPing
+		pingLocations = oldPing
+		setNetworkNow(oldNetwork)
 		warpActive.Store(false)
 	})
-	networkNow = func() (string, bool) { return "home", true }
+	setNetworkNow(func() (string, bool) { return "home", true })
 	answers := false
 	var measured []string
-	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ func(proxy.LocationPing)) []proxy.LocationPing {
+	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ int, _ func(proxy.LocationPing)) []proxy.LocationPing {
 		measured = measured[:0]
 		var out []proxy.LocationPing
 		for _, c := range targets {
@@ -148,20 +149,19 @@ func TestUnansweredNetworkAndWarpSkipNothing(t *testing.T) {
 	d := &Daemon{countries: []serverlist.Country{pingCountry("NL"), pingCountry("US")}}
 	ctx := context.Background()
 
-	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{})
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 2 {
+	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false)
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false); len(measured) != 2 {
 		t.Fatalf("after none answered, measured %v; want both", measured)
 	}
 
 	// NL answers, US does not: US is skipped, until WARP carries the
 	// connections.
 	answers = true
-	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{})
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 1 {
+	_, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false)
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, false); len(measured) != 1 {
 		t.Fatalf("measured %v; want NL alone", measured)
 	}
-	warpActive.Store(true)
-	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}); len(measured) != 2 {
+	if _, _ = d.measureLocations(ctx, "token", nil, false, PingProgress{}, true); len(measured) != 2 {
 		t.Fatalf("through WARP, measured %v; want both", measured)
 	}
 }

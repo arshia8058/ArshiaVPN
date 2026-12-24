@@ -51,6 +51,14 @@ type TunStatus struct {
 	// RefusedUDPPath is its executable.
 	RefusedUDP     string `json:"refused_udp,omitempty"`
 	RefusedUDPPath string `json:"refused_udp_path,omitempty"`
+	// UpstreamProgram is the program of the upstream proxy on this
+	// computer (network.upstream_proxy), which skips the VPN by itself
+	// while the TUN runs: its own connections would come back into the
+	// VPN and on to it again. UpstreamLoop is the upstream proxy's address
+	// when its program was not found, or cannot skip the VPN here (macOS):
+	// its connections then loop, and the app says what to do.
+	UpstreamProgram string `json:"upstream_program,omitempty"`
+	UpstreamLoop    string `json:"upstream_loop,omitempty"`
 }
 
 // tunProgramsSupported: TunStatus.ProgramsSupported.
@@ -212,6 +220,21 @@ func (d *Daemon) TunPrograms() []config.TunProgram {
 	return slices.Clone(d.config().Tun.Programs)
 }
 
+// TunUpstream is the upstream proxy in use (network.upstream_proxy), whose
+// program the TUN leaves out when it runs on this computer; empty when none
+// is on.
+func (d *Daemon) TunUpstream() string {
+	return d.config().Network.UpstreamProxyInUse()
+}
+
+// NoteTunUpstream records what became of the upstream proxy's program
+// (TunStatus.UpstreamProgram, UpstreamLoop).
+func (d *Daemon) NoteTunUpstream(program, loop string) {
+	d.tun.mu.Lock()
+	d.tun.upstreamProgram, d.tun.upstreamLoop = program, loop
+	d.tun.mu.Unlock()
+}
+
 // NoteRefusedUDP records the program (its file name, and its executable)
 // whose UDP (a call or a game) the TUN refused; the TUN service tells once
 // per program while it runs.
@@ -238,6 +261,7 @@ func (d *Daemon) tunStatus(cfg config.Config) *TunStatus {
 		s = *d.tun.status
 	}
 	refused, refusedPath := d.tun.refusedUDP, d.tun.refusedUDPPath
+	upstreamProgram, upstreamLoop := d.tun.upstreamProgram, d.tun.upstreamLoop
 	d.tun.mu.Unlock()
 	s.Installed = d.TunInstalled != nil && d.TunInstalled()
 	s.ProgramsSupported = tunProgramsSupported
@@ -247,6 +271,9 @@ func (d *Daemon) tunStatus(cfg config.Config) *TunStatus {
 		return matchProgram(p.Name, refused)
 	}) {
 		s.RefusedUDP, s.RefusedUDPPath = refused, refusedPath
+	}
+	if s.State == TunOn {
+		s.UpstreamProgram, s.UpstreamLoop = upstreamProgram, upstreamLoop
 	}
 	return &s
 }

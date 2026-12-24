@@ -1,22 +1,43 @@
 package service
 
 import (
+	"context"
+	"errors"
+	"net"
+	"testing"
 	"time"
 
-	"testing"
-
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
 )
 
-// ArshiaVPN keeps Mozilla as the only exit: WARP may only carry the way to
-// Mozilla (network.warp_enabled), never the traffic itself.
-func TestWarpNeverReplacesMozilla(t *testing.T) {
+// ArshiaVPN: WARP may carry chosen traffic past Mozilla
+// (routing.warp_services, the user's routing.warp rules and
+// routing.warp_other_ports), but WARP alone is never the whole exit:
+// network.warp_only is ignored and the rest leaves through Mozilla.
+func TestWarpExitOnlyForChosenTraffic(t *testing.T) {
 	if warpOnly(config.Network{WarpOnly: true}) {
-		t.Fatal("network.warp_only must be ignored: WARP is only a backup way to Mozilla")
+		t.Fatal("network.warp_only must be ignored: WARP alone is not a location")
 	}
-	if got := warpRules(config.Routing{Warp: config.DefaultWarpRules}); len(got) != 0 {
-		t.Fatalf("routing.warp rules must not reach the router: %v", got)
+	routing := config.Routing{
+		WarpServices:   config.DefaultWarpServices,
+		Warp:           []string{"domain:example.com"},
+		WarpOtherPorts: true,
 	}
+	got := warpRules(routing)
+	if len(got) == 0 || got[len(got)-1] != "domain:example.com" {
+		t.Fatalf("routing.warp_services/warp rules must reach the router: %v", got)
+	}
+	d := newTestDaemon(t)
+	proxy.SetWarpDial(func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("not opened in this test")
+	})
+	t.Cleanup(func() { proxy.SetWarpDial(nil) })
+	d.applyRouting(routing)
+	if !proxy.WarpCarriesOtherPorts() {
+		t.Fatal("routing.warp_other_ports must send other ports through WARP")
+	}
+	proxy.SetWarpOtherPorts(true)
 }
 
 func TestWarpBackupOnByDefault(t *testing.T) {

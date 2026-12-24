@@ -363,7 +363,7 @@ func ownFailedRecently(host string) bool {
 func withSpares[T any](ctx context.Context, proxyHost string, attempt func(ctx context.Context, at string) (T, error), discard func(T)) (T, error) {
 	host, port, err := net.SplitHostPort(proxyHost)
 	list := []netip.Addr(nil)
-	if err == nil {
+	if err == nil && resolver.UpstreamProxyFor(ctx) == "" {
 		list = spareEdgesFor(host)
 	}
 	if len(list) == 0 {

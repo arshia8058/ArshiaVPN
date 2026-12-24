@@ -52,3 +52,27 @@ func TestSettleTest(t *testing.T) {
 		t.Fatalf("given up: %+v", got)
 	}
 }
+
+// A test that fails while another one, started before it ended, passed
+// leaves the pass in place; a failure after the pass, or with no pass, is
+// recorded.
+func TestPassStands(t *testing.T) {
+	start := time.Now()
+	pass := &proxy.ConnectionTestResult{OK: true, At: start}
+	failed := proxy.ConnectionTestResult{At: start.Add(time.Second)}
+	if !passStands(pass, start.Add(5*time.Second), failed) {
+		t.Fatal("a failure during a pass replaced it")
+	}
+	if passStands(pass, start.Add(500*time.Millisecond), failed) {
+		t.Fatal("a pass recorded before the failing test started stood")
+	}
+	if passStands(&proxy.ConnectionTestResult{At: start}, start.Add(5*time.Second), failed) {
+		t.Fatal("a failure stood as a pass")
+	}
+	if passStands(nil, start.Add(5*time.Second), failed) {
+		t.Fatal("no test stood")
+	}
+	if passStands(pass, start.Add(5*time.Second), proxy.ConnectionTestResult{OK: true, At: start.Add(time.Second)}) {
+		t.Fatal("a pass was held back")
+	}
+}

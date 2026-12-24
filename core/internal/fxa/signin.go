@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 )
 
 // ErrnoRequestBlocked is FxA's "request blocked" errno: the sign-in looks
@@ -50,7 +51,9 @@ func Message(err error) string {
 	if err == nil {
 		return ""
 	}
-	return err.Error()
+	// Through logx.Err, not err.Error(): a transport error can embed a
+	// full relay URL, secret query and all.
+	return logx.Err(err)
 }
 
 // SignedInEmail is the email for the rest of a sign-in begun with typed:

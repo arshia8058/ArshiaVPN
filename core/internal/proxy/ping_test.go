@@ -117,7 +117,7 @@ func TestTunnelMeterTimesConnectThroughEachLocation(t *testing.T) {
 	}
 	var tokens []string
 	old := pingSessionDialer
-	pingSessionDialer = func(u *url.URL, token string, _ time.Duration) (proxySession, error) {
+	pingSessionDialer = func(_ context.Context, u *url.URL, token string, _ time.Duration) (proxySession, error) {
 		tokens = append(tokens, token)
 		s, ok := sessions[u.Hostname()]
 		if !ok {
@@ -244,4 +244,39 @@ func pingParallelForTest(n int) int {
 	old := pingParallel
 	pingParallel = n
 	return old
+}
+
+// GiveUpAfter ends a measurement whose first locations all failed; one that
+// answered keeps it going to the end.
+func TestPingLocationsGivesUpWhenNoneAnswers(t *testing.T) {
+	targets := PingTargets(pingTestCountries())
+	old := pingParallelForTest(1)
+	defer pingParallelForTest(old)
+	var measured atomic.Int32
+	failing := func(_ context.Context, _ Candidate) (time.Duration, error) {
+		measured.Add(1)
+		return 0, errors.New("no answer")
+	}
+	results := PingLocations(context.Background(), targets, PingRun{Meter: failing, GiveUpAfter: 2})
+	if n := measured.Load(); n != 2 {
+		t.Fatalf("measured %d locations; want 2, then given up", n)
+	}
+	for _, r := range results {
+		if r.OK() {
+			t.Fatalf("%s answered", r.Code)
+		}
+	}
+
+	measured.Store(0)
+	firstAnswers := func(_ context.Context, target Candidate) (time.Duration, error) {
+		measured.Add(1)
+		if target.CountryCode == "US" {
+			return time.Millisecond, nil
+		}
+		return 0, errors.New("no answer")
+	}
+	PingLocations(context.Background(), targets, PingRun{Meter: firstAnswers, GiveUpAfter: 2})
+	if n := measured.Load(); n != int32(len(targets)) {
+		t.Fatalf("measured %d of %d after one answered", n, len(targets))
+	}
 }

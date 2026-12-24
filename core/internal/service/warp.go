@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/arshia8058/ArshiaVPN/core/internal/accounts"
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
 	"github.com/arshia8058/ArshiaVPN/core/internal/egress"
 	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
@@ -20,6 +21,7 @@ import (
 	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 	"github.com/arshia8058/ArshiaVPN/core/internal/netstate"
 	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/tun"
 	"github.com/arshia8058/ArshiaVPN/core/internal/warp"
 	xproxy "golang.org/x/net/proxy"
 )
@@ -41,6 +43,12 @@ var (
 	// and warpStarting while a connection waits for WARP to come up.
 	warpActive   atomic.Bool
 	warpStarting atomic.Bool
+	// warpChosen is set while WARP is the location chosen on the Servers
+	// page (SetLocation with WarpLocation): everything goes through WARP
+	// alone, as with network.warp_only, but for now only. It is not saved,
+	// and it ends when another location is chosen, the proxy is turned
+	// off, or the core starts again.
+	warpChosen atomic.Bool
 )
 
 const (
@@ -63,26 +71,54 @@ func warpWanted(n config.Network) bool {
 func warpAlways(n config.Network) bool { return n.WarpAlways && warpWanted(n) }
 
 // warpOnly reports whether everything goes through WARP alone, never
-// Mozilla (network.warp_only).
+// Mozilla (network.warp_only, or WARP chosen for now: warpChosen).
 //
-// ArshiaVPN: never. WARP is only a backup way *to* Mozilla; the traffic
-// always leaves through Mozilla's proxies, so network.warp_only is ignored
-// (warpExitAllowed). The upstream code paths stay for an easier merge.
+// ArshiaVPN: never as the whole exit. WARP carries the way *to* Mozilla
+// and, when the user chooses them, the routing.warp_services/warp rules
+// and routing.warp_other_ports (warpExitAllowed); but network.warp_only
+// and a WARP choice for now are ignored, so WARP alone is not a location
+// and the rest of the traffic always leaves through Mozilla's proxies.
 func warpOnly(n config.Network) bool {
-	return warpExitAllowed && n.WarpOnly && warp.Available()
+	return false
 }
 
-// warpExitAllowed is false in ArshiaVPN: no connection leaves through
-// Cloudflare instead of Mozilla (no WARP-only mode, no routing.warp rules).
-const warpExitAllowed = false
+// warpExitAllowed lets chosen traffic leave through Cloudflare instead of
+// Mozilla: routing.warp_services, the user's routing.warp rules and
+// routing.warp_other_ports. It does not enable a WARP-only mode
+// (warpOnly stays false).
+const warpExitAllowed = true
 
-// warpRules are the routing.warp rules the router gets: none in ArshiaVPN
-// (warpExitAllowed), so WARP never carries a site past Mozilla.
+// warpRules are the rules the router gets for WARP alone
+// (routing.warp_services and the user's routing.warp).
 func warpRules(cfg config.Routing) []string {
 	if !warpExitAllowed {
 		return nil
 	}
-	return cfg.Warp
+	return cfg.WarpRules()
+}
+
+// chooseWarp chooses WARP for now (warpChosen), or leaves it, and connects
+// again on the choice when it changed.
+func (d *Daemon) chooseWarp(on bool) error {
+	if on {
+		// ArshiaVPN: WARP alone is not a location here (warpOnly).
+		return errors.New("WARP alone is not used in this build: WARP only carries the way to Mozilla")
+	}
+	if on && !warp.Available() {
+		return errors.New("the WARP engine is not part of this build")
+	}
+	if warpChosen.Swap(on) == on {
+		return nil
+	}
+	logx.Info("WARP chosen for now=%t", on)
+	if err := configureAPIRelay(d.config().Network); err != nil {
+		return err
+	}
+	d.mu.Lock()
+	d.connectFailure = ""
+	d.mu.Unlock()
+	d.RequestRestart()
+	return nil
 }
 
 // warpRoute is the upstream proxy the resolver should use: the WARP engine
@@ -118,26 +154,37 @@ func (d *Daemon) connectWithWarp(ctx context.Context, connect func() (*proxy.Con
 		return connect()
 	}
 	memory := evasion.NetworkMemory()
-	network := d.operator(ctx).key
-	if memory.Needed(warpDir, network) {
-		logx.Info("WARP: this network needed WARP before; connecting through it network=%q", network)
+	op := d.operator(ctx)
+	if strikes := memory.Strikes(warpDir, op.key); strikes > 0 {
+		logx.Info("WARP: Mozilla was not reached directly on this network lately, and was through WARP; connecting through WARP network=%q", op.key)
 		if d.useWarp(ctx, n) {
-			return connect()
+			controller, err := connect()
+			if err == nil {
+				d.watchDirect(op.key)
+			}
+			return controller, err
 		}
 	}
 	// The direct connection first; WARP starts beside it when it has not
-	// got through in warpHeadStart.
+	// got through in its head start. On a network where Mozilla answered
+	// directly again while WARP carried the connections (watchDirect), this
+	// is a try: WARP starts at once.
+	again := d.directAgain.Swap(nil)
+	headStart := warpHeadStartFor(again != nil && *again == op.key, op.country)
 	var prewarm atomic.Bool
-	timer := time.AfterFunc(warpHeadStart, func() {
+	timer := time.AfterFunc(headStart, func() {
 		if _, err := d.startWarp(ctx); err == nil {
 			prewarm.Store(true)
 		}
 	})
 	controller, err := connect()
 	timer.Stop()
-	if err == nil || ctx.Err() != nil {
+	if err == nil || ctx.Err() != nil || !warpCanHelp(err) {
 		if prewarm.Load() && !warpActive.Load() {
 			warp.Default.Stop() // not needed after all
+		}
+		if err == nil && !warpActive.Load() {
+			memory.Note(warpDir, op.key, true)
 		}
 		return controller, err
 	}
@@ -145,8 +192,46 @@ func (d *Daemon) connectWithWarp(ctx context.Context, connect func() (*proxy.Con
 	if !d.useWarp(ctx, n) {
 		return nil, err
 	}
-	memory.Note(warpDir, network)
-	return connect()
+	controller, err = connect()
+	if err == nil {
+		// Not directly, and through WARP at the same moment: the network
+		// was there, the account fine, and only the direct way closed.
+		// Anything else (no signal, a quota used up) fails through WARP
+		// as well, and is not counted.
+		memory.Note(warpDir, op.key, false)
+		d.watchDirect(op.key)
+	}
+	return controller, err
+}
+
+// warpCanHelp reports whether WARP may get a connection through that
+// failed directly: not when the account is the trouble (signed out, its
+// quota used up, none usable), or Mozilla answered (it refused, or
+// Guardian failed on its side).
+func warpCanHelp(err error) bool {
+	if errors.Is(err, accounts.ErrNoUsableAccount) {
+		return false
+	}
+	switch proxy.FailureCode(err) {
+	case proxy.FailureSignIn, proxy.FailureQuota, proxy.FailureNotEntitled, proxy.FailureNoAccount,
+		proxy.FailureServer, proxy.FailureLocationRefused, proxy.FailureRefused:
+		return false
+	}
+	return true
+}
+
+// warpHeadStartFor is how long a direct connection is given before WARP
+// starts beside it: none for a try on a network that needed WARP (again),
+// so WARP is ready when it fails; less in Iran, where many networks need
+// WARP; warpHeadStart elsewhere.
+func warpHeadStartFor(again bool, country string) time.Duration {
+	switch {
+	case again:
+		return 0
+	case country == "IR":
+		return 2 * time.Second
+	}
+	return warpHeadStart
 }
 
 // useWarp starts the WARP engine, waits for its tunnel, and sends the
@@ -201,6 +286,32 @@ func resetWarp(n config.Network, why string) {
 	if err := configureAPIRelay(n); err != nil {
 		logx.Warn("WARP: going back to direct connections failed err=%s", logx.Err(err))
 	}
+}
+
+// idleWarp runs when the proxy is turned off (and after a location test
+// that started WARP with the proxy off, ping.go).
+//
+// ArshiaVPN: the WARP backup lives only while the VPN is on, so the
+// engine stops at once instead of keeping its tunnel for a grace period
+// as upstream does. The core keeps running with the proxy off while the
+// app is open, and the engine (a separate process) would otherwise keep
+// its tunnel to Cloudflare up in the background. The next connection
+// tries Mozilla directly first again.
+func (d *Daemon) idleWarp() {
+	d.warpIdle.Add(1)
+	if d.isOff() {
+		dropWarp(d.config().Network)
+	}
+}
+
+// endIdleWarp stops the WARP engine now (Restart), unless a turn on or
+// off came since gen was read.
+func (d *Daemon) endIdleWarp(gen uint64, why string) {
+	if d.warpIdle.Load() != gen {
+		return
+	}
+	d.warpIdle.Add(1)
+	resetWarp(d.config().Network, why)
 }
 
 // operatorLookup is how long the operator lookup may take.
@@ -280,6 +391,9 @@ func fetchDirect(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
+	// As if from the site's own page: Cloudflare's speed test answers its
+	// meta only then, with {} otherwise.
+	req.Header.Set("Referer", req.URL.Scheme+"://"+req.URL.Host+"/")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -313,10 +427,29 @@ func warpStatus(n config.Network) WarpStatus {
 	return WarpStatus{
 		Available: warp.Available(),
 		Only:      warpOnly(n),
+		Chosen:    warpChosen.Load() && warp.Available(),
 		On:        n.WarpEnabled,
 		Active:    warpActive.Load(),
 		Ready:     warp.Default.Ready(),
 		Starting:  warpStarting.Load(),
+		Ways:      warp.Ways(),
+		SNINames:  warp.SNINames(warpDir),
+		SNI:       warp.Default.SNI(),
+	}
+}
+
+// warpOptions are the WARP engine's settings made by hand in n.
+func warpOptions(n config.Network) warp.Options {
+	return warp.Options{
+		SNI:         strings.TrimSpace(n.WarpSNI),
+		IP:          n.WarpIP,
+		Endpoint:    strings.TrimSpace(n.WarpEndpoint),
+		Way:         n.WarpWay,
+		Scan:        n.WarpScan,
+		MTU:         n.WarpMTU,
+		Fingerprint: n.WarpFingerprint,
+		Transport:   n.WarpTransport,
+		Noize:       n.WarpNoize,
 	}
 }
 
@@ -363,7 +496,44 @@ func testWarp(ctx context.Context, socks string) warpTestResult {
 		return warpTestResult{Error: err.Error()}
 	}
 	contextDialer, _ := dialer.(xproxy.ContextDialer)
-	return traceThrough(ctx, contextDialer.DialContext)
+	out := traceThrough(ctx, contextDialer.DialContext)
+	if out.OK {
+		// The delay as the locations' is measured, not the whole request's
+		// (a connection, a TLS handshake, and the request: three or four
+		// round trips).
+		if ms := connectDelay(ctx, contextDialer.DialContext); ms > 0 {
+			out.MS = ms
+		}
+	}
+	return out
+}
+
+// warpDelayTarget is what WARP's delay opens connections to: an address,
+// so no name is looked up through the tunnel first, of Cloudflare's, which
+// answers in every data center.
+const warpDelayTarget = "1.1.1.1:443"
+
+// connectDelay is the real delay through dial as a location's is measured
+// (proxy.TunnelMeter): the time to open a connection, the best of three;
+// 0 when none opened.
+func connectDelay(ctx context.Context, dial func(ctx context.Context, network, address string) (net.Conn, error)) int64 {
+	best := int64(0)
+	for range 3 {
+		if ctx.Err() != nil {
+			break
+		}
+		start := time.Now()
+		conn, err := dial(ctx, "tcp", warpDelayTarget)
+		if err != nil {
+			continue
+		}
+		ms := max(time.Since(start).Milliseconds(), 1)
+		_ = conn.Close()
+		if best == 0 || ms < best {
+			best = ms
+		}
+	}
+	return best
 }
 
 // traceThrough fetches Cloudflare's trace with dial: where the traffic
@@ -458,6 +628,47 @@ func warpDialer(address string) func(ctx context.Context, network, target string
 	}
 }
 
+// warpUDPOpener opens UDP to one destination through the WARP engine's
+// SOCKS5 port (UDP ASSOCIATE), after waiting up to warpTunnelHold for its
+// tunnel: an association for each client socket and destination, as a
+// tunnel through Mozilla is.
+func warpUDPOpener(address string) func(ctx context.Context, authority string) (proxy.UDPTunnel, error) {
+	return func(ctx context.Context, authority string) (proxy.UDPTunnel, error) {
+		waitWarpTunnel(ctx, warpTunnelHold)
+		assoc, err := tun.SOCKS5Associate(ctx, address, "", "")
+		if err != nil {
+			return nil, err
+		}
+		return &warpUDPTunnel{assoc: assoc, target: authority}, nil
+	}
+}
+
+// warpUDPTunnel is a client socket's packets to one destination through
+// WARP.
+type warpUDPTunnel struct {
+	assoc  *tun.UDPAssociation
+	target string
+}
+
+func (t *warpUDPTunnel) ReadPacket(p []byte) (int, error) {
+	n, _, err := t.assoc.Recv(p)
+	return n, err
+}
+
+// WritePacket drops a packet that cannot go, as UDP does; only a closed
+// association ends the tunnel.
+func (t *warpUDPTunnel) WritePacket(p []byte) error {
+	if err := t.assoc.Send(t.target, p); errors.Is(err, net.ErrClosed) {
+		return err
+	}
+	return nil
+}
+
+func (t *warpUDPTunnel) Close() error {
+	t.assoc.Close()
+	return nil
+}
+
 // waitWarpTunnel returns once WARP has a tunnel, after hold, or when ctx
 // ends.
 func waitWarpTunnel(ctx context.Context, hold time.Duration) {
@@ -525,7 +736,7 @@ func (d *Daemon) startWarp(ctx context.Context) (string, error) {
 	key := d.operator(ctx).key
 	d.warpKey.Store(&key)
 	way := evasion.NetworkMemory().Start(warpDir, key)
-	return warp.Default.StartWith(warpDir, way)
+	return warp.Default.StartWith(warpDir, key, way)
 }
 
 // warpReady runs each time the WARP engine has a tunnel (warp.SetOnReady):

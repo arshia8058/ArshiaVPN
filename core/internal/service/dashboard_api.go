@@ -679,7 +679,7 @@ func (s *dashboardServer) handleLocations(w http.ResponseWriter, r *http.Request
 			out[i].PingMS, out[i].PingError = p.PingMS, p.Error
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"locations": out, "pinged_at": pingedAt, "firefox_version": s.d.knownFirefoxVersion()})
+	writeJSON(w, http.StatusOK, map[string]any{"locations": out, "pinged_at": pingedAt, "pinged_through_warp": s.d.pingsViaWarp(), "firefox_version": s.d.knownFirefoxVersion()})
 }
 
 // handleLocationPing measures every location's latency; the result is
@@ -731,7 +731,7 @@ func (s *dashboardServer) handleLocationPing(w http.ResponseWriter, r *http.Requ
 		}
 	}
 	pings, pingedAt, err := s.d.PingAll(ctx, in.Codes, in.Fresh, progress)
-	result := map[string]any{"locations": pings, "pinged_at": pingedAt, "target": proxy.PingTarget}
+	result := map[string]any{"locations": pings, "pinged_at": pingedAt, "pinged_through_warp": s.d.pingsViaWarp(), "target": proxy.PingTarget}
 	switch {
 	case err != nil && !started:
 		writeError(w, http.StatusConflict, err.Error())
@@ -870,6 +870,16 @@ func (d *Daemon) runConnectionTest(engine *proxyEngine, controller *proxy.Contro
 			engine.releaseFunc()()
 		}
 	}
+	// Mozilla connected but the test site's answer failed (an EOF, a reset):
+	// right after Mozilla connects its exit refuses some connections for a
+	// moment, so one more try decides.
+	if !result.OK && result.ErrorCode == proxy.FailureTestSite && d.currentEngine() == engine {
+		time.Sleep(testSiteRetry)
+		if again := engine.reserve(); again != nil {
+			result = proxy.RunConnectionTest(again, proxy.ConnectionTestURL, exitCheckTimeout, proxy.ConnectionTestTimeout)
+			engine.releaseFunc()()
+		}
+	}
 	// Right after a network change a test fails while the new network's
 	// routes and address come up; the app would show the connection as
 	// broken for the seconds until the next test passed.
@@ -888,8 +898,17 @@ func (d *Daemon) runConnectionTest(engine *proxyEngine, controller *proxy.Contro
 	}
 	exit := result.Exit()
 	d.mu.Lock()
+	if d.engine == engine && passStands(d.lastTest, d.lastPassAt, result) {
+		passed := *d.lastTest
+		d.mu.Unlock()
+		logx.Debug("connection test failed while another one passed; the pass stands reason=%s err=%s", why, result.Error)
+		return passed
+	}
 	if d.engine == engine && !d.off {
 		d.lastTest = &result
+		if result.OK {
+			d.lastPassAt = time.Now()
+		}
 		if exit.IP() != "" {
 			d.exit = &exit
 		}
@@ -926,6 +945,19 @@ var (
 	networkSettle   = 20 * time.Second
 	testSettleRetry = 3 * time.Second
 )
+
+// passStands reports whether the failed test result leaves last, the
+// recorded test, in place: last passed, and was recorded at passedAt after
+// result started. Two tests run at once as the proxy connects, the proxy's
+// own and the app's, and one connection failing at Mozilla's exit while the
+// other got through says nothing against the connection.
+func passStands(last *proxy.ConnectionTestResult, passedAt time.Time, result proxy.ConnectionTestResult) bool {
+	return !result.OK && last != nil && last.OK && passedAt.After(result.At)
+}
+
+// testSiteRetry is the wait before a test whose site failed through
+// Mozilla is run once more.
+var testSiteRetry = time.Second
 
 // networkSettling reports whether the network changed within networkSettle.
 func (d *Daemon) networkSettling() bool {
@@ -1084,8 +1116,8 @@ func (d *Daemon) SetSystemProxy(mode string) error {
 	return nil
 }
 
-// handleSetLocation selects a location: a country code, "fastest", or ""
-// for the recommended location. It clears an exact server.
+// handleSetLocation selects a location: a country code, "fastest", "" for
+// the recommended location, or WarpLocation. It clears an exact server.
 func (s *dashboardServer) handleSetLocation(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Country string `json:"country"`
@@ -1100,12 +1132,25 @@ func (s *dashboardServer) handleSetLocation(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, map[string]bool{"saved": true})
 }
 
+// WarpLocation is the location that sends everything through WARP alone,
+// for now (warpChosen): it is not saved in proxy.country.
+const WarpLocation = "warp"
+
 // SetLocation stores proxy.country and restarts the engine when it changed.
 // A given-up connect's failure (connect_failure) was about the location
-// before, so another location clears it.
+// before, so another location clears it. WarpLocation chooses WARP for
+// now; a location of Mozilla's leaves WARP alone, the saved
+// network.warp_only too.
 func (d *Daemon) SetLocation(country string) error {
+	if strings.EqualFold(strings.TrimSpace(country), WarpLocation) {
+		return d.chooseWarp(true)
+	}
+	if err := d.chooseWarp(false); err != nil {
+		return err
+	}
 	prev := d.config()
 	cfg := prev
+	cfg.Network.WarpOnly = false
 	cfg.Proxy.Country = strings.TrimSpace(country)
 	if strings.EqualFold(cfg.Proxy.Country, serverlist.RecommendedCountryCode) {
 		cfg.Proxy.Country = ""
@@ -1201,11 +1246,22 @@ func hostIsLoopbackListen(addr string) bool {
 type WarpStatus struct {
 	Available bool `json:"available"`
 	// Only: everything goes through WARP alone, never Mozilla.
-	Only   bool `json:"only"`
+	Only bool `json:"only"`
+	// Chosen: because WARP is the location chosen for now (WarpLocation),
+	// not network.warp_only.
+	Chosen bool `json:"chosen,omitempty"`
 	On     bool `json:"on"`
 	Active bool `json:"active"`
 	Ready  bool `json:"ready"`
 	// Starting: a connection waits for WARP to come up (a search on a new
 	// network can take a minute or two).
 	Starting bool `json:"starting,omitempty"`
+	// Ways are the ways this build reaches WARP's gateways by, for
+	// network.warp_way.
+	Ways []string `json:"ways,omitempty"`
+	// SNINames are the server names the app suggests for network.warp_sni:
+	// the update manifest's, then the build's own; SNI is the one the
+	// engine uses now, when it chose one.
+	SNINames []string `json:"sni_names,omitempty"`
+	SNI      string   `json:"sni,omitempty"`
 }

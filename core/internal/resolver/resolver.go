@@ -677,7 +677,7 @@ func Current() *Resolver { return current.Load() }
 // Dial connects through the upstream proxy when one is set, otherwise through
 // the installed resolver.
 func Dial(ctx context.Context, network, address string) (net.Conn, error) {
-	if p := upstream.Load(); p != nil {
+	if p := upstreamFor(ctx); p != nil {
 		return p.dial.DialContext(ctx, network, address)
 	}
 	return Current().DialContext(ctx, network, address)
@@ -687,7 +687,7 @@ func Dial(ctx context.Context, network, address string) (net.Conn, error) {
 // known. Through the upstream proxy only ctx limits it: the proxy reaches the
 // server in its own time, and a slow way there is what it is for.
 func DialWithin(ctx context.Context, wait time.Duration, network, address string) (net.Conn, error) {
-	if p := upstream.Load(); p != nil {
+	if p := upstreamFor(ctx); p != nil {
 		return p.dial.DialContext(ctx, network, address)
 	}
 	return Current().DialWithin(ctx, wait, network, address)
@@ -700,6 +700,30 @@ type upstreamProxy struct {
 }
 
 var upstream atomic.Pointer[upstreamProxy]
+
+// throughKey carries, in a context, the proxy that Dial, DialWithin and
+// DialBoth use in place of the upstream proxy set for all (Through).
+type throughKey struct{}
+
+// Through returns ctx whose connections (Dial, DialWithin, DialBoth) go
+// through the SOCKS5 proxy at address, whatever the upstream proxy set for
+// all: one measurement through WARP while the connections go directly.
+func Through(ctx context.Context, address string) (context.Context, error) {
+	dial, err := socks5Dialer(address, "", "")
+	if err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, throughKey{}, &upstreamProxy{address: address, dial: dial}), nil
+}
+
+// upstreamFor is the proxy ctx's connections go through: Through's, else
+// the one set for all; nil for none.
+func upstreamFor(ctx context.Context) *upstreamProxy {
+	if p, ok := ctx.Value(throughKey{}).(*upstreamProxy); ok {
+		return p
+	}
+	return upstream.Load()
+}
 
 // proxyForward opens the connection to the upstream proxy itself: a name
 // through the installed resolver, and outside a running TUN.
@@ -773,6 +797,14 @@ func UpstreamProxy() string {
 	return ""
 }
 
+// UpstreamProxyFor is UpstreamProxy for ctx's connections (Through).
+func UpstreamProxyFor(ctx context.Context) string {
+	if p := upstreamFor(ctx); p != nil {
+		return p.address
+	}
+	return ""
+}
+
 // LookupNetIP resolves host through the installed resolver, IPv4 first.
 func LookupNetIP(ctx context.Context, host string) ([]netip.Addr, error) {
 	result, err := Current().Lookup(ctx, host)
@@ -834,7 +866,7 @@ func interleave(a, b []netip.Addr) []netip.Addr {
 // upstream proxy, the proxy picks; with the system resolver, Go's dialer
 // tries both versions itself.
 func DialBoth(ctx context.Context, address string) (net.Conn, error) {
-	if p := upstream.Load(); p != nil {
+	if p := upstreamFor(ctx); p != nil {
 		return p.dial.DialContext(ctx, "tcp", address)
 	}
 	r := Current()

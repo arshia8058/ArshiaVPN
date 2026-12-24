@@ -8,8 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
 	"github.com/arshia8058/ArshiaVPN/core/internal/logx"
 	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
+	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
+	"github.com/arshia8058/ArshiaVPN/core/internal/warp"
 )
 
 const (
@@ -53,7 +56,7 @@ func (d *Daemon) PingAll(ctx context.Context, codes []string, fresh bool, progre
 		if err != nil {
 			return nil, time.Time{}, err
 		}
-		results, at := d.measureLocations(ctx, token, codes, fresh, progress)
+		results, at := d.measureOff(ctx, token, codes, fresh, progress)
 		return results, at, nil
 	}
 	// A real-delay test wakes a sleeping proxy and keeps it awake.
@@ -66,8 +69,80 @@ func (d *Daemon) PingAll(ctx context.Context, codes []string, fresh bool, progre
 	if token == "" {
 		return nil, time.Time{}, errPingNeedsProxy
 	}
-	results, at := d.measureLocations(ctx, token, codes, fresh, progress)
+	results, at := d.measureLocations(ctx, token, codes, fresh, progress, warpActive.Load())
 	return results, at, nil
+}
+
+// measureOff measures the locations while the proxy is off, as
+// measureLocations does: through WARP on a network that needs it, else
+// directly, and when none answered directly and WARP may be used, again
+// through WARP. A person on a filtered network sees figures without
+// connecting first. (With the proxy on, the measurement goes the way the
+// connections go.)
+func (d *Daemon) measureOff(ctx context.Context, token string, codes []string, fresh bool, progress PingProgress) ([]proxy.LocationPing, time.Time) {
+	via, viaWarp := d.pingThroughWarp(ctx, false)
+	results, at := d.measureLocations(via, token, codes, fresh, progress, viaWarp)
+	if viaWarp || ctx.Err() != nil || slices.ContainsFunc(results, proxy.LocationPing.OK) {
+		return results, at
+	}
+	if via, ok := d.pingThroughWarp(ctx, true); ok {
+		logx.Info("no location answered directly; measuring them through WARP")
+		results, at = d.measureLocations(via, token, codes, fresh, progress, true)
+	}
+	return results, at
+}
+
+// pingGiveUp is how many locations failing with none answering end a
+// direct measurement that WARP may take over: one round of them at once,
+// the fastest of the last measurement first.
+const pingGiveUp = 8
+
+// pingWarpWait bounds the wait for WARP's tunnel before a measurement
+// through it; the engine goes on searching after it.
+var pingWarpWait = 45 * time.Second
+
+// pingThroughWarp returns the context a measurement runs in while WARP does
+// not carry the connections, and whether it goes through WARP: on a network
+// that needs WARP (its tunnel is up, or Mozilla was reached here lately
+// only through it; always with force, after no location answered
+// directly), directly the locations do not answer, and a person would have
+// to connect first to see any figure. The engine is started when needed;
+// with the proxy off it stops when the test is done (idleWarp).
+func (d *Daemon) pingThroughWarp(ctx context.Context, force bool) (context.Context, bool) {
+	n := d.config().Network
+	if !warpWanted(n) || warpActive.Load() {
+		return ctx, false
+	}
+	if !warp.Default.Ready() {
+		if !force {
+			op := d.operator(ctx)
+			if evasion.NetworkMemory().Strikes(warpDir, op.key) == 0 {
+				return ctx, false
+			}
+			logx.Info("WARP: this network reached Mozilla only through WARP lately; measuring the locations through it network=%q", op.key)
+		}
+		if _, err := d.startWarp(ctx); err != nil {
+			logx.Warn("WARP: %s", logx.Err(err))
+			return ctx, false
+		}
+		defer d.idleWarp()
+		wait, cancel := context.WithTimeout(ctx, pingWarpWait)
+		err := warp.Default.WaitReady(wait)
+		cancel()
+		if err != nil {
+			logx.Warn("WARP: no tunnel in time for the measurement err=%s", logx.Err(err))
+			return ctx, false
+		}
+	}
+	addr := warp.Default.Address()
+	if addr == "" {
+		return ctx, false
+	}
+	via, err := resolver.Through(ctx, addr)
+	if err != nil {
+		return ctx, false
+	}
+	return via, true
 }
 
 // offPassMargin is how long before its expiry a kept pass is replaced.
@@ -96,8 +171,8 @@ func (d *Daemon) offPass(ctx context.Context) (string, error) {
 
 // pingLocations measures targets through the tunnel with token and reports
 // each to update (may be nil); a test measures without a tunnel.
-var pingLocations = func(ctx context.Context, targets []proxy.Candidate, token string, update func(proxy.LocationPing)) []proxy.LocationPing {
-	return proxy.PingLocations(ctx, targets, proxy.PingRun{Meter: proxy.TunnelMeter(token), OnUpdate: update})
+var pingLocations = func(ctx context.Context, targets []proxy.Candidate, token string, giveUp int, update func(proxy.LocationPing)) []proxy.LocationPing {
+	return proxy.PingLocations(ctx, targets, proxy.PingRun{Meter: proxy.TunnelMeter(token), OnUpdate: update, GiveUpAfter: giveUp})
 }
 
 const (
@@ -115,7 +190,7 @@ const (
 // tab keeps the other locations' earlier values. The locations that
 // answered fastest last time are taken first, so a list that shows results
 // as they come fills from the top.
-func (d *Daemon) measureLocations(ctx context.Context, token string, codes []string, fresh bool, progress PingProgress) ([]proxy.LocationPing, time.Time) {
+func (d *Daemon) measureLocations(ctx context.Context, token string, codes []string, fresh bool, progress PingProgress, viaWarp bool) ([]proxy.LocationPing, time.Time) {
 	d.pingMu.Lock()
 	defer d.pingMu.Unlock()
 	d.mu.Lock()
@@ -128,8 +203,8 @@ func (d *Daemon) measureLocations(ctx context.Context, token string, codes []str
 	now := time.Now()
 	// The skips belong to one way out: another network, or WARP starting
 	// or stopping to carry the connections, tests every location again.
-	way, _ := networkNow()
-	if warpActive.Load() {
+	way, _ := currentNetworkNow()
+	if viaWarp {
 		way += " via WARP"
 	}
 	if way != d.pingSkipNetwork {
@@ -166,7 +241,14 @@ func (d *Daemon) measureLocations(ctx context.Context, token string, codes []str
 		}
 		progress.Start(order)
 	}
-	results := pingLocations(ctx, measure, token, progress.Update)
+	// Directly with the proxy off, when WARP may measure them next, a
+	// network that lets none through is given up on after the first few
+	// instead of every location's timeout.
+	giveUp := 0
+	if !viaWarp && d.currentEngine() == nil && warpWanted(d.config().Network) {
+		giveUp = pingGiveUp
+	}
+	results := pingLocations(ctx, measure, token, giveUp, progress.Update)
 	now = time.Now()
 	// None answered: the network does not let the measurement through (a
 	// filtered one, before WARP), which says nothing of the locations; they
@@ -188,7 +270,7 @@ func (d *Daemon) measureLocations(ctx context.Context, token string, codes []str
 	}
 	d.mu.Lock()
 	merged := proxy.MergePings(d.pings, results)
-	d.pings, d.pingedAt = merged, now
+	d.pings, d.pingedAt, d.pingedViaWarp = merged, now, viaWarp
 	d.mu.Unlock()
 	if len(measure) < len(targets) {
 		// The answer covers every location asked for: the skipped ones with
@@ -224,6 +306,13 @@ func (d *Daemon) measureLocations(ctx context.Context, token string, codes []str
 	return results, now
 }
 
+// pingsViaWarp reports whether the last measurement went through WARP.
+func (d *Daemon) pingsViaWarp() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.pingedViaWarp
+}
+
 // lastPings returns the most recent measurement, if any.
 func (d *Daemon) lastPings() ([]proxy.LocationPing, time.Time) {
 	d.mu.Lock()
@@ -238,7 +327,7 @@ func (d *Daemon) lastPings() ([]proxy.LocationPing, time.Time) {
 func (d *Daemon) resolveFastestCountry(ctx context.Context, token string) string {
 	results, at := d.lastPings()
 	if time.Since(at) > pingReuseAge {
-		results, _ = d.measureLocations(ctx, token, nil, false, PingProgress{})
+		results, _ = d.measureLocations(ctx, token, nil, false, PingProgress{}, warpActive.Load())
 	}
 	best, ok := proxy.FastestLocation(results)
 	if !ok {

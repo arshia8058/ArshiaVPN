@@ -67,7 +67,16 @@ Files are written atomically with owner-only permissions on POSIX systems. On Wi
 | `network.api_relay_ech` | `on` | Encrypted Client Hello to the relay, so the network does not see its name: `on` (or empty: with ECH when the relay's name has a key, otherwise without), `require` (no request without ECH), or `off`. A relay on Cloudflare takes it; see [OPERATOR.md](OPERATOR.md#hiding-the-relays-name-ech) |
 | `network.warp_enabled` | `true` | WARP when Mozilla does not answer directly ([OPERATOR.md](OPERATOR.md#warp-cloudflare)); needs the engine beside the core and no upstream proxy on |
 | `network.warp_always` | `false` | With `warp_enabled`: Mozilla through WARP from the start, never directly |
-| `network.warp_only` | `false` | WARP alone, without Mozilla: sites see the user's own country, UDP does not go through |
+| `network.warp_only` | `false` | WARP alone, without Mozilla: sites see the user's own country, UDP goes through WARP too |
+| `network.warp_sni` | empty | The server name the WARP engine's TLS handshake sends, in every way (a host name, such as `chatgpt.com`); empty: each way's own |
+| `network.warp_ip` | empty | The gateway addresses the WARP engine's search tries: `v4`, `v6`, or `both`; empty: the engine's own (IPv4) |
+| `network.warp_endpoint` | empty | A WARP gateway to use without a search (`IP:port`, `[IPv6]:port`); empty: search |
+| `network.warp_scan` | empty | How the WARP engine's search picks a gateway: `balanced`, `thorough`, `verified`, `ironclad`; empty: `turbo`, the first that answers |
+| `network.warp_mtu` | `0` | The WARP tunnel's inner MTU, 576-1500; 0: 1280 |
+| `network.warp_transport` | empty | MASQUE's transport: empty, HTTP/2; `h3`, HTTP/3 over QUIC |
+| `network.warp_noize` | empty | The noise before a QUIC handshake (HTTP/3 only): `off`, `light`, `firewall`, `balanced`, `gfw`, `aggressive`; empty: `firewall` |
+| `network.warp_fingerprint` | empty | The WARP engine's TLS fingerprint: `chrome`, Chrome's whole; `firefox`, near Firefox's; empty: the engine's own |
+| `network.warp_way` | empty | The one way to reach WARP's gateways by (`sni`, `plain`, `fragment`, `fragment-fine`; a build without it ignores it); empty: each in turn |
 | `network.upstream_proxy_enabled` | `false` | Uses `network.upstream_proxy`; off keeps it and its login, and connects directly. Saving an address where there was none turns it on |
 | `network.upstream_proxy_type` | empty | The upstream proxy's kind: `socks5`, `http` (HTTP CONNECT), or empty to find out which it speaks, SOCKS5 first, at the first connection and again after one fails. A pasted `http://` or `socks5://` address sets it on saving |
 | `network.upstream_proxy` | empty | `host:port` of the user's own SOCKS5 or HTTP proxy, for a network that blocks or slows Mozilla: while on, every connection to Mozilla and to the control plane goes through it. Not this program's own port. HTTP/3 is not used then. [OPERATOR.md](OPERATOR.md#upstream-proxy) |
@@ -80,7 +89,10 @@ Files are written atomically with owner-only permissions on POSIX systems. On Wi
 | `routing.enabled` | `false` | Send the region's destinations and those named by `routing.direct` directly, refuse `routing.block`; the rest through Mozilla ([CONFIGURATION.md](CONFIGURATION.md#routing)) |
 | `routing.region` | `ir` | `ir`, `cn`, `ru`, `af`, `tr`, `id`, `br`, or `""` (none): its preset Direct rules, plus `geoip:private`, are written into `routing.direct`; another region swaps them |
 | `routing.direct` / `block` | Iran's presets / empty | Rules, editable: geosite:TAG, geoip:TAG, ext:FILE:TAG, domain:, full:, keyword:, regexp:, IP, CIDR |
-| `routing.warp` | Telegram, Instagram, WhatsApp, YouTube | Rules for destinations that go through WARP alone while WARP carries the connections; a list of defaults alone follows the defaults as they grow |
+| `routing.proxy` | empty | Rules for destinations that always go through Mozilla, read first: they win over Block, Direct, and WARP's rules; a port Mozilla does not connect to still goes through WARP while it carries the connections |
+| `routing.warp_services` | `telegram`, `instagram`, `whatsapp`, `youtube` | Services whose connections go through WARP alone while WARP carries the connections, by the geo lists' tags (`config.WarpServiceRules`) |
+| `routing.warp` | empty | Rules of the user's own for destinations that go through WARP alone, beside the services; the rules that were the defaults before the services are removed on load |
+| `routing.warp_other_ports` | `true` | Whether TCP and UDP to the ports Mozilla does not connect to go through WARP while WARP carries the connections; off, they do not go out |
 | `routing.resolve_domains` | `false` | Look names up to apply IP rules (DNS over HTTPS through Mozilla, never the local DNS) |
 | `routing.geosite_url` / `geoip_url` / `update_interval` | Iran-v2ray-rules `geosite.dat` / Iran-v2ray-rules `geoip.dat` / `240h` | List sources and how often they are downloaded again |
 | `system_proxy.mode` | `clear` | Windows, applied by the tray, the app mode, or the status screen running the proxy; the user's choice is kept here, so the next start uses it: `set` (Windows' proxy setting points at the local proxy while it runs) or `clear` (system proxy off, once); any other value is refused |

@@ -61,6 +61,29 @@ func TestConnectThatReachedMozillaStaysOn(t *testing.T) {
 	}
 }
 
+// Restart stops the engine and connects again with a new one, on.
+func TestRestartConnectsAgainWithANewEngine(t *testing.T) {
+	d, _ := runLazyDaemon(t)
+	d.Connect()
+	waitForCondition(t, 5*time.Second, func() bool {
+		view, _ := d.StatusView()
+		return view.Pass != nil && !view.ConnectPending
+	})
+	before := d.currentEngine()
+	if before == nil {
+		t.Fatal("no engine")
+	}
+	d.Restart()
+	waitForCondition(t, 5*time.Second, func() bool {
+		engine := d.currentEngine()
+		view, _ := d.StatusView()
+		return engine != nil && engine != before && view.Pass != nil && !view.ConnectPending
+	})
+	if !d.IsOn() || connectFailure(t, d) != "" {
+		t.Fatalf("on %t, reason %q", d.IsOn(), connectFailure(t, d))
+	}
+}
+
 func TestConnectRetriesBeforePublishingFailure(t *testing.T) {
 	oldCheck := netcheck.Check
 	netcheck.Check = func(context.Context) netcheck.Result { return netcheck.Online }

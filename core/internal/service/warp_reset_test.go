@@ -29,7 +29,10 @@ func TestMain(m *testing.M) {
 }
 
 // startFakeWarp runs the fake engine as WARP, carrying the connections.
-func startFakeWarp(t *testing.T, mode string) *Daemon {
+// Upstream's helper also takes the idle grace period; ArshiaVPN stops
+// the engine at once when the proxy turns off (idleWarp), so a grace
+// passed here is ignored.
+func startFakeWarp(t *testing.T, mode string, _ ...time.Duration) *Daemon {
 	t.Helper()
 	d := newTestDaemon(t)
 	bin, err := os.Executable()
@@ -43,7 +46,7 @@ func startFakeWarp(t *testing.T, mode string) *Daemon {
 		warp.SetBinary("")
 		warpActive.Store(false)
 	})
-	if _, err := warp.Default.StartWith(t.TempDir(), ""); err != nil {
+	if _, err := warp.Default.StartWith(t.TempDir(), "", ""); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -112,5 +115,19 @@ func TestWarpForgottenAfterShutdown(t *testing.T) {
 	}
 	if warpActive.Load() {
 		t.Fatal("WARP is still taken for carrying the connections")
+	}
+}
+
+// waitWarp waits until the WARP engine runs (running) or not.
+func waitWarp(running bool, wait time.Duration) bool {
+	deadline := time.Now().Add(wait)
+	for {
+		if (warp.Default.Address() != "") == running {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }

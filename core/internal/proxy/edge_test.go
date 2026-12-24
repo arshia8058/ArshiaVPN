@@ -48,6 +48,15 @@ func (testAddresses) OtherAddresses(host string) []netip.Addr {
 	return nil
 }
 
+// noAddresses is a profile that knows no other addresses of the servers.
+type noAddresses struct{}
+
+func (noAddresses) Name() string                              { return "none" }
+func (noAddresses) Spares() []netip.Addr                      { return nil }
+func (noAddresses) LastResort() []netip.Addr                  { return nil }
+func (noAddresses) SpareCandidates() ([]netip.Addr, int, int) { return nil, 0, 0 }
+func (noAddresses) OtherAddresses(string) []netip.Addr        { return nil }
+
 func addrs(s ...string) []netip.Addr {
 	out := make([]netip.Addr, len(s))
 	for i, a := range s {
@@ -249,8 +258,8 @@ func TestLastResortEdges(t *testing.T) {
 	}
 }
 
-// Without spares of its own, the profile's, then its last resort; the
-// built-in profile has none, so a server keeps its own address alone.
+// Without spares of its own, the profile's, then its last resort; a
+// profile that knows none leaves a server its own address alone.
 func TestProfileSpareEdges(t *testing.T) {
 	resetEdges(t)
 	noteServers()
@@ -259,12 +268,12 @@ func TestProfileSpareEdges(t *testing.T) {
 	if len(got) != 5 || got[0].String() != "192.0.2.141" || got[4].String() != "192.0.2.7" {
 		t.Fatalf("the profile's: %v", got)
 	}
-	evasion.Register(nil)
+	evasion.Register(noAddresses{})
 	if got := spareEdgesFor("p.m1.fastly-masque.net"); got != nil {
-		t.Fatalf("the built-in profile has spares: %v", got)
+		t.Fatalf("a profile without addresses has spares: %v", got)
 	}
 	if got := spareEdgesFor("city1.m1.fastly-masque.net"); got != nil {
-		t.Fatalf("the built-in profile has other addresses: %v", got)
+		t.Fatalf("a profile without addresses has other addresses: %v", got)
 	}
 }
 

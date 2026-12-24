@@ -160,6 +160,11 @@ func NewController(cfg ControllerConfig) (*Controller, error) {
 		}
 		switch transports.current() {
 		case TransportH3:
+			// QUIC would go straight to Mozilla, around WARP or the
+			// user's proxy, whose SOCKS5 connections are TCP.
+			if resolver.UpstreamProxy() != "" {
+				return nil, errH3ThroughProxy
+			}
 			return newH3ProxySession(target, token, cfg.Timeout)
 		case TransportH1:
 			return newH1ProxySession(target, token, cfg.Timeout)

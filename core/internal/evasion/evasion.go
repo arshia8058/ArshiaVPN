@@ -1,9 +1,11 @@
 // Package evasion holds the client's connection profile: the knobs the
 // transport layer consults when a network refuses ordinary traffic. The
-// built-in profile is the default and is what this repository builds and
-// ships from source. A build may register a different profile at startup
-// (Register) when it is put together with its own tuning, which keeps
-// profile choices out of the transport code and out of user settings.
+// built-in profile (this package's other files) has all of them and is
+// what this repository builds and ships. A build may still register a
+// profile of its own at startup (Register), kept out of this repository:
+// what it has replaces the built-in profile's, and the built-in profile
+// answers for the rest, which keeps profile choices out of the transport
+// code and out of user settings.
 package evasion
 
 import (
@@ -12,18 +14,16 @@ import (
 	"net/url"
 )
 
-// Profile is the active connection profile. It is deliberately narrow, and
-// its methods say what is needed rather than how it is produced.
+// Profile is a connection profile. Only its name is required; each of the
+// other methods the accessors below look for (Authorize, Spares, Tunnels,
+// NetworkStart, Prepare, ...) is used when the profile has it, and taken
+// from the built-in profile when it does not. The methods take and return
+// plain types, so a profile from another module needs no import of this
+// one.
 type Profile interface {
 	// Name identifies the active profile. The daemon logs it at startup so
 	// a build plainly reports which profile it is running.
 	Name() string
-
-	// Authorize returns the query parameters that let a shared endpoint
-	// accept one request for method and target, or nil when this build has
-	// nothing to offer. A build assembled from this repository alone
-	// returns nil, so it simply does not use shared endpoints.
-	Authorize(method, target string) url.Values
 }
 
 // builtin is the profile compiled from this repository.
@@ -31,9 +31,16 @@ type builtin struct{}
 
 func (builtin) Name() string { return "base" }
 
-func (builtin) Authorize(string, string) url.Values { return nil }
-
 var active Profile = builtin{}
+
+// from is the active profile when it has the methods of T, else the
+// built-in profile, which has all of them.
+func from[T any]() T {
+	if p, ok := active.(T); ok {
+		return p
+	}
+	return any(builtin{}).(T)
+}
 
 // Register installs a profile in place of the built-in one, or restores the
 // built-in one when given nil. It is called from an init during startup,
@@ -53,21 +60,21 @@ func Active() Profile { return active }
 func Name() string { return active.Name() }
 
 // Authorize asks the active profile to authorize one request for a shared
-// endpoint. A nil result means this build does not use them.
-func Authorize(method, target string) url.Values { return active.Authorize(method, target) }
+// endpoint. A nil result means this build does not use them: it has no
+// key (relayKey).
+func Authorize(method, target string) url.Values {
+	return from[interface {
+		Authorize(method, target string) url.Values
+	}]().Authorize(method, target)
+}
 
 // GuardianAlternateAddress returns an optional TCP address for Guardian.
 func GuardianAlternateAddress() string {
-	if profile, ok := active.(interface{ GuardianAlternateAddress() string }); ok {
-		return profile.GuardianAlternateAddress()
-	}
-	return ""
+	return from[interface{ GuardianAlternateAddress() string }]().GuardianAlternateAddress()
 }
 
 // Addresses are other addresses at which the servers this build connects to
-// may answer, tried when a server's own address does not. The built-in
-// profile knows none, so a server is reached only at the addresses its name
-// resolves to.
+// may answer, tried when a server's own address does not (addresses.go).
 type Addresses struct {
 	// Spares are tried for the recommended location before a search found
 	// spares of its own.
@@ -87,24 +94,14 @@ type Addresses struct {
 // other addresses.
 func ServerAddresses() Addresses {
 	var a Addresses
-	if p, ok := active.(interface{ Spares() []netip.Addr }); ok {
-		a.Spares = p.Spares()
-	}
-	if p, ok := active.(interface {
+	a.Spares = from[interface{ Spares() []netip.Addr }]().Spares()
+	a.Candidates, a.Sample, a.Want = from[interface {
 		SpareCandidates() ([]netip.Addr, int, int)
-	}); ok {
-		a.Candidates, a.Sample, a.Want = p.SpareCandidates()
-	}
-	if p, ok := active.(interface{ LastResort() []netip.Addr }); ok {
-		a.LastResort = p.LastResort()
-	}
-	if p, ok := active.(interface {
+	}]().SpareCandidates()
+	a.LastResort = from[interface{ LastResort() []netip.Addr }]().LastResort()
+	a.Others = from[interface {
 		OtherAddresses(host string) []netip.Addr
-	}); ok {
-		a.Others = p.OtherAddresses
-	} else {
-		a.Others = func(string) []netip.Addr { return nil }
-	}
+	}]().OtherAddresses
 	return a
 }
 
@@ -117,24 +114,22 @@ type Tunnel struct {
 }
 
 // Tunnels are the ways the WARP engine reaches its gateways, in the order
-// they are tried when none answers. The built-in profile has the engine's
-// own way alone.
+// they are tried when none answers; the engine's own way alone when the
+// profile lists none.
 func Tunnels() []Tunnel {
-	if p, ok := active.(interface {
+	var out []Tunnel
+	for _, t := range from[interface {
 		Tunnels() []struct {
 			Name      string
 			Args, Env []string
 		}
-	}); ok {
-		var out []Tunnel
-		for _, t := range p.Tunnels() {
-			out = append(out, Tunnel{Name: t.Name, Args: t.Args, Env: t.Env})
-		}
-		if len(out) > 0 {
-			return out
-		}
+	}]().Tunnels() {
+		out = append(out, Tunnel{Name: t.Name, Args: t.Args, Env: t.Env})
 	}
-	return []Tunnel{{Name: "plain"}}
+	if len(out) == 0 {
+		return []Tunnel{{Name: "plain"}}
+	}
+	return out
 }
 
 // Fetch gets a URL directly, outside any tunnel; for Networks.Operator.
@@ -142,37 +137,41 @@ type Fetch func(ctx context.Context, url string) ([]byte, error)
 
 // Networks is what the active profile keeps of the networks the WARP
 // engine ran on, in the engine's folder dir, by a key that names the
-// network. The built-in profile keeps nothing.
+// network (warp.go).
 type Networks interface {
 	// Operator is the network's operator: the key it is kept by, a name
 	// for people, and its country; empty when it cannot tell.
 	Operator(ctx context.Context, fetch Fetch) (key, name, country string)
-	// Needed reports whether the network needed the engine lately.
-	Needed(dir, key string) bool
-	// Note records that the network needed it now.
-	Note(dir, key string)
+	// Strikes is how many connections in a row lately did not get through
+	// to Mozilla directly on the network, but did through the engine; 0 for
+	// none, or long ago.
+	Strikes(dir, key string) int
+	// Note records how a direct connection went: one that got through
+	// forgets the strikes, one that did not adds one.
+	Note(dir, key string, direct bool)
 	// Start readies the engine's folder for the network before it starts,
 	// and returns the tunnel (Tunnel.Name) to start with; "" for the first.
 	Start(dir, key string) string
 	// Ready keeps what the engine works with now, which tunnel included.
 	Ready(dir, key, tunnel string)
+	// Gateways are the gateways that worked on the network, the latest
+	// first, for a check before the engine starts.
+	Gateways(dir, key string) []string
+	// Checked puts the gateways that answered the check (answered, the
+	// best first) in front of the engine, and counts one against those
+	// that did not (silent).
+	Checked(dir, key string, answered, silent []string)
 }
-
-type noNetworks struct{}
-
-func (noNetworks) Operator(context.Context, Fetch) (string, string, string) { return "", "", "" }
-func (noNetworks) Needed(string, string) bool                               { return false }
-func (noNetworks) Note(string, string)                                      {}
-func (noNetworks) Start(string, string) string                              { return "" }
-func (noNetworks) Ready(string, string, string)                             {}
 
 // networkProfile is Networks as a profile carries it, with plain types.
 type networkProfile interface {
 	NetworkOperator(ctx context.Context, fetch func(ctx context.Context, url string) ([]byte, error)) (string, string, string)
-	NetworkNeeded(dir, key string) bool
-	NetworkNote(dir, key string)
+	NetworkStrikes(dir, key string) int
+	NetworkNote(dir, key string, direct bool)
 	NetworkStart(dir, key string) string
 	NetworkReady(dir, key, tunnel string)
+	NetworkGateways(dir, key string) []string
+	NetworkChecked(dir, key string, answered, silent []string)
 }
 
 type profileNetworks struct{ p networkProfile }
@@ -180,38 +179,25 @@ type profileNetworks struct{ p networkProfile }
 func (n profileNetworks) Operator(ctx context.Context, fetch Fetch) (string, string, string) {
 	return n.p.NetworkOperator(ctx, fetch)
 }
-func (n profileNetworks) Needed(dir, key string) bool   { return n.p.NetworkNeeded(dir, key) }
-func (n profileNetworks) Note(dir, key string)          { n.p.NetworkNote(dir, key) }
-func (n profileNetworks) Start(dir, key string) string  { return n.p.NetworkStart(dir, key) }
-func (n profileNetworks) Ready(dir, key, tunnel string) { n.p.NetworkReady(dir, key, tunnel) }
+func (n profileNetworks) Strikes(dir, key string) int       { return n.p.NetworkStrikes(dir, key) }
+func (n profileNetworks) Note(dir, key string, direct bool) { n.p.NetworkNote(dir, key, direct) }
+func (n profileNetworks) Start(dir, key string) string      { return n.p.NetworkStart(dir, key) }
+func (n profileNetworks) Ready(dir, key, tunnel string)     { n.p.NetworkReady(dir, key, tunnel) }
+func (n profileNetworks) Gateways(dir, key string) []string { return n.p.NetworkGateways(dir, key) }
+func (n profileNetworks) Checked(dir, key string, answered, silent []string) {
+	n.p.NetworkChecked(dir, key, answered, silent)
+}
 
 // NetworkMemory returns what the active profile keeps of the networks.
-func NetworkMemory() Networks {
-	if p, ok := active.(networkProfile); ok {
-		return profileNetworks{p}
-	}
-	return noNetworks{}
-}
+func NetworkMemory() Networks { return profileNetworks{from[networkProfile]()} }
 
 // Prepare readies the WARP engine ahead of time, while the connections go
 // another way, through the active profile: register is the engine's
 // registration, through the proxy URL upstream when one is given, and
 // upstream the proxy the program offers now ("" when none). It returns how
-// it went ("" when the profile does nothing of the kind) and an error.
+// it went and an error.
 func Prepare(ctx context.Context, register func(ctx context.Context, upstream string) error, upstream string) (string, error) {
-	if p, ok := active.(interface {
+	return from[interface {
 		Prepare(ctx context.Context, register func(ctx context.Context, upstream string) error, upstream string) (string, error)
-	}); ok {
-		return p.Prepare(ctx, register, upstream)
-	}
-	return "", nil
-}
-
-// Prepares reports whether the active profile readies the engine ahead of
-// time.
-func Prepares() bool {
-	_, ok := active.(interface {
-		Prepare(ctx context.Context, register func(ctx context.Context, upstream string) error, upstream string) (string, error)
-	})
-	return ok
+	}]().Prepare(ctx, register, upstream)
 }

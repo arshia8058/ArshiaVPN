@@ -116,6 +116,14 @@ type Daemon struct {
 	warpKey atomic.Pointer[string]
 	// warpRestart lets one restart of WARP on a new network run at a time.
 	warpRestart sync.Mutex
+	// pathWatch watches the way to Mozilla (warp_watch.go).
+	pathWatch pathWatch
+	// directWatch is set while the direct way is checked under WARP, and
+	// directAgain names the network it answered on (warp_watch.go).
+	directWatch atomic.Bool
+	directAgain atomic.Pointer[string]
+	// warpIdle counts the proxy's turns on and off (idleWarp).
+	warpIdle atomic.Uint64
 	// warpProvision registers WARP's identity ahead of time
 	// (warp_provision.go).
 	warpProvision warpProvision
@@ -197,6 +205,8 @@ type Daemon struct {
 		// refusedUDP is the last program whose UDP the running TUN refused,
 		// and refusedUDPPath its executable.
 		refusedUDP, refusedUDPPath string
+		// upstreamProgram and upstreamLoop: NoteTunUpstream.
+		upstreamProgram, upstreamLoop string
 	}
 	// folderRequests counts requests to open the data folder; the tray
 	// opens it when the count in the status rises.
@@ -227,9 +237,13 @@ type Daemon struct {
 	locationsMu    sync.Mutex
 	exit           *proxy.ExitProbeResult
 	lastTest       *proxy.ConnectionTestResult
-	dashboard      *dashboardServer
-	pings          []proxy.LocationPing
-	pingedAt       time.Time
+	// lastPassAt is when the last passed test was recorded.
+	lastPassAt time.Time
+	dashboard  *dashboardServer
+	pings      []proxy.LocationPing
+	pingedAt   time.Time
+	// pingedViaWarp: the last latency measurement went through WARP.
+	pingedViaWarp bool
 
 	// ffVersion is the Firefox version the server list is evaluated for.
 	ffVersion   string
@@ -303,8 +317,11 @@ func NewDaemon(paths DataPaths, forceVerbose bool) (*Daemon, error) {
 	// A recommended server that does not answer makes this device look for
 	// spare addresses of its own, in the background.
 	proxy.OnSpareEdgesNeeded(d.spareEdgesNeeded)
+	// A failure of WARP's, or of the network's, is not a server's.
+	d.failover.SetBlame(d.blameServer)
 	// The gateway WARP works with is kept for the operator (warp.go).
 	warp.SetOnReady(d.warpReady)
+	warp.SetSNIFetch(fetchWarpSNI)
 	return d, nil
 }
 
@@ -361,7 +378,7 @@ func (d *Daemon) Run() error {
 	}
 	d.applyRouting(d.config().Routing)
 	go d.runRoutingUpdates()
-	go d.watchNetwork(networkNow, networkWatchInterval)
+	go d.watchNetwork()
 	go d.recordUsage()
 	d.superviseEngine()
 	d.CloseTunListener()
@@ -550,22 +567,24 @@ func (d *Daemon) setOn(on bool) {
 	d.mu.Unlock()
 	if changed {
 		logx.Info("proxy turned on=%t", on)
-		if !on {
-			// ArshiaVPN: the WARP backup lives only while the VPN is on. The
-			// core keeps running with the proxy off while the app is open,
-			// and the WARP engine (a separate process) would otherwise keep
-			// its tunnel to Cloudflare up in the background.
-			go d.warpOff()
+		if on {
+			d.warpIdle.Add(1) // a turn on, for idleWarp's count
+		} else {
+			d.wentOff()
 		}
 		d.RequestRestart()
 	}
 }
 
-// warpOff stops the WARP backup while the proxy is off; the next
-// connection tries Mozilla directly first again.
-func (d *Daemon) warpOff() {
-	if d.isOff() {
-		dropWarp(d.config().Network)
+// wentOff ends what lasts only while the proxy is on: the WARP engine
+// stops (idleWarp), and WARP chosen for now ends.
+func (d *Daemon) wentOff() {
+	d.idleWarp()
+	if warpChosen.Swap(false) {
+		logx.Info("WARP chosen for now=false (turned off)")
+		if err := configureAPIRelay(d.config().Network); err != nil {
+			logx.Warn("network settings: %v", err)
+		}
 	}
 }
 
@@ -642,6 +661,13 @@ func (d *Daemon) networkChange(up bool) {
 		// A WARP gateway search running now cannot succeed; it must not
 		// move on to a way that does not fit the next network.
 		warp.NoteNetworkLost()
+	}
+	if d.isOff() {
+		// A WARP engine running while the proxy is off (a location
+		// test's) belonged to the network that is gone.
+		d.endIdleWarp(d.warpIdle.Load(), "the network changed while the proxy is off")
+	}
+	if !up {
 		return
 	}
 	// Another network: Mozilla's server's own address and the user's
@@ -688,29 +714,45 @@ func (d *Daemon) networkChange(up bool) {
 }
 
 // networkWatchInterval is how often a computer's networks are read for a
-// change (networkNow); reading them sends nothing. Tests replace both.
+// change (networkNow); reading them sends nothing. Tests replace both,
+// through the atomic setters: the watcher goroutine reads them while a
+// test may still be restoring them.
 var (
-	networkWatchInterval = 2 * time.Second
-	networkNow           = netstate.Current
+	networkWatchInterval atomic.Int64 // nanoseconds
+	networkNowValue      atomic.Pointer[networkNowBox]
 )
+
+type networkNowFunc func() (string, bool)
+
+type networkNowBox struct{ fn networkNowFunc }
+
+func init() {
+	networkWatchInterval.Store(int64(2 * time.Second))
+	networkNowValue.Store(&networkNowBox{netstate.Current})
+}
+
+func currentNetworkNow() (string, bool) { return networkNowValue.Load().fn() }
+
+func currentNetworkNowFunc() networkNowFunc { return networkNowValue.Load().fn }
+
+func setNetworkNow(fn networkNowFunc) { networkNowValue.Store(&networkNowBox{fn}) }
 
 // watchNetwork notices on a computer what the phone app reports: another
 // network (Wi-Fi to Ethernet, another Wi-Fi, an address renewed), none, or
 // one back, so the proxy reconnects at once instead of finding out
 // connection by connection. The phone reports its own (NetworkChanged), and
 // where the networks cannot be read (macOS) nothing is watched. The reader
-// and the interval are taken by the caller (networkNow,
-// networkWatchInterval), so this goroutine never reads the package
-// variables a test replaces after Run returned.
-func (d *Daemon) watchNetwork(read func() (string, bool), interval time.Duration) {
+// and the interval are the atomics above, so this goroutine never reads a
+// package variable a test replaces after Run returned.
+func (d *Daemon) watchNetwork() {
 	if runtime.GOOS == "android" {
 		return
 	}
-	last, ok := read()
+	last, ok := currentNetworkNow()
 	if !ok {
 		return
 	}
-	ticker := time.NewTicker(interval)
+	ticker := time.NewTicker(time.Duration(networkWatchInterval.Load()))
 	defer ticker.Stop()
 	for {
 		select {
@@ -718,7 +760,7 @@ func (d *Daemon) watchNetwork(read func() (string, bool), interval time.Duration
 			return
 		case <-ticker.C:
 		}
-		now, ok := read()
+		now, ok := currentNetworkNow()
 		if !ok || now == last {
 			continue
 		}
@@ -739,6 +781,7 @@ var networkSettleSteps = []time.Duration{0, time.Second, 2 * time.Second, 4 * ti
 func (d *Daemon) reconnectOnNewNetwork(engine *proxyEngine, controller *proxy.Controller, change uint64) {
 	controller.RetryNow()
 	var err error
+	failed := 0
 	for _, wait := range networkSettleSteps {
 		select {
 		case <-d.stop:
@@ -756,9 +799,22 @@ func (d *Daemon) reconnectOnNewNetwork(engine *proxyEngine, controller *proxy.Co
 		if errors.Is(err, proxy.ErrNoUsableSession) {
 			break
 		}
+		if failed++; failed >= newNetworkDirectTries && warpWanted(d.config().Network) && !warpAlways(d.config().Network) {
+			// The new network may not let Mozilla through directly: the
+			// session is made again as a new one is, through WARP when
+			// directly does not work.
+			logx.Warn("reconnecting to Mozilla directly on the new network failed %d times; connecting again, through WARP if directly does not work err=%s", failed, logx.Err(err))
+			d.changeWay(false)
+			return
+		}
 	}
 	logx.Warn("reconnecting to Mozilla after a network change failed err=%s", logx.Err(err))
 }
+
+// newNetworkDirectTries is how many direct reconnects on a new network fail
+// before the way is chosen anew (changeWay): the first may come before the
+// network routes anything.
+const newNetworkDirectTries = 2
 
 // ExitCountry is the country code the traffic leaves from: the selected
 // location's, or for the recommended location (which has no country of
@@ -896,6 +952,15 @@ func (d *Daemon) accountsChanged() error {
 	if err := d.mgr.Reload(enabled); err != nil {
 		return err
 	}
+	// With no account in use that works, the first one ready becomes the
+	// active one: a person who added an account sees it in use without
+	// choosing it.
+	acc, settled, err := d.mgr.SettleActive()
+	if err != nil {
+		logx.Warn("making an account the active one failed err=%s", logx.Err(err))
+	} else if settled {
+		logx.Info("account is now the active one account=%s id=%s", logx.Email(acc.Name()), acc.ID)
+	}
 	engine := d.currentEngine()
 	if engine == nil {
 		d.RequestRestart()
@@ -903,7 +968,7 @@ func (d *Daemon) accountsChanged() error {
 	}
 	// An account signed in again or added may wake what failed before.
 	engine.wakeAgainNow()
-	if _, ok := d.mgr.Active(); !ok {
+	if _, ok := d.mgr.Active(); settled || !ok {
 		go d.switchAccount(engine)
 	}
 	return nil

@@ -88,3 +88,15 @@ func TestTransportStrikes(t *testing.T) {
 		t.Fatal("moved past the last")
 	}
 }
+
+// HTTP/3 behind WARP or the user's proxy gives way to HTTP/2 at once: QUIC
+// would leave around them.
+func TestTransportH3ThroughProxy(t *testing.T) {
+	h3 := newTransportState(TransportOrder("h3"))
+	if !h3.advance(errH3ThroughProxy) || h3.current() != "h2" {
+		t.Fatalf("HTTP/3 behind a proxy stays: %s", h3.current())
+	}
+	if serverFault(errH3ThroughProxy) {
+		t.Fatal("counted against the server")
+	}
+}

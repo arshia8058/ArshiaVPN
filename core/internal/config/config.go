@@ -181,13 +181,22 @@ type Routing struct {
 	// Block wins. Direct holds the region's presets and the user's rules.
 	Direct []string `json:"direct"`
 	Block  []string `json:"block"`
-	// Warp are rules for the connections that go through WARP alone, not on
-	// to Mozilla, while WARP carries the connections (network.warp_enabled):
-	// sites that work from Iran's address WARP shows, sent the shorter way
-	// for speed and to spare the account's quota (DefaultWarpRules). A list
-	// with no rule of the user's own follows the defaults as they grow
-	// (Load). Direct and Block win.
-	Warp []string `json:"warp"`
+	// Proxy are rules for connections that always go through Mozilla's
+	// proxy; they win over every other list (Block, Direct, and WARP's).
+	Proxy []string `json:"proxy"`
+	// WarpServices are the services whose connections go through WARP
+	// alone, not on to Mozilla, while WARP carries the connections
+	// (network.warp_enabled): services that work from Iran's address WARP
+	// shows, sent the shorter way for speed and to spare the account's
+	// quota. Names of WarpServiceRules. Warp adds rules of the user's own.
+	// Direct and Block win.
+	WarpServices []string `json:"warp_services"`
+	Warp         []string `json:"warp"`
+	// WarpOtherPorts sends the connections to the ports Mozilla does not
+	// connect to (TCP besides 80, 443, 8080, and 8443; UDP outside
+	// proxy.UDPPorts: calls, games, mail, SSH) through WARP while it
+	// carries the connections; else they do not go out. On by default.
+	WarpOtherPorts bool `json:"warp_other_ports"`
 	// ResolveDomains looks up names that no domain rule matched to apply
 	// the IP rules to them (a DNS query per new name, outside the proxy).
 	ResolveDomains bool `json:"resolve_domains"`
@@ -198,14 +207,35 @@ type Routing struct {
 	UpdateInterval Duration `json:"update_interval"`
 }
 
-// DefaultWarpRules send Telegram, Instagram, WhatsApp, and YouTube through
-// WARP alone while WARP carries the connections, for speed and to spare the
-// account's quota (YouTube most of all). By name, and by Telegram's own
-// networks (its apps connect by address; AS62041, AS59930, AS62014,
-// AS211157). None of these refuses the Iranian address WARP shows; a
-// service that does (Google's paid and AI ones, Spotify) must not be here.
-// Names and addresses only, so they need no tag of the geo lists.
-var DefaultWarpRules = []string{
+// WarpServiceRules are the rules of each service routing.warp_services
+// can name: the geo lists' tags, so they grow with the lists. Instagram's
+// pictures and videos come from Meta's CDN, which is not in its tag. None
+// of these refuses the Iranian address WARP shows; a service that does
+// (Google's paid and AI ones, Spotify) must not be here. A tag the lists
+// of routing.geosite_url lack is left out (routing.Router.MissingWarp).
+var WarpServiceRules = map[string][]string{
+	"telegram":  {"geosite:telegram", "geoip:telegram"},
+	"instagram": {"geosite:instagram", "domain:fbcdn.net", "domain:fbsbx.com"},
+	"whatsapp":  {"geosite:whatsapp"},
+	"youtube":   {"geosite:youtube"},
+}
+
+// DefaultWarpServices are routing.warp_services by default: all of them.
+var DefaultWarpServices = []string{"telegram", "instagram", "whatsapp", "youtube"}
+
+// WarpRules are the rules of the routing's WARP list: those of the
+// services, then the user's own.
+func (r Routing) WarpRules() []string {
+	var rules []string
+	for _, name := range r.WarpServices {
+		rules = append(rules, WarpServiceRules[name]...)
+	}
+	return append(rules, r.Warp...)
+}
+
+// earlierWarpRules were routing.warp by default before the services; a
+// config that still holds them is cleared of them on load (Load).
+var earlierWarpRules = []string{
 	// Telegram: its apps, the web, the CDN, Telegraph, and Fragment.
 	"domain:telegram.org", "domain:t.me", "domain:telegram.me", "domain:telegram.dog",
 	"domain:telesco.pe", "domain:tdesktop.com", "domain:tg.dev", "domain:telegra.ph",
@@ -351,7 +381,30 @@ type Network struct {
 	WarpOnly bool `json:"warp_only,omitempty"`
 	// WarpAlways reaches Mozilla through WARP from the start, never
 	// directly, even on a network where Mozilla answers. With WarpEnabled.
-	WarpAlways            bool   `json:"warp_always,omitempty"`
+	WarpAlways bool `json:"warp_always,omitempty"`
+	// WarpSNI, WarpIP, WarpEndpoint, and WarpWay set the WARP engine by
+	// hand, for a network whose filter changes faster than the app (empty:
+	// automatic). WarpSNI is the server name of its TLS handshake (a host
+	// name) in every way; WarpIP the addresses its search tries ("v4",
+	// "v6", or "both"); WarpEndpoint a gateway to use without a search (an
+	// IP and port); WarpWay the one way to use (evasion.Tunnels' names:
+	// "sni", "plain", "fragment", "fragment-fine"); WarpScan how its search
+	// picks a gateway (WarpScans; empty: "turbo", the first that answers);
+	// WarpMTU the tunnel's inner MTU (576-1500; 0: 1280, the core's
+	// default); WarpFingerprint its TLS handshakes' fingerprint
+	// (WarpFingerprints; empty: the engine's own).
+	WarpSNI         string `json:"warp_sni,omitempty"`
+	WarpIP          string `json:"warp_ip,omitempty"`
+	WarpEndpoint    string `json:"warp_endpoint,omitempty"`
+	WarpWay         string `json:"warp_way,omitempty"`
+	WarpScan        string `json:"warp_scan,omitempty"`
+	WarpMTU         int    `json:"warp_mtu,omitempty"`
+	WarpFingerprint string `json:"warp_fingerprint,omitempty"`
+	// WarpTransport is MASQUE's transport ("": HTTP/2; "h3": HTTP/3 over
+	// QUIC); WarpNoize the noise before a QUIC handshake (WarpNoizes;
+	// HTTP/3 only; empty: the engine's, firewall).
+	WarpTransport         string `json:"warp_transport,omitempty"`
+	WarpNoize             string `json:"warp_noize,omitempty"`
 	UpstreamProxyEnabled  bool   `json:"upstream_proxy_enabled"`
 	UpstreamProxyType     string `json:"upstream_proxy_type,omitempty"`
 	UpstreamProxy         string `json:"upstream_proxy"`
@@ -431,7 +484,9 @@ func Default() Config {
 			Region:         routing.RegionIran,
 			Direct:         routing.RegionRules(routing.RegionIran),
 			Block:          []string{},
-			Warp:           append([]string(nil), DefaultWarpRules...),
+			WarpServices:   append([]string(nil), DefaultWarpServices...),
+			Warp:           []string{},
+			WarpOtherPorts: true,
 			GeoSiteURL:     routing.DefaultGeoSiteURL,
 			GeoIPURL:       routing.DefaultGeoIPURL,
 			UpdateInterval: Duration(DefaultRoutingUpdateInterval),
@@ -567,10 +622,12 @@ func Load(path string) (cfg Config, created bool, err error) {
 		cfg.Proxy.AllowLocked = false
 		rewrite = true
 	}
-	// A WARP list with no rule of the user's own follows the defaults, so
-	// sites added to them reach an existing config too.
-	if followsDefaults(cfg.Routing.Warp, DefaultWarpRules) && !slices.Equal(cfg.Routing.Warp, DefaultWarpRules) {
-		cfg.Routing.Warp = append([]string(nil), DefaultWarpRules...)
+	// The WARP list of before the services holds the user's own rules
+	// alone: the earlier defaults are the services now.
+	if own := slices.DeleteFunc(slices.Clone(cfg.Routing.Warp), func(rule string) bool {
+		return slices.Contains(earlierWarpRules, rule)
+	}); cfg.Routing.Warp == nil || len(own) != len(cfg.Routing.Warp) {
+		cfg.Routing.Warp = append([]string{}, own...)
 		rewrite = true
 	}
 	// The lists' unpinned defaults of earlier versions (a branch, or
@@ -608,24 +665,6 @@ func Load(path string) (cfg Config, created bool, err error) {
 		}
 	}
 	return cfg, false, nil
-}
-
-// followsDefaults reports whether list holds no rule of the user's own:
-// none at all in the file (nil), or defaults alone. An empty list is the
-// user's own choice, everything taken out, and is kept.
-func followsDefaults(list, defaults []string) bool {
-	if list == nil {
-		return true
-	}
-	if len(list) == 0 {
-		return false
-	}
-	for _, rule := range list {
-		if !slices.Contains(defaults, rule) {
-			return false
-		}
-	}
-	return true
 }
 
 // CleanUpstreamProxy is network.upstream_proxy as typed or pasted, without the
@@ -893,6 +932,9 @@ func (c Config) Validate() error {
 	if err := ValidateUpstreamProxy(c.Network, c.Proxy.Listen); err != nil {
 		return fmt.Errorf("network.upstream_proxy: %w", err)
 	}
+	if err := validateWarp(c.Network); err != nil {
+		return err
+	}
 	r := c.Routing
 	if err := routing.ValidateRegion(r.Region); err != nil {
 		return fmt.Errorf("routing.region: %w", err)
@@ -905,6 +947,14 @@ func (c Config) Validate() error {
 	}
 	if err := routing.Validate(r.Warp); err != nil {
 		return fmt.Errorf("routing.warp: %w", err)
+	}
+	if err := routing.Validate(r.Proxy); err != nil {
+		return fmt.Errorf("routing.proxy: %w", err)
+	}
+	for _, name := range r.WarpServices {
+		if WarpServiceRules[name] == nil {
+			return fmt.Errorf("routing.warp_services: unknown service %q", name)
+		}
 	}
 	for field, u := range map[string]string{"routing.geosite_url": r.GeoSiteURL, "routing.geoip_url": r.GeoIPURL} {
 		if !strings.HasPrefix(strings.ToLower(u), "https://") {
@@ -1120,4 +1170,77 @@ func (d *Duration) UnmarshalJSON(data []byte) error {
 	}
 	*d = Duration(parsed)
 	return nil
+}
+
+// warpWays are the names network.warp_way takes (evasion.Tunnels' names; a
+// build without one ignores it).
+var warpWays = []string{"sni", "plain", "fragment", "fragment-fine"}
+
+// WarpScans are the WARP engine's search modes network.warp_scan takes
+// (aether's --scan): the first gateway that answers; the fastest of a few;
+// whole ranges; only gateways measured to carry a tunnel; a real request
+// through each.
+var WarpScans = []string{"turbo", "balanced", "thorough", "verified", "ironclad"}
+
+// WarpFingerprints are the TLS fingerprints network.warp_fingerprint
+// takes besides the engine's own (warp.Fingerprints sets them).
+var WarpFingerprints = []string{"chrome", "firefox"}
+
+// WarpNoizes are the engine's noise profiles network.warp_noize takes
+// (aether's --noize).
+var WarpNoizes = []string{"off", "light", "firewall", "balanced", "gfw", "aggressive"}
+
+// validateWarp checks the WARP engine's settings made by hand.
+func validateWarp(n Network) error {
+	if sni := strings.TrimSpace(n.WarpSNI); sni != "" && !HostName(sni) {
+		return fmt.Errorf("network.warp_sni: %q is not a host name such as chatgpt.com", n.WarpSNI)
+	}
+	switch n.WarpIP {
+	case "", "v4", "v6", "both":
+	default:
+		return fmt.Errorf("network.warp_ip: %q is not v4, v6, or both", n.WarpIP)
+	}
+	if e := strings.TrimSpace(n.WarpEndpoint); e != "" {
+		if _, err := netip.ParseAddrPort(e); err != nil {
+			return fmt.Errorf("network.warp_endpoint: %q is not an IP and port such as 162.159.198.1:443", n.WarpEndpoint)
+		}
+	}
+	if n.WarpWay != "" && !slices.Contains(warpWays, n.WarpWay) {
+		return fmt.Errorf("network.warp_way: %q is not one of %s", n.WarpWay, strings.Join(warpWays, ", "))
+	}
+	if n.WarpScan != "" && !slices.Contains(WarpScans, n.WarpScan) {
+		return fmt.Errorf("network.warp_scan: %q is not one of %s", n.WarpScan, strings.Join(WarpScans, ", "))
+	}
+	if n.WarpMTU != 0 && (n.WarpMTU < 576 || n.WarpMTU > 1500) {
+		return fmt.Errorf("network.warp_mtu: %d is not from 576 to 1500", n.WarpMTU)
+	}
+	if n.WarpTransport != "" && n.WarpTransport != "h3" {
+		return fmt.Errorf("network.warp_transport: %q is not h3 (or empty for HTTP/2)", n.WarpTransport)
+	}
+	if n.WarpNoize != "" && !slices.Contains(WarpNoizes, n.WarpNoize) {
+		return fmt.Errorf("network.warp_noize: %q is not one of %s", n.WarpNoize, strings.Join(WarpNoizes, ", "))
+	}
+	if n.WarpFingerprint != "" && !slices.Contains(WarpFingerprints, n.WarpFingerprint) {
+		return fmt.Errorf("network.warp_fingerprint: %q is not one of %s", n.WarpFingerprint, strings.Join(WarpFingerprints, ", "))
+	}
+	return nil
+}
+
+// HostName reports whether s is a DNS name of two labels at least, letters,
+// digits, and hyphens.
+func HostName(s string) bool {
+	if len(s) > 253 || !strings.Contains(s, ".") {
+		return false
+	}
+	for _, label := range strings.Split(s, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
 }

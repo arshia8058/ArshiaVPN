@@ -59,9 +59,31 @@ func TestFollowSignals(t *testing.T) {
 	ready, none := 0, 0
 	lines := "[2026-12-01T09:00:00Z INFO  aether::socks] [+] socks5 server listening on 127.0.0.1:10830\n" +
 		"[2026-12-01T09:01:00Z WARN  aether::modes::masque] [-] no usable MASQUE gateway found: scan found nothing; rescanning shortly\n"
-	e.follow(strings.NewReader(lines), func() { ready++ }, func() { none++ })
+	e.follow(strings.NewReader(lines), func() { ready++ }, func() { none++ }, func() { t.Fatal("cut short") })
 	if ready != 1 || none != 1 {
 		t.Fatalf("ready=%d noGateway=%d", ready, none)
+	}
+}
+
+// Tunnels that come up and are cut at once, three in a row (a filter that
+// kills the connection some 20 s in, or before it is validated), end the
+// way; a tunnel that held for a while starts the count again.
+func TestFollowTunnelsCutShort(t *testing.T) {
+	up := "[2026-12-07T20:56:25Z INFO  aether::socks] [+] socks5 server listening on 127.0.0.1:10830\n"
+	ended := "[2026-12-07T20:56:45Z WARN  aether::modes::masque] [-] MASQUE tunnel ended: tunnel exited: masque: h2 keepalive: broken pipe; reconnecting\n"
+	beforeValidation := "[2026-12-07T20:57:23Z WARN  aether::modes::masque] [-] MASQUE tunnel ended: [masque] tunnel failed before validation: masque: h2 body: stream closed because of a broken pipe; reconnecting\n"
+
+	var e Engine
+	cut := 0
+	e.follow(strings.NewReader(up+ended+up+ended+beforeValidation), func() {}, func() {}, func() { cut++ })
+	if cut != 1 {
+		t.Fatalf("three tunnels cut short: cutShort called %d times", cut)
+	}
+
+	cut = 0
+	e.follow(strings.NewReader(up+ended+up+ended), func() {}, func() {}, func() { cut++ })
+	if cut != 0 {
+		t.Fatal("two tunnels cut short ended the way")
 	}
 }
 

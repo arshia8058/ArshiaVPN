@@ -526,7 +526,7 @@ func TestLocationPingStreamsEachLocation(t *testing.T) {
 	waitMessage(t, d, PhaseOff, "Proxy off")
 	oldPing := pingLocations
 	t.Cleanup(func() { pingLocations = oldPing })
-	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, update func(proxy.LocationPing)) []proxy.LocationPing {
+	pingLocations = func(_ context.Context, targets []proxy.Candidate, _ string, _ int, update func(proxy.LocationPing)) []proxy.LocationPing {
 		var out []proxy.LocationPing
 		for i, c := range targets {
 			p := proxy.LocationPing{Code: c.CountryCode, PingMS: int64(10 * (i + 1))}

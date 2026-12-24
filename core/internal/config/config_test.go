@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -575,17 +576,17 @@ func TestIPVersionDefaultsToAuto(t *testing.T) {
 	}
 }
 
-// A WARP list of defaults alone follows the defaults as they grow; one with
-// a rule of the user's own, or emptied by hand, is kept.
-func TestWarpRulesFollowDefaults(t *testing.T) {
+// The WARP list of before the services keeps the user's own rules alone;
+// the services are all on in a file without them.
+func TestWarpRulesFromEarlierDefaults(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		saved string
 		want  []string
 	}{
-		{"older defaults", `["domain:t.me", "149.154.160.0/20"]`, DefaultWarpRules},
-		{"none in the file", `null`, DefaultWarpRules},
-		{"the user's own", `["domain:t.me", "domain:chat.example"]`, []string{"domain:t.me", "domain:chat.example"}},
+		{"earlier defaults", `["domain:t.me", "149.154.160.0/20"]`, []string{}},
+		{"none in the file", `null`, []string{}},
+		{"the user's own", `["domain:t.me", "domain:chat.example"]`, []string{"domain:chat.example"}},
 		{"emptied", `[]`, []string{}},
 	} {
 		path := filepath.Join(t.TempDir(), "config.json")
@@ -599,6 +600,45 @@ func TestWarpRulesFollowDefaults(t *testing.T) {
 		if !slices.Equal(cfg.Routing.Warp, c.want) {
 			t.Errorf("%s: %v", c.name, cfg.Routing.Warp)
 		}
+		if !slices.Equal(cfg.Routing.WarpServices, DefaultWarpServices) {
+			t.Errorf("%s: services %v", c.name, cfg.Routing.WarpServices)
+		}
+	}
+}
+
+// The WARP list is the services' rules, then the user's own; a service
+// the program does not know is refused.
+func TestWarpServices(t *testing.T) {
+	r := Routing{WarpServices: []string{"whatsapp", "telegram"}, Warp: []string{"domain:chat.example"}}
+	want := []string{"geosite:whatsapp", "geosite:telegram", "geoip:telegram", "domain:chat.example"}
+	if got := r.WarpRules(); !slices.Equal(got, want) {
+		t.Fatalf("%v", got)
+	}
+	if !slices.Equal(slices.Sorted(maps.Keys(WarpServiceRules)), slices.Sorted(slices.Values(DefaultWarpServices))) {
+		t.Fatalf("defaults %v", DefaultWarpServices)
+	}
+	for name, rules := range WarpServiceRules {
+		if err := routing.Validate(rules); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	cfg := Default()
+	cfg.Routing.WarpServices = []string{"myspace"}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("an unknown service was taken")
+	}
+}
+
+// The Proxy list takes the same rules as the others, and only those.
+func TestProxyRules(t *testing.T) {
+	cfg := Default()
+	cfg.Routing.Proxy = []string{"domain:bank.example.ir", "geoip:ir", "192.0.2.0/24"}
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Routing.Proxy = []string{"not a rule"}
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "routing.proxy") {
+		t.Fatalf("a bad rule: %v", err)
 	}
 }
 
@@ -619,6 +659,10 @@ func TestResetConnection(t *testing.T) {
 	cfg.Network.WarpEnabled = false
 	cfg.Network.WarpAlways = true
 	cfg.Network.Edge = "1.2.3.4"
+	cfg.Network.WarpSNI, cfg.Network.WarpIP = "example.com", "v6"
+	cfg.Network.WarpEndpoint, cfg.Network.WarpWay = "162.159.198.1:443", "fragment"
+	cfg.Network.WarpScan, cfg.Network.WarpMTU = "thorough", 1280
+	cfg.Network.WarpFingerprint = "firefox"
 	cfg.DNS = DNS{Servers: []string{"9.9.9.9"}}
 	cfg.Tun.MTU = 1280
 	cfg.Routing.Region = "ru"
@@ -632,7 +676,9 @@ func TestResetConnection(t *testing.T) {
 		t.Fatalf("proxy: %+v", got.Proxy)
 	}
 	if got.Network.HelloSplit != def.Network.HelloSplit || !got.Network.SharedRelayEnabled ||
-		!got.Network.WarpEnabled || got.Network.WarpAlways || got.Network.Edge != "" {
+		!got.Network.WarpEnabled || got.Network.WarpAlways || got.Network.Edge != "" ||
+		got.Network.WarpSNI != "" || got.Network.WarpIP != "" || got.Network.WarpEndpoint != "" || got.Network.WarpWay != "" ||
+		got.Network.WarpScan != "" || got.Network.WarpMTU != 0 || got.Network.WarpFingerprint != "" {
 		t.Fatalf("network: %+v", got.Network)
 	}
 	if got.Network.APIRelay != "https://relay.example/" || got.Network.APIRelayEnabled ||
@@ -669,5 +715,24 @@ func TestLoadPinsLegacyListURLs(t *testing.T) {
 	}
 	if cfg.Routing.GeoSiteURL != routing.DefaultGeoSiteURL || cfg.Routing.GeoIPURL != routing.DefaultGeoIPURL {
 		t.Fatalf("lists %s %s", cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL)
+	}
+}
+
+// The ports Mozilla does not connect to go through WARP by default, in a
+// file without the setting too.
+func TestWarpOtherPortsDefault(t *testing.T) {
+	if !Default().Routing.WarpOtherPorts {
+		t.Fatal("off by default")
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"routing":{"enabled":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Routing.WarpOtherPorts {
+		t.Fatalf("%+v", cfg.Routing)
 	}
 }

@@ -291,6 +291,17 @@ func Connect() {
 	}
 }
 
+// Restart starts the connection again from nothing (Daemon.Restart): the
+// notification's Restart.
+func Restart() {
+	mu.Lock()
+	d := running
+	mu.Unlock()
+	if d != nil {
+		d.Restart()
+	}
+}
+
 // IsOn reports whether the user's switch is on (Daemon.IsOn). It says
 // nothing about the tunnel; Connected does: the core stays on while it
 // retries a connection after a failure.

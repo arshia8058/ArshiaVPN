@@ -324,6 +324,11 @@ func (d *Daemon) connectEngine(ctx context.Context, e *proxyEngine) (*proxy.Cont
 	if n := proxy.TakeUpstreamHandshakeFailures(); n > 0 {
 		failed = fmt.Sprintf(" failed_tls_handshakes=%d", n)
 	}
+	// The transport set, when another one is used (HTTP/3 through WARP,
+	// or one that did not connect).
+	if set := d.config().Proxy.Transport; set != "" && set != controller.Transport() {
+		failed += " transport_set=" + set
+	}
 	logx.Info("connected to Mozilla upstream=%s location=%s selection_source=%s transport=%s account=%s session_took=%s proxy_pass_exp=%s%s",
 		selected.Addr, selected.CountryCodeOrUnknown(), selectionSource, controller.Transport(), logx.Email(d.pool.ActiveName()),
 		time.Since(sessionStart).Round(time.Millisecond), pass.ExpiresAt().Format(time.RFC3339), failed)

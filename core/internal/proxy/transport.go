@@ -101,10 +101,16 @@ func (t *transportState) fromCurrent() []string {
 	return append(out, t.order[:t.at]...)
 }
 
+// errH3ThroughProxy is HTTP/3 chosen while WARP or the user's proxy
+// carries the connections: QUIC is UDP and their SOCKS5 connection TCP, so
+// it would leave around them. The next transport is used instead.
+var errH3ThroughProxy = errors.New("HTTP/3 does not go through WARP or an upstream proxy (QUIC is UDP, their SOCKS5 connection TCP)")
+
 // advance moves to the next transport after err, a failure that is the
-// server's or the network path's (serverFault); false at the last one.
+// server's or the network path's (serverFault), or HTTP/3 behind a proxy
+// (errH3ThroughProxy); false at the last one.
 func (t *transportState) advance(err error) bool {
-	if t == nil || !serverFault(err) {
+	if t == nil || !serverFault(err) && !errors.Is(err, errH3ThroughProxy) {
 		return false
 	}
 	t.mu.Lock()
@@ -122,6 +128,10 @@ func (t *transportState) advanceLocked(err error) bool {
 	from := t.order[t.at]
 	t.at++
 	t.strikes = 0
+	if errors.Is(err, errH3ThroughProxy) {
+		logx.Info("HTTP/3 is set, but the connections go through WARP or an upstream proxy, which carry TCP alone; using %s", TransportName(t.order[t.at]))
+		return true
+	}
 	logx.Warn("%s did not connect; using %s instead err=%s", TransportName(from), TransportName(t.order[t.at]), logx.Err(err))
 	return true
 }

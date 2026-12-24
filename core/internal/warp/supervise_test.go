@@ -16,9 +16,19 @@ import (
 const fakeEngine = "ARSHIA_VPN_TEST_FAKE_WARP"
 
 func TestMain(m *testing.M) {
-	if os.Getenv(fakeEngine) == "no-gateway" {
+	switch os.Getenv(fakeEngine) {
+	case "no-gateway":
 		time.Sleep(300 * time.Millisecond)
 		fmt.Println("[2026-12-02T12:00:00Z WARN  aether::masque] [-] no usable MASQUE gateway found: test")
+		time.Sleep(time.Minute)
+		os.Exit(0)
+	case "cut-short":
+		// A tunnel that comes up and is cut at once, three times.
+		for range cutShortTunnels {
+			time.Sleep(80 * time.Millisecond)
+			fmt.Println("[2026-12-07T20:56:25Z INFO  aether::socks] [+] socks5 server listening on 127.0.0.1:10830")
+			fmt.Println("[2026-12-07T20:56:45Z WARN  aether::masque] [-] MASQUE tunnel ended: tunnel exited: masque: h2 keepalive: broken pipe; reconnecting")
+		}
 		time.Sleep(time.Minute)
 		os.Exit(0)
 	}
@@ -30,11 +40,17 @@ func TestMain(m *testing.M) {
 // a moment after that scan failed.
 func superviseWay(t *testing.T, during func()) int32 {
 	t.Helper()
+	return superviseFake(t, "no-gateway", during)
+}
+
+// superviseFake is superviseWay with the fake engine behaving as kind says.
+func superviseFake(t *testing.T, kind string, during func()) int32 {
+	t.Helper()
 	bin, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(fakeEngine, "no-gateway")
+	t.Setenv(fakeEngine, kind)
 	ways := []evasion.Tunnel{{Name: "plain"}, {Name: "fragment"}}
 	e := &Engine{}
 	e.ways.Store(&ways)
@@ -58,5 +74,13 @@ func TestSuperviseWayAfterNetworkLoss(t *testing.T) {
 	}
 	if way := superviseWay(t, NoteNetworkLost); way != 0 {
 		t.Fatalf("no gateway while the network was away: way %d, want the same one", way)
+	}
+}
+
+// A way whose tunnels are cut soon after they come up (a filter that knows
+// its server name) moves on to the next way, as one that finds no gateway.
+func TestSuperviseWayAfterTunnelsCutShort(t *testing.T) {
+	if way := superviseFake(t, "cut-short", func() {}); way != 1 {
+		t.Fatalf("tunnels cut short: way %d, want the next one", way)
 	}
 }

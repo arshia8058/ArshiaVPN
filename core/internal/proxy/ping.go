@@ -75,8 +75,8 @@ func PingTargets(countries []serverlist.Country) []Candidate {
 type pingMeter func(ctx context.Context, target Candidate) (time.Duration, error)
 
 // pingSessionDialer opens a measurement session; tests replace it.
-var pingSessionDialer = func(proxyURL *url.URL, token string, timeout time.Duration) (proxySession, error) {
-	return dialH2ProxySession(proxyURL, token, timeout)
+var pingSessionDialer = func(ctx context.Context, proxyURL *url.URL, token string, timeout time.Duration) (proxySession, error) {
+	return dialH2ProxySession(ctx, proxyURL, token, timeout)
 }
 
 // TunnelMeter measures through a fresh HTTP/2 session per location, using
@@ -89,7 +89,7 @@ func TunnelMeter(token string) pingMeter {
 		}
 		// Its spare addresses are tried when its own does not answer.
 		noteRecommended(proxyURL, target.IsRecommended())
-		session, err := pingSessionDialer(proxyURL, token, pingSessionTimeout)
+		session, err := pingSessionDialer(ctx, proxyURL, token, pingSessionTimeout)
 		if err != nil {
 			return 0, err
 		}
@@ -129,6 +129,11 @@ type PingRun struct {
 	// OnUpdate, when set, hears each location's result as soon as it is
 	// known; one call at a time.
 	OnUpdate func(LocationPing)
+	// GiveUpAfter, when above 0, ends the measurement once that many
+	// locations failed with none answering: the network does not let it
+	// through, and the rest would only wait for their timeouts. The
+	// locations not measured then fail as not started.
+	GiveUpAfter int
 }
 
 // PingLocations measures the targets, several at a time and starting them
@@ -150,6 +155,8 @@ func PingLocations(ctx context.Context, targets []Candidate, run PingRun) []Loca
 		}
 	}
 	var updateMu sync.Mutex
+	var countMu sync.Mutex
+	failed, answered := 0, false
 	next := make(chan int)
 	var wg sync.WaitGroup
 	for range min(pingParallel, len(targets)) {
@@ -163,6 +170,18 @@ func PingLocations(ctx context.Context, targets []Candidate, run PingRun) []Loca
 					results[i].Error = pingErrorText(err)
 				} else {
 					results[i].PingMS = max(1, latency.Milliseconds())
+				}
+				if run.GiveUpAfter > 0 {
+					countMu.Lock()
+					if results[i].OK() {
+						answered = true
+					} else {
+						failed++
+					}
+					if !answered && failed >= run.GiveUpAfter {
+						cancel()
+					}
+					countMu.Unlock()
 				}
 				if run.OnUpdate != nil {
 					updateMu.Lock()

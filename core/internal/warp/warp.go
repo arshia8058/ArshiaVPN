@@ -111,11 +111,187 @@ type Engine struct {
 	// the one it runs with now.
 	ways atomic.Pointer[[]evasion.Tunnel]
 	way  atomic.Int32
+	// opts are the settings made by hand (SetOptions), for the next start.
+	opts atomic.Pointer[Options]
+	// network is the operator this run of the engine is on (StartWith).
+	network atomic.Pointer[string]
+	// sni is the server name chosen for the run now (chooseSNI); "" for
+	// none.
+	sni atomic.Pointer[string]
 
 	// info is what the engine's log said of its tunnel, and its last
 	// lines (guarded by infoMu).
 	infoMu sync.Mutex
 	info   Info
+}
+
+// Options are the engine's settings made by hand (network.warp_sni,
+// warp_ip, warp_endpoint, warp_way, warp_scan, warp_mtu,
+// warp_fingerprint); empty ones are automatic.
+type Options struct {
+	// SNI is the server name of the TLS handshake in every way.
+	SNI string
+	// IP is the addresses a search tries: "v4", "v6", or "both".
+	IP string
+	// Endpoint is the gateway (IP:port) to use without a search.
+	Endpoint string
+	// Way is the one way to use, by its name.
+	Way string
+	// Scan is how a search picks a gateway (aether's --scan); "" is
+	// engineTuning's.
+	Scan string
+	// MTU is the tunnel's inner MTU; 0 is engineTuning's (1280).
+	MTU int
+	// Fingerprint is the TLS handshakes' fingerprint, by its name in
+	// Fingerprints; "" is the engine's own.
+	Fingerprint string
+	// Transport is MASQUE's: "" is HTTP/2 over TCP, "h3" HTTP/3 over QUIC.
+	Transport string
+	// Noize is the engine's noise before a QUIC handshake (aether's
+	// --noize: off, light, firewall, balanced, gfw, aggressive); HTTP/3
+	// only, "" is the engine's (firewall).
+	Noize string
+}
+
+// transportArg is the engine's flag for o's MASQUE transport.
+func (o Options) transportArg() string {
+	if o.Transport == "h3" {
+		return "--h3"
+	}
+	return "--h2"
+}
+
+// Fingerprints are the TLS fingerprints the engine takes besides its own
+// (Chrome's basics: its cipher suites, groups and GREASE, the extensions
+// in a new order each time), as aether's settings. aether has no named
+// browsers, only these settings; the values are those of its own tests
+// (ClientHellos of October 2026).
+//
+//   - "chrome": Chrome's whole: ML-KEM key exchange, ML-DSA among the
+//     signature algorithms, Brotli certificate compression, the new ALPS,
+//     trust anchor IDs, padded server answers, GREASE in the signature
+//     algorithms, and an ECH GREASE extension.
+//   - "firefox": Firefox's suites in its order, its groups with three key
+//     shares, its signature algorithms, zlib, Brotli and zstd certificate
+//     compression, an ECH GREASE extension; no GREASE, no session ticket,
+//     one order of the extensions. Near Firefox's, not the same: BoringSSL
+//     has no record_size_limit or delegated_credentials, and its order of
+//     the extensions is its own.
+var Fingerprints = map[string][]string{
+	"chrome": {
+		"AETHER_TLS_CIPHERS=ALL:!aPSK:!ECDSA+SHA1:!3DES",
+		"AETHER_TLS_GROUPS=X25519MLKEM768:X25519:P-256:P-384",
+		"AETHER_TLS_SIGALGS=mldsa44:mldsa65:mldsa87:ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512",
+		"AETHER_TLS_CERT_COMPRESSION=brotli",
+		"AETHER_TLS_ALPS=new",
+		"AETHER_TLS_TRUST_ANCHORS=44947.2.1:44947.2.6:44947.2.13:44947.2.14:44947.2.15:44947.2.18:44947.2.19:44947.2.20:52580.200109.1.7:52580.200109.1.8:52580.200109.1.9:52580.200109.1.10:52580.200109.1.11:52580.200109.1.12:52580.200109.1.13:52580.200109.1.18:52580.200109.1.19:11129.9.1:11129.9.4:11129.9.5:11129.9.6:11129.9.7:11129.9.8:11129.9.10:11129.9.11:11129.9.12:11129.9.13:11129.9.15",
+		"AETHER_TLS_SERVER_PADDING=6000",
+		"AETHER_ENABLE_GREASE_SIGALGS=1",
+		"AETHER_ENABLE_ECH_GREASE=1",
+	},
+	"firefox": {
+		"AETHER_TLS13_CIPHERS=TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384",
+		"AETHER_TLS_CIPHERS=ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-SHA:ECDHE-ECDSA-AES128-SHA:ECDHE-RSA-AES128-SHA:ECDHE-RSA-AES256-SHA:AES128-GCM-SHA256:AES256-GCM-SHA384:AES128-SHA:AES256-SHA",
+		"AETHER_TLS_GROUPS=X25519MLKEM768:X25519:P-256:P-384:P-521",
+		"AETHER_TLS_KEY_SHARES=X25519MLKEM768:X25519:P-256",
+		"AETHER_TLS_SIGALGS=ecdsa_secp256r1_sha256:ecdsa_secp384r1_sha384:ecdsa_secp521r1_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha256:rsa_pkcs1_sha384:rsa_pkcs1_sha512:ecdsa_sha1:rsa_pkcs1_sha1",
+		"AETHER_TLS_CERT_COMPRESSION=zlib:brotli:zstd",
+		"AETHER_DISABLE_GREASE=1",
+		"AETHER_ENABLE_ECH_GREASE=1",
+		"AETHER_DISABLE_SESSION_TICKET=1",
+		"AETHER_DISABLE_EXTENSION_PERMUTATION=1",
+	},
+}
+
+// SetOptions keeps o for the engine's next start and reports whether they
+// changed; a running engine keeps its own until it is started again.
+func (e *Engine) SetOptions(o Options) bool {
+	if old := e.opts.Swap(&o); old != nil {
+		return *old != o
+	}
+	return o != Options{}
+}
+
+func (e *Engine) options() Options {
+	if o := e.opts.Load(); o != nil {
+		return *o
+	}
+	return Options{}
+}
+
+// apply narrows ways to what o asks: the one way named (when this build
+// has it), and with a server name of its own, no "plain" beside "sni":
+// both would then send the same name.
+func (o Options) apply(ways []evasion.Tunnel) []evasion.Tunnel {
+	if o.Way != "" {
+		for _, w := range ways {
+			if w.Name == o.Way {
+				return []evasion.Tunnel{w}
+			}
+		}
+	}
+	if o.SNI != "" && len(ways) > 1 {
+		out := make([]evasion.Tunnel, 0, len(ways))
+		for _, w := range ways {
+			if w.Name != "plain" {
+				out = append(out, w)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return ways
+}
+
+// env is the engine's environment for o (aether's AETHER_MASQUE_SNI,
+// AETHER_IP, AETHER_PEER).
+func (o Options) env() []string {
+	var env []string
+	if o.SNI != "" {
+		env = append(env, "AETHER_MASQUE_SNI="+o.SNI)
+	}
+	if o.IP != "" {
+		env = append(env, "AETHER_IP="+o.IP)
+	}
+	if o.Endpoint != "" {
+		env = append(env, "AETHER_PEER="+o.Endpoint)
+	}
+	if o.Scan != "" {
+		env = append(env, "AETHER_SCAN="+o.Scan)
+	}
+	if o.MTU != 0 {
+		env = append(env, fmt.Sprintf("AETHER_MASQUE_MTU=%d", o.MTU))
+	}
+	env = append(env, Fingerprints[o.Fingerprint]...)
+	if o.Noize != "" && o.Transport == "h3" {
+		env = append(env, "AETHER_NOIZE="+o.Noize)
+	}
+	return env
+}
+
+// String names the settings made by hand, for the log; "" for none.
+func (o Options) String() string {
+	var parts []string
+	mtu := ""
+	if o.MTU != 0 {
+		mtu = fmt.Sprint(o.MTU)
+	}
+	for _, kv := range [][2]string{{"sni", o.SNI}, {"ip", o.IP}, {"endpoint", o.Endpoint}, {"way", o.Way}, {"scan", o.Scan}, {"mtu", mtu}, {"fingerprint", o.Fingerprint}, {"transport", o.Transport}, {"noize", o.Noize}} {
+		if kv[1] != "" {
+			parts = append(parts, kv[0]+"="+kv[1])
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// Ways are the names of the ways this build reaches WARP's gateways by.
+func Ways() []string {
+	var names []string
+	for _, w := range evasion.Tunnels() {
+		names = append(names, w.Name)
+	}
+	return names
 }
 
 // Info is what the engine's log said of its tunnel, for the app's WARP
@@ -214,15 +390,16 @@ func (e *Engine) Way() string {
 }
 
 // Start is StartWith the first way.
-func (e *Engine) Start(dir string) (string, error) { return e.StartWith(dir, "") }
+func (e *Engine) Start(dir string) (string, error) { return e.StartWith(dir, "", "") }
 
 // StartWith runs the engine with its data in dir, unless it already runs
 // there, and returns its SOCKS5 address at once; Ready says when it
 // carries traffic. It starts with the way named first (one that worked on
 // this network's operator before; "" for the lightest), and goes on to the
-// next ways when no gateway answers. The engine is restarted when it
-// exits, until Stop.
-func (e *Engine) StartWith(dir, first string) (string, error) {
+// next ways when no gateway answers. network names the operator, for the
+// server name kept per operator ("" for none). The engine is restarted
+// when it exits, until Stop.
+func (e *Engine) StartWith(dir, network, first string) (string, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.cancel != nil && e.dir == dir {
@@ -244,14 +421,19 @@ func (e *Engine) StartWith(dir, first string) (string, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	e.dir, e.addr, e.cancel = dir, addr, cancel
+	e.network.Store(&network)
 	e.done = make(chan struct{})
 	e.readyCh = make(chan struct{})
 	e.ready.Store(false)
-	ways := evasion.Tunnels()
+	opts := e.options()
+	ways := opts.apply(evasion.Tunnels())
 	start := wayIndex(ways, first)
 	e.ways.Store(&ways)
 	e.way.Store(int32(start))
 	go e.supervise(ctx, bin, dir, addr, ways, start, e.done, e.readyCh)
+	if s := opts.String(); s != "" {
+		logx.Info("WARP: set by hand %s", s)
+	}
 	if start > 0 {
 		logx.Info("WARP: starting the engine socks=%s way=%s", addr, ways[start].Name)
 	} else {
@@ -305,8 +487,10 @@ func (e *Engine) WaitReady(ctx context.Context) error {
 }
 
 // supervise runs the engine, again after each exit, until ctx ends. When
-// no gateway answers one way, the next way is tried at once; when none
-// answers any way, the round starts again after a wait.
+// no gateway answers one way, or its tunnels are cut soon after they come
+// up (a filter that lets the handshake through and then kills the
+// connection), the next way is tried at once; when none works, the round
+// starts again after a wait.
 func (e *Engine) supervise(ctx context.Context, bin, dir, addr string, ways []evasion.Tunnel, way int, done, readyCh chan struct{}) {
 	defer close(done)
 	var once sync.Once
@@ -321,10 +505,10 @@ func (e *Engine) supervise(ctx context.Context, bin, dir, addr string, ways []ev
 		if ctx.Err() != nil {
 			return
 		}
-		if end.ready {
+		if end.ready && !end.cutShort {
 			tried = 0
 		}
-		if end.noGateway && (networkLost.Load() != lost || netstate.ReportedDown()) {
+		if (end.noGateway || end.cutShort) && (networkLost.Load() != lost || netstate.ReportedDown()) {
 			// The network went away during the search: no gateway could
 			// answer any way, and this one is tried again.
 			wait := restartSteps[min(attempt, len(restartSteps)-1)]
@@ -336,11 +520,15 @@ func (e *Engine) supervise(ctx context.Context, bin, dir, addr string, ways []ev
 			}
 			continue
 		}
-		if end.noGateway {
+		if end.noGateway || end.cutShort {
 			tried++
 			next := (way + 1) % len(ways)
 			if tried < len(ways) {
-				logx.Warn("WARP: no gateway answers way=%s; trying way=%s", ways[way].Name, ways[next].Name)
+				if end.cutShort {
+					logx.Warn("WARP: the tunnels of way=%s are cut soon after they come up; trying way=%s", ways[way].Name, ways[next].Name)
+				} else {
+					logx.Warn("WARP: no gateway answers way=%s; trying way=%s", ways[way].Name, ways[next].Name)
+				}
 				way, attempt = next, -1
 				continue
 			}
@@ -380,6 +568,10 @@ func (e *Engine) supervise(ctx context.Context, bin, dir, addr string, ways []ev
 var engineTuning = []string{
 	"AETHER_QUICK_RECONNECT=1",
 	"AETHER_SCAN=turbo",
+	// The tunnel's inner MTU: 1280, the least IPv6 allows, which fits
+	// inside a path with smaller packets than usual (a mobile network, a
+	// PPPoE line) where the engine's 1500 over HTTP/2 would be split.
+	"AETHER_MASQUE_MTU=1280",
 }
 
 // runEnd is how one run of the engine ended.
@@ -389,19 +581,44 @@ type runEnd struct {
 	// noGateway: a whole scan found no gateway, and the run was ended to
 	// try the next way.
 	noGateway bool
+	// cutShort: tunnels came up but were cut soon after, cutShortTunnels
+	// times in a row, and the run was ended to try the next way.
+	cutShort bool
 }
+
+const (
+	// A tunnel that ends within shortTunnel of coming up, or before it is
+	// validated, was cut short; cutShortTunnels in a row end the way: a
+	// filter that knows the way's server name lets the handshake through
+	// and kills the connection some 20 s later (Irancell, 2026-12-07, the
+	// default name on IPv4), and the engine would find a new gateway and
+	// lose it again forever.
+	shortTunnel     = time.Minute
+	cutShortTunnels = 3
+)
 
 // run runs the engine once, the way w, and returns when it exits, or once
 // a scan found no gateway that answers (which ends it).
 func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunnel, markReady func()) (runEnd, error) {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	// HTTP/2 over TCP: networks that block Mozilla's servers tend to block
-	// QUIC too. The last gateway that worked is tried first.
-	args := append([]string{"--masque", "--h2", "--bind", addr}, w.Args...)
+	// HTTP/2 over TCP unless set by hand: networks that block Mozilla's
+	// servers tend to block QUIC too (on a home line in Iran, 2026-12-08,
+	// no HTTP/3 tunnel carried traffic on any gateway, port, or noise). The
+	// last gateway that worked is tried first.
+	args := append([]string{"--masque", e.options().transportArg(), "--bind", addr}, w.Args...)
+	wayEnv, sni, err := e.chooseSNI(runCtx, dir, w)
+	e.sni.Store(&sni)
+	if err != nil {
+		// Every name is blocked: the way would find nothing.
+		return runEnd{noGateway: true}, nil
+	}
+	e.checkGateways(runCtx, dir, w, sni)
 	cmd := exec.CommandContext(runCtx, bin, args...)
 	cmd.Dir = dir
-	cmd.Env = engineEnv(bin, append(append([]string{}, engineTuning...), w.Env...)...)
+	// The settings made by hand last: they win over the way's own.
+	env := append(append(append([]string{}, engineTuning...), wayEnv...), e.options().env()...)
+	cmd.Env = engineEnv(bin, env...)
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -417,13 +634,17 @@ func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunne
 	var end runEnd
 	e.follow(out, func() {
 		end.ready = true
+		rememberSNI(dir, e.networkKey(), sni)
 		markReady()
 	}, func() {
 		end.noGateway = true
 		cancel()
+	}, func() {
+		end.cutShort = true
+		cancel()
 	})
 	err = cmd.Wait()
-	if end.noGateway {
+	if end.noGateway || end.cutShort {
 		err = nil
 	}
 	return end, err
@@ -441,9 +662,11 @@ func engineEnv(bin string, extra ...string) []string {
 
 // follow reads the engine's log until it ends: the lines that say what
 // happened go to the core's log, the rest to the verbose one.
-func (e *Engine) follow(r io.Reader, markReady, noGateway func()) {
+func (e *Engine) follow(r io.Reader, markReady, noGateway, cutShort func()) {
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+	var upAt time.Time // when the tunnel came up; zero while it is down
+	short := 0         // tunnels cut short in a row
 	for scanner.Scan() {
 		line := strings.TrimSpace(stripANSI(scanner.Text()))
 		if line == "" {
@@ -456,6 +679,7 @@ func (e *Engine) follow(r io.Reader, markReady, noGateway func()) {
 		// tries) is on the app's WARP page and in the verbose log.
 		switch {
 		case strings.Contains(line, "socks5 server listening"):
+			upAt = time.Now()
 			e.ready.Store(true)
 			markReady()
 			if w := e.Way(); e.way.Load() > 0 {
@@ -472,6 +696,17 @@ func (e *Engine) follow(r io.Reader, markReady, noGateway func()) {
 		case strings.Contains(line, "tunnel ended"), strings.Contains(line, "reconnecting"):
 			e.ready.Store(false)
 			logx.Warn("WARP: %s", msg)
+			if strings.Contains(line, "tunnel ended") {
+				if upAt.IsZero() || time.Since(upAt) < shortTunnel {
+					short++
+				} else {
+					short = 0
+				}
+				upAt = time.Time{}
+				if short >= cutShortTunnels {
+					cutShort()
+				}
+			}
 		case strings.Contains(line, " ERROR "),
 			strings.Contains(msg, "no usable"), strings.Contains(msg, "deadline reached"):
 			logx.Warn("WARP: %s", msg)

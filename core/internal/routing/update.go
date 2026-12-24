@@ -30,17 +30,28 @@ type Source struct {
 	Name       string `json:"name"`
 	GeoSiteURL string `json:"geosite_url"`
 	GeoIPURL   string `json:"geoip_url"`
+	// MissingRegions are the regions whose presets name a tag these lists
+	// lack (RegionRules), so that the app can warn before they are chosen:
+	// that rule is left out (Router.MissingTags), and those sites go
+	// through the proxy.
+	MissingRegions []string `json:"missing_regions,omitempty"`
 }
 
-// Sources are the list sets the program offers; both cover every country.
+// Sources are the list sets the program offers.
 // Checked on 2026-10-15: both network lists have all countries (260 and
 // 278 tags); only Chocolate4U's domain list has ir (Loyalsoldier's has
 // category-ir), and both have cn, geolocation-cn, category-ru, and tld-ru.
 // runetfreedom/russia-v2ray-rules-dat is not offered: 88% of its 74 MB
 // domain list are two Russian blocklists that no preset uses.
 var Sources = []Source{
-	{"chocolate4u", "Chocolate4U", DefaultGeoSiteURL, DefaultGeoIPURL},
-	{"loyalsoldier", "Loyalsoldier", loyalsoldierBase + "geosite.dat", loyalsoldierBase + "geoip.dat"},
+	{ID: "chocolate4u", Name: "Chocolate4U", GeoSiteURL: DefaultGeoSiteURL, GeoIPURL: DefaultGeoIPURL},
+	// Its domain list has category-ir, not geosite:ir (checked again on
+	// 2026-12-08), so Iran's preset loses that rule with it. The URLs are
+	// the pinned ones (pins.go), not upstream's "latest".
+	{ID: "loyalsoldier", Name: "Loyalsoldier",
+		GeoSiteURL:     loyalsoldierBase + "geosite.dat",
+		GeoIPURL:       loyalsoldierBase + "geoip.dat",
+		MissingRegions: []string{RegionIran}},
 }
 
 // RegionSource is the usual list set of region: Loyalsoldier's for China,
@@ -80,6 +91,13 @@ func SourceChanged(dir, geositeURL, geoipURL string) bool {
 		return geositeURL != DefaultGeoSiteURL || geoipURL != DefaultGeoIPURL
 	}
 	return strings.TrimSpace(string(data)) != geositeURL+"\n"+geoipURL
+}
+
+// SourceRecorded reports whether the record says the lists in dir came
+// from these URLs: downloading them again gives the same tags.
+func SourceRecorded(dir, geositeURL, geoipURL string) bool {
+	data, err := os.ReadFile(filepath.Join(dir, sourceFile))
+	return err == nil && strings.TrimSpace(string(data)) == geositeURL+"\n"+geoipURL
 }
 
 // maxListSize bounds a downloaded list (the offered ones are 8 to 17 MB).

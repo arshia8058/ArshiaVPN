@@ -33,13 +33,13 @@ type warpProvision struct {
 	last    time.Time
 }
 
-// provisionWarp readies the WARP engine through the profile, unless it
-// does not, there is an identity already, WARP is not allowed, the engine
-// runs, or a preparation ran within warpProvisionRetry. It runs after a
+// provisionWarp readies the WARP engine through the profile, unless there
+// is an identity already, WARP is not allowed, the engine runs, or a
+// preparation ran within warpProvisionRetry. It runs after a
 // connection test through Mozilla passed.
 func (d *Daemon) provisionWarp() {
 	n := d.config().Network
-	if !evasion.Prepares() || (!warpWanted(n) && !warpOnly(n)) {
+	if !warpWanted(n) && !warpOnly(n) {
 		return
 	}
 	if warp.HasIdentity(warpDir) || warp.Default.Address() != "" {

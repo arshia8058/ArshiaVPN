@@ -327,6 +327,26 @@ func (d *Daemon) sleepIfIdle(e *proxyEngine) bool {
 	return true
 }
 
+// dropController closes the controller, as sleepIfIdle does but with
+// tunnels open: they no longer carry anything (warp_watch.go). The next
+// connection wakes the engine. It reports whether there was one.
+func (e *proxyEngine) dropController() bool {
+	e.idle.mu.Lock()
+	c := e.controller
+	if c != nil {
+		e.controller, e.idle.sleeping = nil, time.Now()
+	}
+	e.idle.mu.Unlock()
+	if c == nil {
+		return false
+	}
+	_ = c.Close()
+	if err := proxy.WriteIdleStatus(e.statusFile, proxy.StatusSleeping); err != nil {
+		logx.Warn("writing status file failed path=%s err=%s", e.statusFile, logx.Err(err))
+	}
+	return true
+}
+
 // engineUpstream opens the engine's tunnels through its controller,
 // waking it when it sleeps, and keeps it awake while a tunnel is open.
 type engineUpstream struct {
