@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,16 +14,13 @@ import (
 
 // fakeGateways answers handshakes as the gateways in delays do, after
 // their delay; the others never answer.
-func fakeGateways(t *testing.T, delays map[string]time.Duration, sni *string) {
+func fakeGateways(t *testing.T, delays map[string]time.Duration, sni *atomic.Value) {
 	t.Helper()
 	old := probeSNI
 	t.Cleanup(func() { probeSNI = old })
-	var mu sync.Mutex
 	probeSNI = func(ctx context.Context, gateway, name string) (bool, error) {
-		if sni != nil {
-			mu.Lock()
-			*sni = name
-			mu.Unlock()
+		if sni != nil && ctx.Err() == nil {
+			sni.Store(name)
 		}
 		d, ok := delays[gateway]
 		if !ok {
@@ -62,28 +59,28 @@ func TestCheckGateways(t *testing.T) {
 		saveLastConn(t, dir, peer)
 		memory.Ready(dir, "AS58224", "")
 	}
-	var sni string
+	var sni atomic.Value
 	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni)
 	e := &Engine{}
 	network := "AS58224"
 	e.network.Store(&network)
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "plain"}, "")
-	if sni != defaultSNI {
-		t.Fatalf("server name %q", sni)
+	if sni.Load() != defaultSNI {
+		t.Fatalf("server name %q", sni.Load())
 	}
 	if got := memory.Gateways(dir, "AS58224"); !slices.Contains(got, "10.0.0.2:443") {
 		t.Fatalf("one miss dropped a gateway: %v", got)
 	}
 	e.SetOptions(Options{SNI: "set.example"})
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "sni"}, "")
-	if sni != "set.example" {
-		t.Fatalf("server name %q", sni)
+	if sni.Load() != "set.example" {
+		t.Fatalf("server name %q", sni.Load())
 	}
 	// A gateway set by hand: no check.
-	sni = ""
+	sni.Store("")
 	e.SetOptions(Options{Endpoint: "1.2.3.4:443"})
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "sni"}, "a.example")
-	if sni != "" {
+	if sni.Load() != "" {
 		t.Fatal("checked with a gateway set by hand")
 	}
 }
@@ -97,7 +94,7 @@ func TestCalledOffCheckCountsNoMiss(t *testing.T) {
 		saveLastConn(t, dir, peer)
 		memory.Ready(dir, "AS58224", "")
 	}
-	var sni string
+	var sni atomic.Value
 	fakeGateways(t, map[string]time.Duration{}, &sni)
 	e := &Engine{}
 	network := "AS58224"

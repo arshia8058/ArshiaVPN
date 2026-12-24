@@ -80,10 +80,10 @@ void main() {
     expect(find.text('WARP settings'), findsOneWidget);
     expect(find.text('SNI'), findsOneWidget);
     expect(find.text('Endpoint'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Scan mode'), 200);
+    await tester.scrollUntilVisible(find.text('Scan mode'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Scan mode'), findsOneWidget);
     expect(find.text('Balanced'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('MTU'), 200);
+    await tester.scrollUntilVisible(find.text('MTU'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('MTU'), findsOneWidget);
     core.dispose();
   });
@@ -99,9 +99,11 @@ void main() {
         },
       };
     final core = await pumpSection(tester, api, SettingsSection.routing);
-    await tester.scrollUntilVisible(find.text('Apps through WARP'), 300);
+    await tester.scrollUntilVisible(find.text('Apps through WARP'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Telegram'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
+    await tester.ensureVisible(find.text('Telegram'));
+    await tester.pump();
     final telegram = find.ancestor(
       of: find.text('Telegram'),
       matching: find.byType(Row),
@@ -124,7 +126,7 @@ void main() {
         'routing': {'enabled': true, 'region': 'ir'},
       };
     final core = await pumpSection(tester, api, SettingsSection.connection);
-    await tester.scrollUntilVisible(find.text('Reset settings'), 300);
+    await tester.scrollUntilVisible(find.text('Reset settings'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Reset settings'));
     await tester.pumpAndSettle();
     expect(
