@@ -198,6 +198,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusNeedsSignIn => '需要登录';
 
   @override
+  String get statusRefused => '被拒绝';
+
+  @override
   String get statusReserved => '备用';
 
   @override
@@ -406,6 +409,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInNetwork => '无法连接 Mozilla。请检查网络后重试。';
+
+  @override
+  String get signInDns => 'DNS 没有响应。请在设置中打开系统 DNS，或重置设置。';
 
   @override
   String get coreConnecting => '正在连接核心…';
@@ -681,6 +687,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noAnswer => '无响应';
 
   @override
+  String get noLocationAnswered => '没有服务器响应；此网络屏蔽了服务器。请在设置中开启 WARP，让应用通过它测试。';
+
+  @override
+  String get noLocationAnsweredWarp => '没有服务器响应，即使通过 WARP 也没有。请换一个网络试试。';
+
+  @override
+  String get noLocationAnsweredPlain => '没有服务器响应。请换一个网络试试。';
+
+  @override
+  String get noLocationAnsweredWarpLater => '没有服务器响应。WARP 仍在寻找线路，请稍后再测试。';
+
+  @override
   String get dataUsage => '流量统计';
 
   @override
@@ -919,6 +937,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '此列表中的网站和地址完全无法打开，无论直连还是通过 VPN：适用于广告或你永远不想访问的网站。';
 
   @override
+  String get proxyRules => '始终走代理';
+
+  @override
+  String get proxyRulesHint => '此列表中的网站和地址始终走代理，即使直连或拦截列表中也有它们。';
+
+  @override
   String get rulesTitle => '规则';
 
   @override
@@ -929,6 +953,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get routingLists => 'Geo 文件';
+
+  @override
+  String routingMissingTags(String rules) {
+    return '已跳过，因为列表中没有该标签：$rules。其他列表来源可能有。';
+  }
+
+  @override
+  String get listSourceNoIranTitle => '这些列表对伊朗不完整';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source 没有伊朗网站的列表，所以这些网站经 VPN。对伊朗来说，$better 更好。';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => '仍然使用';
 
   @override
   String get listSource => '列表来源';
@@ -1216,6 +1256,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return '系统不允许应用替换其文件，因此版本 $version 未安装。请下载并手动安装。';
+  }
+
+  @override
   String get repoNotSet => '尚未设置 GitHub 仓库。';
 
   @override
@@ -1433,6 +1478,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return '选定的应用  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个应用直连',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1685,6 +1740,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return '上游代理 $address 在这台电脑上，但未找到它的程序。请把它加入“绕过 VPN 的程序”（设置，TUN），否则它的连接会循环回到 VPN。';
+  }
+
+  @override
   String get dontShowAgain => '不再显示';
 
   @override
@@ -1917,6 +1977,82 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warpOnlyConfirm => '开启';
 
   @override
+  String get warpAdvanced => 'WARP 设置';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => '请输入域名，例如 chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid => '请输入 IP 和端口，例如 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => '推荐名称';
+
+  @override
+  String get warpSniInUse => '正在使用';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => '576 到 1500 之间的数字';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => '仅限 HTTP/3';
+
+  @override
+  String get warpServices => '经 WARP 的应用';
+
+  @override
+  String get warpServicesHint =>
+      '你在这里选择或添加的一切都经 WARP 而不是 Mozilla。WARP 未连接时，经 Mozilla。';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => '其他网站';
+
+  @override
+  String get warpRulesHint => '域名或 IP，每行一个';
+
+  @override
+  String get warpOtherPorts => 'Mozilla 不支持的端口';
+
+  @override
+  String get warpOtherPortsHint => '这些端口上的 TCP 和 UDP 流量经 WARP。';
+
+  @override
   String get failWarp => 'WARP 正在寻找连接途径。请稍候。';
 
   @override
@@ -1957,6 +2093,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP 无法连接。请重试。';
+
+  @override
+  String get resetSettings => '重置设置';
+
+  @override
+  String get resetSettingsText => '确定要恢复为默认设置吗？';
+
+  @override
+  String get reset => '重置';
+
+  @override
+  String get resetSettingsDone => '设置已重置';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2149,6 +2297,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get statusNeedsSignIn => '需要登入';
+
+  @override
+  String get statusRefused => '被拒絕';
 
   @override
   String get statusReserved => '已保留';
@@ -2359,6 +2510,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get signInNetwork => '無法連線到 Mozilla。請檢查網路後再試。';
+
+  @override
+  String get signInDns => 'DNS 沒有回應。請在設定中開啟系統 DNS，或重設設定。';
 
   @override
   String get coreConnecting => '正在連線到核心…';
@@ -2634,6 +2788,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get noAnswer => '無回應';
 
   @override
+  String get noLocationAnswered => '沒有伺服器回應；此網路封鎖了伺服器。請在設定中開啟 WARP，讓應用程式透過它測試。';
+
+  @override
+  String get noLocationAnsweredWarp => '沒有伺服器回應，即使透過 WARP 也沒有。請換一個網路試試。';
+
+  @override
+  String get noLocationAnsweredPlain => '沒有伺服器回應。請換一個網路試試。';
+
+  @override
+  String get noLocationAnsweredWarpLater => '沒有伺服器回應。WARP 仍在尋找線路，請稍後再測試。';
+
+  @override
   String get dataUsage => '流量統計';
 
   @override
@@ -2871,6 +3037,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get blockRulesHint => '此清單中的網站和位址完全無法開啟，無論直連或透過 VPN：適用於廣告或你永遠不想連上的網站。';
 
   @override
+  String get proxyRules => '一律走代理';
+
+  @override
+  String get proxyRulesHint => '此清單中的網站和位址一律走代理，即使直接連線或封鎖清單中也有它們。';
+
+  @override
   String get rulesTitle => '規則';
 
   @override
@@ -2881,6 +3053,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get routingLists => 'Geo 檔案';
+
+  @override
+  String routingMissingTags(String rules) {
+    return '已略過，因為清單中沒有該標籤：$rules。其他清單來源可能有。';
+  }
+
+  @override
+  String get listSourceNoIranTitle => '這些清單對伊朗不完整';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source 沒有伊朗網站的清單，所以這些網站經 VPN。對伊朗來說，$better 更好。';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => '仍然使用';
 
   @override
   String get listSource => '清單來源';
@@ -3168,6 +3356,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String updateDenied(String version) {
+    return '系統不允許應用程式替換其檔案，因此版本 $version 未安裝。請下載並手動安裝。';
+  }
+
+  @override
   String get repoNotSet => '尚未設定 GitHub 儲存庫。';
 
   @override
@@ -3385,6 +3578,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String selectedAppsCount(String count) {
     return '選取的應用程式  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個應用程式直連',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3640,6 +3843,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return '上游代理 $address 在這台電腦上，但找不到它的程式。請把它加入「繞過 VPN 的程式」（設定，TUN），否則它的連線會循環回到 VPN。';
+  }
+
+  @override
   String get dontShowAgain => '不再顯示';
 
   @override
@@ -3733,6 +3941,88 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get relayTestInterrupted => '測試在收到完整結果前結束。';
 
   @override
+  String get navHistory => 'History';
+
+  @override
+  String get historyEmpty =>
+      'No connections yet. Your sessions will show up here.';
+
+  @override
+  String get historyClear => 'Clear history';
+
+  @override
+  String get historyClearConfirm =>
+      'Remove every finished connection from this phone?';
+
+  @override
+  String get historyTotal => 'Total time';
+
+  @override
+  String get historySessions => 'Sessions';
+
+  @override
+  String get historyOngoing => 'In progress';
+
+  @override
+  String get historyPrivacyNote =>
+      'Kept only on this phone: start, end, duration and server location. No IP addresses, accounts or browsing data.';
+
+  @override
+  String get connectedFor => 'Connected for';
+
+  @override
+  String get selectedServer => 'Selected server';
+
+  @override
+  String get serverDetails => 'Server details';
+
+  @override
+  String get serverCountry => 'Country';
+
+  @override
+  String get serverCity => 'City';
+
+  @override
+  String get serverCode => 'Location code';
+
+  @override
+  String get serverDelay => 'Delay';
+
+  @override
+  String get serverUseThis => 'Use this location';
+
+  @override
+  String get serverSelected => 'Selected';
+
+  @override
+  String get serverDelayUnknown => 'Not measured yet';
+
+  @override
+  String get aboutTagline =>
+      'Mozilla\'s VPN network on Android, signed in with your free Firefox Account. No server of your own needed.';
+
+  @override
+  String get aboutHowTitle => 'How it works';
+
+  @override
+  String get aboutHowBody =>
+      'You sign in with a Firefox Account. The built-in core gets short-lived proxy passes from Mozilla\'s VPN service and carries your phone\'s traffic through Android\'s VPN to Mozilla\'s proxy servers over TLS (HTTP/1.1, HTTP/2) or QUIC (HTTP/3), with DNS over HTTPS.';
+
+  @override
+  String get aboutBasedOn =>
+      'Based on arman-vpn-client by armanlife, licensed under the GNU GPL v3. ArshiaVPN is free software under the same license.';
+
+  @override
+  String get aboutDisclaimer =>
+      'Unofficial. Not affiliated with or endorsed by Mozilla. Using Mozilla\'s service may be subject to Mozilla\'s terms.';
+
+  @override
+  String get aboutUpstream => 'Upstream project';
+
+  @override
+  String get aboutLicense => 'License';
+
+  @override
   String get warp => 'WARP';
 
   @override
@@ -3790,6 +4080,82 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get warpOnlyConfirm => '開啟';
 
   @override
+  String get warpAdvanced => 'WARP 設定';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => '請輸入網域，例如 chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid => '請輸入 IP 和連接埠，例如 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => '建議名稱';
+
+  @override
+  String get warpSniInUse => '正在使用';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => '576 到 1500 之間的數字';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => '僅限 HTTP/3';
+
+  @override
+  String get warpServices => '經 WARP 的應用程式';
+
+  @override
+  String get warpServicesHint =>
+      '你在這裡選取或新增的一切都經 WARP 而不是 Mozilla。WARP 未連線時，經 Mozilla。';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => '其他網站';
+
+  @override
+  String get warpRulesHint => '網域或 IP，每行一個';
+
+  @override
+  String get warpOtherPorts => 'Mozilla 不支援的連接埠';
+
+  @override
+  String get warpOtherPortsHint => '這些連接埠上的 TCP 和 UDP 流量經 WARP。';
+
+  @override
   String get failWarp => 'WARP 正在尋找連線途徑。請稍候。';
 
   @override
@@ -3830,4 +4196,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get failWarpGaveUp => 'WARP 無法連線。請重試。';
+
+  @override
+  String get resetSettings => '重設設定';
+
+  @override
+  String get resetSettingsText => '確定要恢復為預設設定嗎？';
+
+  @override
+  String get reset => '重設';
+
+  @override
+  String get resetSettingsDone => '設定已重設';
 }

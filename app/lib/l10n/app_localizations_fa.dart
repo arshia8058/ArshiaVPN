@@ -202,6 +202,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get statusNeedsSignIn => 'نیاز به ورود';
 
   @override
+  String get statusRefused => 'رد شده';
+
+  @override
   String get statusReserved => 'رزرو';
 
   @override
@@ -419,6 +422,10 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get signInNetwork =>
       'به موزیلا وصل نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.';
+
+  @override
+  String get signInDns =>
+      'DNS جواب نداد. در تنظیمات، DNS سیستم را روشن کنید یا تنظیمات را به حالت پیش‌فرض برگردانید.';
 
   @override
   String get coreConnecting => 'در حال اتصال به هسته…';
@@ -698,6 +705,22 @@ class AppLocalizationsFa extends AppLocalizations {
   String get noAnswer => 'بی‌پاسخ';
 
   @override
+  String get noLocationAnswered =>
+      'هیچ سروری جواب نداد؛ سرورها روی این اینترنت فیلتر هستند. WARP را در تنظیمات روشن کنید تا برنامه از طریق آن تست کند.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'هیچ سروری جواب نداد، حتی از طریق WARP. اینترنت دیگری را امتحان کنید.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'هیچ سروری جواب نداد. اینترنت دیگری را امتحان کنید.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'هیچ سروری جواب نداد. WARP هنوز در حال پیدا کردن راه است؛ کمی بعد دوباره تست کنید.';
+
+  @override
   String get dataUsage => 'مصرف داده';
 
   @override
@@ -942,6 +965,13 @@ class AppLocalizationsFa extends AppLocalizations {
       'سایت‌ها و آدرس‌های این فهرست اصلا باز نمی‌شوند، نه مستقیم و نه از VPN: برای تبلیغات یا سایت‌هایی که نمی‌خواهید هیچ‌وقت باز شوند.';
 
   @override
+  String get proxyRules => 'همیشه از پروکسی';
+
+  @override
+  String get proxyRulesHint =>
+      'سایت‌ها و آدرس‌های این فهرست همیشه از پروکسی می‌روند، حتی اگر در فهرست مستقیم یا مسدود هم باشند.';
+
+  @override
   String get rulesTitle => 'قوانین';
 
   @override
@@ -952,6 +982,22 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get routingLists => 'فایل‌های Geo';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'این قانون‌ها کنار گذاشته شدند، چون لیست‌ها چنین تگی ندارند: $rules. شاید منبع لیست دیگری آن را داشته باشد.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'این لیست برای ایران کامل نیست';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source لیست سایت‌های ایرانی را ندارد و این سایت‌ها از VPN رد می‌شوند. برای ایران، $better بهتر است.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'استفاده کن';
 
   @override
   String get listSource => 'منبع فهرست‌ها';
@@ -1245,6 +1291,11 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'سیستم اجازه نداد برنامه فایل‌هایش را عوض کند و نسخه $version نصب نشد. آن را دانلود کنید و دستی نصب کنید.';
+  }
+
+  @override
   String get repoNotSet => 'آدرس مخزن گیت‌هاب هنوز تنظیم نشده است.';
 
   @override
@@ -1476,6 +1527,16 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'برنامه‌های انتخاب‌شده  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count برنامه مستقیم',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1742,6 +1803,11 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'پروکسی بالادستی $address روی همین کامپیوتر است، ولی برنامه‌اش پیدا نشد. آن را به «برنامه‌های بدون VPN» (تنظیمات، TUN) اضافه کنید، وگرنه اتصال‌هایش دوباره به VPN برمی‌گردند.';
+  }
+
+  @override
   String get dontShowAgain => 'دیگر نشان نده';
 
   @override
@@ -1977,6 +2043,84 @@ class AppLocalizationsFa extends AppLocalizations {
   String get warpOnlyConfirm => 'روشن شود';
 
   @override
+  String get warpAdvanced => 'تنظیمات WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'یک دامنه مثل chatgpt.com وارد کنید';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      'یک IP و پورت مثل 162.159.198.1:443 وارد کنید';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'نام‌های پیشنهادی';
+
+  @override
+  String get warpSniInUse => 'در حال استفاده';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'عددی از 576 تا 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'فقط با HTTP/3';
+
+  @override
+  String get warpServices => 'برنامه‌هایی که از WARP می‌روند';
+
+  @override
+  String get warpServicesHint =>
+      'هر چه اینجا انتخاب یا اضافه کنید، به جای موزیلا از WARP می‌رود. اگر WARP وصل نباشد، از موزیلا می‌رود.';
+
+  @override
+  String get serviceTelegram => 'تلگرام';
+
+  @override
+  String get serviceInstagram => 'اینستاگرام';
+
+  @override
+  String get serviceWhatsapp => 'واتساپ';
+
+  @override
+  String get serviceYoutube => 'یوتیوب';
+
+  @override
+  String get warpRules => 'سایت‌های دیگر';
+
+  @override
+  String get warpRulesHint => 'دامنه یا IP، هر خط یکی';
+
+  @override
+  String get warpOtherPorts => 'پورت‌هایی که موزیلا پشتیبانی نمی‌کند';
+
+  @override
+  String get warpOtherPortsHint =>
+      'ترافیک TCP و UDP روی این پورت‌ها از WARP عبور می‌کند.';
+
+  @override
   String get failWarp => 'WARP در حال پیدا کردن راه اتصال است. لطفا صبر کنید.';
 
   @override
@@ -2019,4 +2163,17 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP وصل نشد. دوباره امتحان کنید.';
+
+  @override
+  String get resetSettings => 'تنظیم مجدد به حالت پیش‌فرض';
+
+  @override
+  String get resetSettingsText =>
+      'آیا مطمئن هستید که می‌خواهید به تنظیمات پیش‌فرض برگردید؟';
+
+  @override
+  String get reset => 'تنظیم مجدد';
+
+  @override
+  String get resetSettingsDone => 'تنظیمات به حالت پیش‌فرض برگشت';
 }

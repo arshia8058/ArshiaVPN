@@ -204,6 +204,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statusNeedsSignIn => 'Нужен вход';
 
   @override
+  String get statusRefused => 'Отклонён';
+
+  @override
   String get statusReserved => 'В резерве';
 
   @override
@@ -422,6 +425,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Не удалось связаться с Mozilla. Проверьте интернет и попробуйте снова.';
+
+  @override
+  String get signInDns =>
+      'DNS не ответил. Включите системный DNS в настройках или сбросьте настройки.';
 
   @override
   String get coreConnecting => 'Подключение к ядру…';
@@ -703,6 +710,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noAnswer => 'Нет ответа';
 
   @override
+  String get noLocationAnswered =>
+      'Ни один сервер не ответил: серверы заблокированы в этом интернете. Включите WARP в настройках, чтобы приложение проверило через него.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'Ни один сервер не ответил, даже через WARP. Попробуйте другой интернет.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'Ни один сервер не ответил. Попробуйте другой интернет.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'Ни один сервер не ответил. WARP ещё ищет путь; проверьте снова чуть позже.';
+
+  @override
   String get dataUsage => 'Расход трафика';
 
   @override
@@ -950,6 +973,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сайты и адреса из этого списка не открываются вообще — ни напрямую, ни через VPN: для рекламы или сайтов, которые не должны открываться никогда.';
 
   @override
+  String get proxyRules => 'Всегда через прокси';
+
+  @override
+  String get proxyRulesHint =>
+      'Сайты и адреса из этого списка всегда идут через прокси, даже если они есть и в списке «Напрямую» или «Блокировать».';
+
+  @override
   String get rulesTitle => 'Правила';
 
   @override
@@ -960,6 +990,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get routingLists => 'Geo-файлы';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Пропущены, так как в списках нет такого тега: $rules. Он может быть в другом источнике списков.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'Эти списки неполны для Ирана';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return 'В $source нет списка сайтов Ирана, поэтому они идут через VPN. Для Ирана лучше $better.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Всё равно использовать';
 
   @override
   String get listSource => 'Источник списков';
@@ -1257,6 +1303,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'Система не позволила приложению заменить свои файлы, поэтому версия $version не установлена. Скачайте её и установите вручную.';
+  }
+
+  @override
   String get repoNotSet => 'Репозиторий GitHub ещё не указан.';
 
   @override
@@ -1492,6 +1543,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Выбранные приложения  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count приложений напрямую',
+      few: '$count приложения напрямую',
+      one: '$count приложение напрямую',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1765,6 +1828,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'Вышестоящий прокси $address работает на этом компьютере, но его программа не найдена. Добавьте её в «Программы в обход VPN» (Настройки, TUN), иначе его соединения возвращаются в VPN по кругу.';
+  }
+
+  @override
   String get dontShowAgain => 'Больше не показывать';
 
   @override
@@ -2001,6 +2069,84 @@ class AppLocalizationsRu extends AppLocalizations {
   String get warpOnlyConfirm => 'Включить';
 
   @override
+  String get warpAdvanced => 'Настройки WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'Введите домен, например chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      'Введите IP и порт, например 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Предлагаемые имена';
+
+  @override
+  String get warpSniInUse => 'используется сейчас';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'Число от 576 до 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'Только с HTTP/3';
+
+  @override
+  String get warpServices => 'Приложения через WARP';
+
+  @override
+  String get warpServicesHint =>
+      'Всё, что вы выберете или добавите здесь, идёт через WARP вместо Mozilla. Если WARP не подключён, идёт через Mozilla.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Другие сайты';
+
+  @override
+  String get warpRulesHint => 'Домены или IP, по одному в строке';
+
+  @override
+  String get warpOtherPorts => 'Порты, которые Mozilla не поддерживает';
+
+  @override
+  String get warpOtherPortsHint =>
+      'Трафик TCP и UDP на этих портах идёт через WARP.';
+
+  @override
   String get failWarp => 'WARP ищет путь для подключения. Подождите.';
 
   @override
@@ -2046,4 +2192,17 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get failWarpGaveUp =>
       'WARP не удалось подключиться. Попробуйте ещё раз.';
+
+  @override
+  String get resetSettings => 'Сбросить настройки';
+
+  @override
+  String get resetSettingsText =>
+      'Вы уверены, что хотите вернуться к настройкам по умолчанию?';
+
+  @override
+  String get reset => 'Сбросить';
+
+  @override
+  String get resetSettingsDone => 'Настройки сброшены';
 }

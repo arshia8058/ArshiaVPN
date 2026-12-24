@@ -202,6 +202,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statusNeedsSignIn => 'Oturum açılmalı';
 
   @override
+  String get statusRefused => 'Reddedildi';
+
+  @override
   String get statusReserved => 'Yedekte';
 
   @override
@@ -420,6 +423,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Mozilla\'ya ulaşılamadı. İnternetinizi kontrol edip yeniden deneyin.';
+
+  @override
+  String get signInDns =>
+      'DNS yanıt vermedi. Ayarlarda sistem DNS\'ini açın veya ayarları sıfırlayın.';
 
   @override
   String get coreConnecting => 'Çekirdeğe bağlanılıyor…';
@@ -701,6 +708,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noAnswer => 'Yanıt yok';
 
   @override
+  String get noLocationAnswered =>
+      'Hiçbir sunucu yanıt vermedi; sunucular bu internette engelli. Uygulamanın onun üzerinden test etmesi için Ayarlar\'da WARP\'ı açın.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'Hiçbir sunucu yanıt vermedi, WARP üzerinden bile. Başka bir internet deneyin.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'Hiçbir sunucu yanıt vermedi. Başka bir internet deneyin.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'Hiçbir sunucu yanıt vermedi. WARP hâlâ bir yol arıyor; biraz sonra yeniden test edin.';
+
+  @override
   String get dataUsage => 'Veri kullanımı';
 
   @override
@@ -945,6 +968,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu listedeki siteler ve adresler hiç açılmaz; ne doğrudan ne de VPN üzerinden: reklamlar veya asla açılmasını istemediğiniz siteler için.';
 
   @override
+  String get proxyRules => 'Her zaman proxy üzerinden';
+
+  @override
+  String get proxyRulesHint =>
+      'Bu listedeki siteler ve adresler, Doğrudan veya Engelle listesinde de olsalar her zaman proxy üzerinden gider.';
+
+  @override
   String get rulesTitle => 'Kurallar';
 
   @override
@@ -955,6 +985,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get routingLists => 'Geo dosyaları';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Listelerde böyle bir etiket olmadığı için atlandı: $rules. Başka bir liste kaynağında olabilir.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'Bu listeler İran için eksik';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source İran sitelerinin listesini içermiyor, bu yüzden bu siteler VPN üzerinden gider. İran için $better daha iyi.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Yine de kullan';
 
   @override
   String get listSource => 'Liste kaynağı';
@@ -1252,6 +1298,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'Sistem uygulamanın dosyalarını değiştirmesine izin vermedi, bu yüzden $version sürümü kurulmadı. İndirip elle kurun.';
+  }
+
+  @override
   String get repoNotSet => 'GitHub deposu henüz ayarlanmadı.';
 
   @override
@@ -1484,6 +1535,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Seçili uygulamalar  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uygulama doğrudan',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1758,6 +1819,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'Üst proxy $address bu bilgisayarda, ancak programı bulunamadı. Onu “VPN\'i atlayan programlar” listesine ekleyin (Ayarlar, TUN), yoksa bağlantıları döngüyle VPN\'e geri döner.';
+  }
+
+  @override
   String get dontShowAgain => 'Bir daha gösterme';
 
   @override
@@ -1993,6 +2059,84 @@ class AppLocalizationsTr extends AppLocalizations {
   String get warpOnlyConfirm => 'Aç';
 
   @override
+  String get warpAdvanced => 'WARP ayarları';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'chatgpt.com gibi bir alan adı girin';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      '162.159.198.1:443 gibi bir IP ve port girin';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Önerilen adlar';
+
+  @override
+  String get warpSniInUse => 'şu an kullanılıyor';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => '576 ile 1500 arasında bir sayı';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'Yalnızca HTTP/3 ile';
+
+  @override
+  String get warpServices => 'WARP üzerinden giden uygulamalar';
+
+  @override
+  String get warpServicesHint =>
+      'Burada seçtiğiniz veya eklediğiniz her şey Mozilla yerine WARP üzerinden gider. WARP bağlı değilse Mozilla üzerinden gider.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Diğer siteler';
+
+  @override
+  String get warpRulesHint => 'Alan adları veya IP\'ler, her satıra bir tane';
+
+  @override
+  String get warpOtherPorts => 'Mozilla\'nın desteklemediği portlar';
+
+  @override
+  String get warpOtherPortsHint =>
+      'Bu portlardaki TCP ve UDP trafiği WARP üzerinden gider.';
+
+  @override
   String get failWarp => 'WARP bağlanmak için bir yol arıyor. Lütfen bekleyin.';
 
   @override
@@ -2037,4 +2181,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP bağlanamadı. Tekrar deneyin.';
+
+  @override
+  String get resetSettings => 'Ayarları sıfırla';
+
+  @override
+  String get resetSettingsText =>
+      'Varsayılan ayarlara dönmek istediğinizden emin misiniz?';
+
+  @override
+  String get reset => 'Sıfırla';
+
+  @override
+  String get resetSettingsDone => 'Ayarlar sıfırlandı';
 }

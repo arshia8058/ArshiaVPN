@@ -204,6 +204,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusNeedsSignIn => 'يلزم تسجيل الدخول';
 
   @override
+  String get statusRefused => 'مرفوض';
+
+  @override
   String get statusReserved => 'محجوز';
 
   @override
@@ -422,6 +425,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get signInNetwork =>
       'تعذّر الوصول إلى Mozilla. تحقق من الإنترنت وأعد المحاولة.';
+
+  @override
+  String get signInDns =>
+      'لم يستجب DNS. شغّل DNS النظام في الإعدادات، أو أعد ضبط الإعدادات.';
 
   @override
   String get coreConnecting => 'جارٍ الاتصال بالنواة…';
@@ -702,6 +709,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noAnswer => 'لا استجابة';
 
   @override
+  String get noLocationAnswered =>
+      'لم يستجب أي خادم؛ الخوادم محجوبة على هذا الإنترنت. فعّل WARP في الإعدادات ليختبر التطبيق عبره.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'لم يستجب أي خادم، حتى عبر WARP. جرّب اتصالًا آخر بالإنترنت.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'لم يستجب أي خادم. جرّب اتصالًا آخر بالإنترنت.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'لم يستجب أي خادم. ما زال WARP يبحث عن طريق؛ أعد الاختبار بعد قليل.';
+
+  @override
   String get dataUsage => 'استهلاك البيانات';
 
   @override
@@ -946,6 +969,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تُفتح المواقع والعناوين في هذه القائمة إطلاقًا، لا مباشرةً ولا عبر VPN: للإعلانات أو للمواقع التي لا تريد الوصول إليها أبدًا.';
 
   @override
+  String get proxyRules => 'دائمًا عبر الوكيل';
+
+  @override
+  String get proxyRulesHint =>
+      'المواقع والعناوين في هذه القائمة تمر دائمًا عبر الوكيل، حتى لو كانت في قائمة المباشر أو الحظر أيضًا.';
+
+  @override
   String get rulesTitle => 'القواعد';
 
   @override
@@ -956,6 +986,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get routingLists => 'ملفات geo';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'استُبعدت لأن القوائم لا تحتوي هذا الوسم: $rules. قد يحتويه مصدر قوائم آخر.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'هذه القوائم ناقصة لإيران';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return 'لا تحتوي $source على قائمة مواقع إيران، فتمر عبر VPN. لإيران، $better أفضل.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'استخدمها';
 
   @override
   String get listSource => 'مصدر القوائم';
@@ -1258,6 +1304,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'لم يسمح النظام للتطبيق باستبدال ملفاته، فلم يُثبَّت الإصدار $version. نزّله وثبّته يدويًا.';
+  }
+
+  @override
   String get repoNotSet => 'لم يُحدَّد مستودع GitHub بعد.';
 
   @override
@@ -1488,6 +1539,17 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'التطبيقات المحددة  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تطبيقات تتصل مباشرة',
+      one: 'تطبيق واحد يتصل مباشرة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1764,6 +1826,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'بروكسي المنبع $address على هذا الحاسوب، لكن لم يُعثر على برنامجه. أضفه إلى «برامج تتجاوز VPN» (الإعدادات، TUN)، وإلا عادت اتصالاته إلى VPN في حلقة.';
+  }
+
+  @override
   String get dontShowAgain => 'عدم الإظهار مجددًا';
 
   @override
@@ -1999,6 +2066,83 @@ class AppLocalizationsAr extends AppLocalizations {
   String get warpOnlyConfirm => 'تشغيل';
 
   @override
+  String get warpAdvanced => 'إعدادات WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'أدخل نطاقًا مثل chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid => 'أدخل IP ومنفذًا مثل 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'أسماء مقترحة';
+
+  @override
+  String get warpSniInUse => 'قيد الاستخدام';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'رقم من 576 إلى 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'مع HTTP/3 فقط';
+
+  @override
+  String get warpServices => 'تطبيقات عبر WARP';
+
+  @override
+  String get warpServicesHint =>
+      'كل ما تختاره أو تضيفه هنا يمر عبر WARP بدلًا من Mozilla. وإذا لم يكن WARP متصلًا، يمر عبر Mozilla.';
+
+  @override
+  String get serviceTelegram => 'تيليجرام';
+
+  @override
+  String get serviceInstagram => 'إنستغرام';
+
+  @override
+  String get serviceWhatsapp => 'واتساب';
+
+  @override
+  String get serviceYoutube => 'يوتيوب';
+
+  @override
+  String get warpRules => 'مواقع أخرى';
+
+  @override
+  String get warpRulesHint => 'نطاقات أو عناوين IP، واحد في كل سطر';
+
+  @override
+  String get warpOtherPorts => 'منافذ لا يدعمها Mozilla';
+
+  @override
+  String get warpOtherPortsHint =>
+      'حركة TCP وUDP على هذه المنافذ تمر عبر WARP.';
+
+  @override
   String get failWarp => 'يبحث WARP عن طريق للاتصال. يرجى الانتظار.';
 
   @override
@@ -2041,4 +2185,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'تعذّر اتصال WARP. حاول مرة أخرى.';
+
+  @override
+  String get resetSettings => 'إعادة ضبط الإعدادات';
+
+  @override
+  String get resetSettingsText =>
+      'هل أنت متأكد أنك تريد العودة إلى الإعدادات الافتراضية؟';
+
+  @override
+  String get reset => 'إعادة ضبط';
+
+  @override
+  String get resetSettingsDone => 'أُعيد ضبط الإعدادات';
 }

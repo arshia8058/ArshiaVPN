@@ -203,6 +203,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusNeedsSignIn => 'Needs sign-in';
 
   @override
+  String get statusRefused => 'Refused';
+
+  @override
   String get statusReserved => 'Reserved';
 
   @override
@@ -419,6 +422,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Mozilla could not be reached. Check your internet and try again.';
+
+  @override
+  String get signInDns =>
+      'DNS did not answer. Turn on the system DNS in Settings, or reset the settings.';
 
   @override
   String get coreConnecting => 'Connecting to the core…';
@@ -702,6 +709,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noAnswer => 'No answer';
 
   @override
+  String get noLocationAnswered =>
+      'No server answered; the servers are filtered on this internet. Turn on WARP in Settings so the app can test through it.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'No server answered, not even through WARP. Try another internet.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'No server answered. Try another internet.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'No server answered. WARP is still finding a way; test again in a moment.';
+
+  @override
   String get dataUsage => 'Data usage';
 
   @override
@@ -947,6 +970,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sites and addresses in this list do not open at all, neither directly nor through the VPN: for ads, or sites you never want reached.';
 
   @override
+  String get proxyRules => 'Always through the proxy';
+
+  @override
+  String get proxyRulesHint =>
+      'Sites and addresses in this list always go through the proxy, even when the Direct or Block list names them too.';
+
+  @override
   String get rulesTitle => 'Rules';
 
   @override
@@ -957,6 +987,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routingLists => 'Geo files';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Left out because the lists have no such tag: $rules. Another list source may have it.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'These lists are incomplete for Iran';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source has no list of Iran\'s sites, so they go through the VPN. For Iran, $better is better.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Use anyway';
 
   @override
   String get listSource => 'List source';
@@ -1255,6 +1301,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'The system didn\'t let the app replace its files, so version $version wasn\'t installed. Download it and install it by hand.';
+  }
+
+  @override
   String get repoNotSet => 'The GitHub repository is not set yet.';
 
   @override
@@ -1489,6 +1540,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Selected apps  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps connect directly',
+      one: '1 app connects directly',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1761,6 +1823,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'The upstream proxy $address is on this computer, but its program was not found. Add it to “Programs that bypass the VPN” (Settings, TUN), or its connections loop back into the VPN.';
+  }
+
+  @override
   String get dontShowAgain => 'Don\'t show again';
 
   @override
@@ -1997,6 +2064,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warpOnlyConfirm => 'Turn on';
 
   @override
+  String get warpAdvanced => 'WARP settings';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'Enter a domain such as chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      'Enter an IP and port such as 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Suggested names';
+
+  @override
+  String get warpSniInUse => 'in use now';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'A number from 576 to 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'HTTP/3 only';
+
+  @override
+  String get warpServices => 'Apps through WARP';
+
+  @override
+  String get warpServicesHint =>
+      'Whatever you choose or add here goes through WARP instead of Mozilla. When WARP is not connected, it goes through Mozilla.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Other sites';
+
+  @override
+  String get warpRulesHint => 'Domains or IPs, one per line';
+
+  @override
+  String get warpOtherPorts => 'Ports Mozilla does not support';
+
+  @override
+  String get warpOtherPortsHint =>
+      'TCP and UDP traffic on these ports goes through WARP.';
+
+  @override
   String get failWarp => 'WARP is finding a way through. Please wait.';
 
   @override
@@ -2041,4 +2186,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP couldn\'t connect. Try again.';
+
+  @override
+  String get resetSettings => 'Reset settings';
+
+  @override
+  String get resetSettingsText =>
+      'Are you sure you want to go back to the default settings?';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get resetSettingsDone => 'Settings reset';
 }

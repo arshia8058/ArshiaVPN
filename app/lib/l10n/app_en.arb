@@ -177,6 +177,7 @@
   "statusActive": "Active",
   "statusReady": "Ready",
   "statusNeedsSignIn": "Needs sign-in",
+  "statusRefused": "Refused",
   "statusReserved": "Reserved",
   "statusUnavailable": "Unavailable",
   "statusUnavailableUntil": "Unavailable until {date}",
@@ -313,6 +314,7 @@
   "signInTooManyCodes": "Too many wrong codes. Start the sign-in again.",
   "signInTimedOut": "The sign-in took too long. Start it again.",
   "signInNetwork": "Mozilla could not be reached. Check your internet and try again.",
+  "signInDns": "DNS did not answer. Turn on the system DNS in Settings, or reset the settings.",
   "coreConnecting": "Connecting to the core…",
   "coreLost": "Lost the connection to the core. Retrying…",
   "cantReachCore": "Can't reach the core",
@@ -464,6 +466,10 @@
   "testingDelay": "Testing… this can take a minute",
   "search": "Search",
   "noAnswer": "No answer",
+  "noLocationAnswered": "No server answered; the servers are filtered on this internet. Turn on WARP in Settings so the app can test through it.",
+  "noLocationAnsweredWarp": "No server answered, not even through WARP. Try another internet.",
+  "noLocationAnsweredPlain": "No server answered. Try another internet.",
+  "noLocationAnsweredWarpLater": "No server answered. WARP is still finding a way; test again in a moment.",
   "dataUsage": "Data usage",
   "usageToday": "Today",
   "usageYesterday": "Yesterday",
@@ -588,10 +594,38 @@
   "restoreRegionRules": "Restore the region's rules",
   "blockRules": "Block",
   "blockRulesHint": "Sites and addresses in this list do not open at all, neither directly nor through the VPN: for ads, or sites you never want reached.",
+  "proxyRules": "Always through the proxy",
+  "proxyRulesHint": "Sites and addresses in this list always go through the proxy, even when the Direct or Block list names them too.",
   "rulesTitle": "Rules",
   "ruleSyntaxTitle": "How to write a rule",
   "resolveDomains": "Look up names for IP rules",
   "routingLists": "Geo files",
+  "routingMissingTags": "Left out because the lists have no such tag: {rules}. Another list source may have it.",
+  "@routingMissingTags": {
+    "description": "Routing settings, under the lists: rules left out because the downloaded lists lack their tags.",
+    "placeholders": {
+      "rules": {
+        "type": "String",
+        "example": "geosite:ir"
+      }
+    }
+  },
+  "listSourceNoIranTitle": "These lists are incomplete for Iran",
+  "listSourceNoIran": "{source} has no list of Iran's sites, so they go through the VPN. For Iran, {better} is better.",
+  "@listSourceNoIran": {
+    "description": "Confirmation when a list source without geosite:ir is chosen while the routing country is Iran.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Loyalsoldier"
+      },
+      "better": {
+        "type": "String",
+        "example": "Chocolate4U"
+      }
+    }
+  },
+  "listSourceNoIranConfirm": "Use anyway",
   "listSource": "List source",
   "listSourceCustom": "Set by hand",
   "listsUpdatedAgo": "Updated {ago}",
@@ -781,6 +815,14 @@
       }
     }
   },
+  "updateDenied": "The system didn't let the app replace its files, so version {version} wasn't installed. Download it and install it by hand.",
+  "@updateDenied": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "repoNotSet": "The GitHub repository is not set yet.",
   "sourceCode": "Source code",
   "tapToConnect": "Click to connect",
@@ -907,6 +949,14 @@
     "placeholders": {
       "count": {
         "type": "String"
+      }
+    }
+  },
+  "bypassAppsCount": "{count, plural, =1{1 app connects directly} other{{count} apps connect directly}}",
+  "@bypassAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
@@ -1079,6 +1129,16 @@
       }
     }
   },
+  "upstreamLoopBody": "The upstream proxy {address} is on this computer, but its program was not found. Add it to “Programs that bypass the VPN” (Settings, TUN), or its connections loop back into the VPN.",
+  "@upstreamLoopBody": {
+    "description": "A card on the home page in TUN mode: the upstream proxy runs on this computer and its program could not be left out of the TUN.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "127.0.0.1:10808"
+      }
+    }
+  },
   "dontShowAgain": "Don't show again",
   "addRunningProgram": "From running programs",
   "@addRunningProgram": {
@@ -1232,6 +1292,31 @@
   "@warpOnlyConfirm": {
     "description": "Warning dialog button that turns WARP-only on."
   },
+  "warpAdvanced": "WARP settings",
+  "warpSni": "SNI",
+  "warpSniInvalid": "Enter a domain such as chatgpt.com",
+  "warpEndpoint": "Endpoint",
+  "warpEndpointInvalid": "Enter an IP and port such as 162.159.198.1:443",
+  "warpWay": "Fragment",
+  "warpSniSuggested": "Suggested names",
+  "warpSniInUse": "in use now",
+  "warpScan": "Scan mode",
+  "warpMtu": "MTU",
+  "warpMtuInvalid": "A number from 576 to 1500",
+  "warpFingerprint": "TLS fingerprint",
+  "warpTransport": "Transport",
+  "warpNoize": "Obfuscation profile",
+  "warpNoizeH3Only": "HTTP/3 only",
+  "warpServices": "Apps through WARP",
+  "warpServicesHint": "Whatever you choose or add here goes through WARP instead of Mozilla. When WARP is not connected, it goes through Mozilla.",
+  "serviceTelegram": "Telegram",
+  "serviceInstagram": "Instagram",
+  "serviceWhatsapp": "WhatsApp",
+  "serviceYoutube": "YouTube",
+  "warpRules": "Other sites",
+  "warpRulesHint": "Domains or IPs, one per line",
+  "warpOtherPorts": "Ports Mozilla does not support",
+  "warpOtherPortsHint": "TCP and UDP traffic on these ports goes through WARP.",
   "failWarp": "WARP is finding a way through. Please wait.",
   "@failWarp": {
     "description": "A connection through WARP failed: WARP is not up yet, or refused it."
@@ -1263,5 +1348,12 @@
   "failWarpGaveUp": "WARP couldn't connect. Try again.",
   "@failWarpGaveUp": {
     "description": "Home page, after a connect through WARP was given up (the proxy is off again)."
-  }
+  },
+  "resetSettings": "Reset settings",
+  "@resetSettings": {
+    "description": "Settings list, the last row of the App group: puts the connection's settings back at their defaults, after a confirmation."
+  },
+  "resetSettingsText": "Are you sure you want to go back to the default settings?",
+  "reset": "Reset",
+  "resetSettingsDone": "Settings reset"
 }

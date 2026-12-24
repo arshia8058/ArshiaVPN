@@ -202,6 +202,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get statusNeedsSignIn => 'Cần đăng nhập';
 
   @override
+  String get statusRefused => 'Bị từ chối';
+
+  @override
   String get statusReserved => 'Dự phòng';
 
   @override
@@ -420,6 +423,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Không kết nối được tới Mozilla. Hãy kiểm tra internet rồi thử lại.';
+
+  @override
+  String get signInDns =>
+      'DNS không phản hồi. Bật DNS hệ thống trong Cài đặt, hoặc đặt lại cài đặt.';
 
   @override
   String get coreConnecting => 'Đang kết nối với lõi…';
@@ -702,6 +709,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get noAnswer => 'Không phản hồi';
 
   @override
+  String get noLocationAnswered =>
+      'Không máy chủ nào phản hồi; các máy chủ bị chặn trên mạng này. Hãy bật WARP trong Cài đặt để ứng dụng kiểm tra qua WARP.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'Không máy chủ nào phản hồi, kể cả qua WARP. Hãy thử mạng khác.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'Không máy chủ nào phản hồi. Hãy thử mạng khác.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'Không máy chủ nào phản hồi. WARP vẫn đang tìm đường; hãy thử lại sau ít phút.';
+
+  @override
   String get dataUsage => 'Dữ liệu đã dùng';
 
   @override
@@ -947,6 +970,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Các trang và địa chỉ trong danh sách này hoàn toàn không mở được, dù trực tiếp hay qua VPN: dùng cho quảng cáo hoặc những trang bạn không bao giờ muốn truy cập.';
 
   @override
+  String get proxyRules => 'Luôn qua proxy';
+
+  @override
+  String get proxyRulesHint =>
+      'Các trang và địa chỉ trong danh sách này luôn đi qua proxy, kể cả khi chúng cũng có trong danh sách Trực tiếp hoặc Chặn.';
+
+  @override
   String get rulesTitle => 'Quy tắc';
 
   @override
@@ -957,6 +987,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get routingLists => 'Tệp geo';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Bị bỏ qua vì danh sách không có thẻ này: $rules. Nguồn danh sách khác có thể có.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'Danh sách này chưa đủ cho Iran';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source không có danh sách các trang của Iran, nên chúng đi qua VPN. Với Iran, $better tốt hơn.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Vẫn dùng';
 
   @override
   String get listSource => 'Nguồn danh sách';
@@ -1252,6 +1298,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'Hệ thống không cho ứng dụng thay tệp của nó, nên phiên bản $version chưa được cài. Hãy tải về và tự cài đặt.';
+  }
+
+  @override
   String get repoNotSet => 'Chưa thiết lập kho GitHub.';
 
   @override
@@ -1486,6 +1537,16 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Ứng dụng đã chọn  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ứng dụng kết nối trực tiếp',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1755,6 +1816,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'Proxy thượng nguồn $address nằm trên máy này, nhưng không tìm thấy chương trình của nó. Hãy thêm nó vào “Chương trình không qua VPN” (Cài đặt, TUN), nếu không các kết nối của nó sẽ quay vòng lại VPN.';
+  }
+
+  @override
   String get dontShowAgain => 'Không hiện lại';
 
   @override
@@ -1992,6 +2058,83 @@ class AppLocalizationsVi extends AppLocalizations {
   String get warpOnlyConfirm => 'Bật';
 
   @override
+  String get warpAdvanced => 'Cài đặt WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'Nhập tên miền như chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid => 'Nhập IP và cổng như 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Tên gợi ý';
+
+  @override
+  String get warpSniInUse => 'đang dùng';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'Một số từ 576 đến 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'Chỉ với HTTP/3';
+
+  @override
+  String get warpServices => 'Ứng dụng đi qua WARP';
+
+  @override
+  String get warpServicesHint =>
+      'Mọi thứ bạn chọn hoặc thêm ở đây đi qua WARP thay vì Mozilla. Khi WARP chưa kết nối, chúng đi qua Mozilla.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Trang khác';
+
+  @override
+  String get warpRulesHint => 'Tên miền hoặc IP, mỗi dòng một';
+
+  @override
+  String get warpOtherPorts => 'Cổng Mozilla không hỗ trợ';
+
+  @override
+  String get warpOtherPortsHint =>
+      'Lưu lượng TCP và UDP trên các cổng này đi qua WARP.';
+
+  @override
   String get failWarp => 'WARP đang tìm đường kết nối. Vui lòng chờ.';
 
   @override
@@ -2034,4 +2177,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP không kết nối được. Hãy thử lại.';
+
+  @override
+  String get resetSettings => 'Đặt lại cài đặt';
+
+  @override
+  String get resetSettingsText =>
+      'Bạn có chắc muốn quay lại cài đặt mặc định không?';
+
+  @override
+  String get reset => 'Đặt lại';
+
+  @override
+  String get resetSettingsDone => 'Đã đặt lại cài đặt';
 }

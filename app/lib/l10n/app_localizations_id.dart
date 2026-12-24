@@ -202,6 +202,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get statusNeedsSignIn => 'Perlu masuk';
 
   @override
+  String get statusRefused => 'Ditolak';
+
+  @override
   String get statusReserved => 'Cadangan';
 
   @override
@@ -418,6 +421,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Mozilla tidak dapat dihubungi. Periksa internet Anda lalu coba lagi.';
+
+  @override
+  String get signInDns =>
+      'DNS tidak menjawab. Aktifkan DNS sistem di Pengaturan, atau atur ulang pengaturan.';
 
   @override
   String get coreConnecting => 'Menghubungkan ke core…';
@@ -700,6 +707,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get noAnswer => 'Tidak merespons';
 
   @override
+  String get noLocationAnswered =>
+      'Tidak ada server yang menjawab; server diblokir di internet ini. Aktifkan WARP di Pengaturan agar aplikasi menguji lewat WARP.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'Tidak ada server yang menjawab, bahkan lewat WARP. Coba internet lain.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'Tidak ada server yang menjawab. Coba internet lain.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'Tidak ada server yang menjawab. WARP masih mencari jalan; uji lagi sebentar lagi.';
+
+  @override
   String get dataUsage => 'Penggunaan data';
 
   @override
@@ -945,6 +968,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Situs dan alamat dalam daftar ini tidak bisa dibuka sama sekali, baik langsung maupun lewat VPN: untuk iklan atau situs yang tidak pernah ingin Anda buka.';
 
   @override
+  String get proxyRules => 'Selalu lewat proxy';
+
+  @override
+  String get proxyRulesHint =>
+      'Situs dan alamat di daftar ini selalu lewat proxy, meski juga ada di daftar Langsung atau Blokir.';
+
+  @override
   String get rulesTitle => 'Aturan';
 
   @override
@@ -955,6 +985,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get routingLists => 'File geo';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Dilewati karena daftar tidak punya tag tersebut: $rules. Sumber daftar lain mungkin punya.';
+  }
+
+  @override
+  String get listSourceNoIranTitle => 'Daftar ini tidak lengkap untuk Iran';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source tidak punya daftar situs Iran, jadi situs itu lewat VPN. Untuk Iran, $better lebih baik.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Tetap pakai';
 
   @override
   String get listSource => 'Sumber daftar';
@@ -1253,6 +1299,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'Sistem tidak mengizinkan aplikasi mengganti berkasnya, jadi versi $version tidak terpasang. Unduh dan pasang secara manual.';
+  }
+
+  @override
   String get repoNotSet => 'Repositori GitHub belum diatur.';
 
   @override
@@ -1486,6 +1537,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Aplikasi terpilih  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aplikasi langsung',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1755,6 +1816,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'Proxy upstream $address ada di komputer ini, tetapi programnya tidak ditemukan. Tambahkan ke “Program yang melewati VPN” (Pengaturan, TUN), atau koneksinya kembali berputar ke VPN.';
+  }
+
+  @override
   String get dontShowAgain => 'Jangan tampilkan lagi';
 
   @override
@@ -1991,6 +2057,84 @@ class AppLocalizationsId extends AppLocalizations {
   String get warpOnlyConfirm => 'Nyalakan';
 
   @override
+  String get warpAdvanced => 'Pengaturan WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'Masukkan domain seperti chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      'Masukkan IP dan port seperti 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Nama yang disarankan';
+
+  @override
+  String get warpSniInUse => 'sedang dipakai';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'Angka dari 576 sampai 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'Hanya dengan HTTP/3';
+
+  @override
+  String get warpServices => 'Aplikasi lewat WARP';
+
+  @override
+  String get warpServicesHint =>
+      'Apa pun yang Anda pilih atau tambahkan di sini lewat WARP, bukan Mozilla. Jika WARP tidak terhubung, lewat Mozilla.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Situs lain';
+
+  @override
+  String get warpRulesHint => 'Domain atau IP, satu per baris';
+
+  @override
+  String get warpOtherPorts => 'Port yang tidak didukung Mozilla';
+
+  @override
+  String get warpOtherPortsHint =>
+      'Lalu lintas TCP dan UDP di port ini lewat WARP.';
+
+  @override
   String get failWarp => 'WARP sedang mencari jalur koneksi. Harap tunggu.';
 
   @override
@@ -2033,4 +2177,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP gagal tersambung. Coba lagi.';
+
+  @override
+  String get resetSettings => 'Atur ulang pengaturan';
+
+  @override
+  String get resetSettingsText => 'Yakin ingin kembali ke pengaturan bawaan?';
+
+  @override
+  String get reset => 'Atur ulang';
+
+  @override
+  String get resetSettingsDone => 'Pengaturan diatur ulang';
 }

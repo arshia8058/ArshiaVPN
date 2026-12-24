@@ -204,6 +204,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusNeedsSignIn => 'Reconnexion requise';
 
   @override
+  String get statusRefused => 'Refusé';
+
+  @override
   String get statusReserved => 'Réservé';
 
   @override
@@ -425,6 +428,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get signInNetwork =>
       'Impossible de joindre Mozilla. Vérifiez votre accès à Internet et réessayez.';
+
+  @override
+  String get signInDns =>
+      'Le DNS n\'a pas répondu. Activez le DNS du système dans les réglages, ou réinitialisez les réglages.';
 
   @override
   String get coreConnecting => 'Connexion au moteur…';
@@ -707,6 +714,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noAnswer => 'Pas de réponse';
 
   @override
+  String get noLocationAnswered =>
+      'Aucun serveur n\'a répondu ; les serveurs sont bloqués sur cet accès à Internet. Activez WARP dans les Paramètres pour que l\'application teste à travers lui.';
+
+  @override
+  String get noLocationAnsweredWarp =>
+      'Aucun serveur n\'a répondu, même à travers WARP. Essayez une autre connexion Internet.';
+
+  @override
+  String get noLocationAnsweredPlain =>
+      'Aucun serveur n\'a répondu. Essayez une autre connexion Internet.';
+
+  @override
+  String get noLocationAnsweredWarpLater =>
+      'Aucun serveur n\'a répondu. WARP cherche encore un chemin ; refaites le test dans un instant.';
+
+  @override
   String get dataUsage => 'Consommation de données';
 
   @override
@@ -954,6 +977,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les sites et adresses de cette liste ne s’ouvrent pas du tout, ni directement ni par le VPN : pour les publicités ou les sites que vous ne voulez jamais ouvrir.';
 
   @override
+  String get proxyRules => 'Toujours par le proxy';
+
+  @override
+  String get proxyRulesHint =>
+      'Les sites et adresses de cette liste passent toujours par le proxy, même s\'ils figurent aussi dans la liste Direct ou Bloquer.';
+
+  @override
   String get rulesTitle => 'Règles';
 
   @override
@@ -964,6 +994,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get routingLists => 'Fichiers Geo';
+
+  @override
+  String routingMissingTags(String rules) {
+    return 'Ignorées, car les listes n\'ont pas cette étiquette : $rules. Une autre source de listes peut l\'avoir.';
+  }
+
+  @override
+  String get listSourceNoIranTitle =>
+      'Ces listes sont incomplètes pour l\'Iran';
+
+  @override
+  String listSourceNoIran(String source, String better) {
+    return '$source n\'a pas la liste des sites d\'Iran : ils passent donc par le VPN. Pour l\'Iran, $better est meilleur.';
+  }
+
+  @override
+  String get listSourceNoIranConfirm => 'Utiliser quand même';
 
   @override
   String get listSource => 'Source des listes';
@@ -1262,6 +1309,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String updateDenied(String version) {
+    return 'Le système n\'a pas laissé l\'application remplacer ses fichiers : la version $version n\'a pas été installée. Téléchargez-la et installez-la vous-même.';
+  }
+
+  @override
   String get repoNotSet => 'Le dépôt GitHub n\'est pas encore défini.';
 
   @override
@@ -1499,6 +1551,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String selectedAppsCount(String count) {
     return 'Apps sélectionnées  $count';
+  }
+
+  @override
+  String bypassAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps en direct',
+      one: '1 app en direct',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1772,6 +1835,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String upstreamLoopBody(String address) {
+    return 'Le proxy amont $address est sur cet ordinateur, mais son programme est introuvable. Ajoutez-le aux « Programmes hors VPN » (Paramètres, TUN), sinon ses connexions reviennent en boucle dans le VPN.';
+  }
+
+  @override
   String get dontShowAgain => 'Ne plus afficher';
 
   @override
@@ -2008,6 +2076,84 @@ class AppLocalizationsFr extends AppLocalizations {
   String get warpOnlyConfirm => 'Activer';
 
   @override
+  String get warpAdvanced => 'Réglages de WARP';
+
+  @override
+  String get warpSni => 'SNI';
+
+  @override
+  String get warpSniInvalid => 'Saisissez un domaine tel que chatgpt.com';
+
+  @override
+  String get warpEndpoint => 'Endpoint';
+
+  @override
+  String get warpEndpointInvalid =>
+      'Saisissez une IP et un port tels que 162.159.198.1:443';
+
+  @override
+  String get warpWay => 'Fragment';
+
+  @override
+  String get warpSniSuggested => 'Noms suggérés';
+
+  @override
+  String get warpSniInUse => 'utilisé maintenant';
+
+  @override
+  String get warpScan => 'Scan mode';
+
+  @override
+  String get warpMtu => 'MTU';
+
+  @override
+  String get warpMtuInvalid => 'Un nombre de 576 à 1500';
+
+  @override
+  String get warpFingerprint => 'TLS fingerprint';
+
+  @override
+  String get warpTransport => 'Transport';
+
+  @override
+  String get warpNoize => 'Obfuscation profile';
+
+  @override
+  String get warpNoizeH3Only => 'Avec HTTP/3 seulement';
+
+  @override
+  String get warpServices => 'Applis via WARP';
+
+  @override
+  String get warpServicesHint =>
+      'Tout ce que vous choisissez ou ajoutez ici passe par WARP au lieu de Mozilla. Si WARP n\'est pas connecté, cela passe par Mozilla.';
+
+  @override
+  String get serviceTelegram => 'Telegram';
+
+  @override
+  String get serviceInstagram => 'Instagram';
+
+  @override
+  String get serviceWhatsapp => 'WhatsApp';
+
+  @override
+  String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpRules => 'Autres sites';
+
+  @override
+  String get warpRulesHint => 'Domaines ou IP, un par ligne';
+
+  @override
+  String get warpOtherPorts => 'Ports que Mozilla ne prend pas en charge';
+
+  @override
+  String get warpOtherPortsHint =>
+      'Le trafic TCP et UDP sur ces ports passe par WARP.';
+
+  @override
   String get failWarp => 'WARP cherche un chemin pour se connecter. Patientez.';
 
   @override
@@ -2052,4 +2198,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get failWarpGaveUp => 'WARP n\'a pas pu se connecter. Réessayez.';
+
+  @override
+  String get resetSettings => 'Réinitialiser les réglages';
+
+  @override
+  String get resetSettingsText =>
+      'Voulez-vous vraiment revenir aux réglages par défaut ?';
+
+  @override
+  String get reset => 'Réinitialiser';
+
+  @override
+  String get resetSettingsDone => 'Réglages réinitialisés';
 }
