@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+Android-only parity with upstream Arman VPN 1.0.24 and its data-race fix
+(PR #188, 2026-12-22), merged into ArshiaVPN's own UI and policies. No
+version bump or release yet.
+
+- **en:** Advanced WARP settings: endpoint, SNI (with the core's
+  suggestions), fragment way, gateway scan mode, TLS fingerprint,
+  transport (HTTP/2 or HTTP/3), obfuscation profile (Noize, HTTP/3 only),
+  WARP MTU and IP version; spare Fastly/Mozilla server addresses, an
+  alternate Guardian address, and per-operator WARP gateway tactics with
+  network memory.
+- **en:** Routing can now send chosen traffic through WARP: Telegram,
+  Instagram, WhatsApp and YouTube switches, your own WARP rules, and the
+  ports Mozilla does not carry. "Always through the proxy" rules win over
+  every other list. WARP alone is still not a location.
+- **en:** Full settings reset, in-app announcements from this
+  repository's `announcements.json`, Android crash/ANR/exit recording in
+  the core log, a Restart action on the notification, and clearer
+  messages when no location answers, an account is not entitled, a list
+  source has no Iran list, or an upstream proxy would loop.
+- **en:** Upstream 1.0.24 and #188 core/app fixes (proxy, routing,
+  resolver, connect/ping, accounts, sign-in, log redaction, settings
+  saving). The shared relay is still a no-op in this build: upstream's
+  relay credential was not copied; ArshiaVPN needs its own relay.
+- **fa:** تنظیمات پیشرفته‌ی WARP ‏(Endpoint، ‏SNI، فرگمنت، اسکن گیت‌وی، اثر
+  انگشت TLS، ‏Transport، ‏Noize و MTU)، آدرس‌های جایگزین سرورهای موزیلا و
+  Guardian و تاکتیک گیت‌وی بر اساس اپراتور؛ مسیریابی انتخابی از WARP
+  (تلگرام/اینستاگرام/واتس‌اپ/یوتیوب، قوانین خودتان و پورت‌های دیگر) و
+  قوانین «همیشه از پروکسی»؛ ریست کامل تنظیمات، اعلان داخل برنامه، ثبت
+  کرش اندروید در لاگ و دکمه‌ی Restart نوتیفیکیشن؛ فیکس‌های Arman VPN
+  1.0.24 و #188. رله‌ی اشتراکی همچنان بدون رله‌ی خود ArshiaVPN کاری
+  نمی‌کند و کلید پروژه‌ی اصلی کپی نشده است.
+
 ## 3.0.0 — 2026-12-05
 
 First published as a GitHub Pre-release on 2026-12-05 and promoted to the latest stable release the same night, after a

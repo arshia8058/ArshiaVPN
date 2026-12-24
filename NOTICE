@@ -4,7 +4,10 @@ Licensed under the GNU General Public License v3 (see LICENSE).
 
 ArshiaVPN is a fork of Arman VPN (https://github.com/armanlife/arman-vpn-client),
 GNU GPLv3, Copyright its authors. ArshiaVPN 2.1 includes the changes of
-Arman VPN 1.0.21 (2026-12-01), among them the WARP backup.
+Arman VPN 1.0.21 (2026-12-01), among them the WARP backup, and the main
+branch also includes the Android/core changes of Arman VPN 1.0.24 and its
+data-race fix (PR #188, 2026-12-22), except upstream's shared-relay
+credential, which is deliberately not copied.
 
 Bundled third-party software
 ----------------------------
