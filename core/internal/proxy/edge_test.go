@@ -511,3 +511,46 @@ func TestAnycastThroughProxy(t *testing.T) {
 		t.Fatal("a city's server through a proxy")
 	}
 }
+
+// network.evasion_addresses_enabled off: no spare address is tried, not
+// the profile's, not a city's others, not the ones this device found by
+// scanning, and not the one that answered last; the server's own address
+// alone. A custom edge set by hand is the user's own and still applies.
+func TestSpareEdgesOffWithEvasionAddresses(t *testing.T) {
+	resetEdges(t)
+	noteServers()
+	SetSpareEdges([]string{"192.0.2.141", "192.0.2.200"})
+	workingSpares.Store("p.m1.fastly-masque.net", netip.MustParseAddr("192.0.2.200"))
+	if len(spareEdgesFor("p.m1.fastly-masque.net")) == 0 || !sessionEdge(recommendedServer).IsValid() {
+		t.Fatal("on: no spares")
+	}
+	evasion.SetAddressesEnabled(false)
+	t.Cleanup(func() { evasion.SetAddressesEnabled(true) })
+	if got := spareEdgesFor("p.m1.fastly-masque.net"); got != nil {
+		t.Fatalf("off: spares %v", got)
+	}
+	if got := spareEdgesFor("city1.m1.fastly-masque.net"); got != nil {
+		t.Fatalf("off: a city's others %v", got)
+	}
+	if got := sessionEdge(recommendedServer); got.IsValid() {
+		t.Fatalf("off: a session starts on the spare %s", got)
+	}
+	tried := 0
+	got, err := withSpares(context.Background(), recommendedServer, func(_ context.Context, at string) (string, error) {
+		tried++
+		return at, nil
+	}, nil)
+	if err != nil || got != "" || tried != 1 {
+		t.Fatalf("off: withSpares tried %d, got %q, %v", tried, got, err)
+	}
+	if err := SetEdge("192.0.2.141"); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := edgeAddress(recommendedServer); !ok || got != "192.0.2.141:2499" {
+		t.Fatalf("off: the custom edge went too: %q %v", got, ok)
+	}
+	evasion.SetAddressesEnabled(true)
+	if len(spareEdgesFor("city1.m1.fastly-masque.net")) == 0 {
+		t.Fatal("back on: the spares did not return")
+	}
+}

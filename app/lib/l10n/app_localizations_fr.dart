@@ -1104,7 +1104,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Utiliser les relais partagés de l’application si Mozilla bloque votre région. Un relais personnel activé est prioritaire.';
+      'Aucun relais partagé n’est encore fourni avec l’application, donc activer ceci seul ne fait rien. Utilisez plutôt un relais personnel ci-dessous.';
 
   @override
   String get personalRelay => 'Relais personnel';
@@ -1118,6 +1118,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Votre propre Cloudflare Worker, ou relay.php sur votre hébergement.\nUtilisé seulement quand Mozilla ne répond pas directement : la connexion, les comptes et la liste des serveurs passent par lui, pas le trafic du VPN.';
+
+  @override
+  String get evasionAddresses => 'Adresses de serveur alternatives';
+
+  @override
+  String get evasionAddressesHint =>
+      'Si les adresses habituelles du serveur Mozilla et de Guardian sont bloquées, l’application essaie aussi des adresses alternatives. Désactivez ceci pour n’utiliser que les adresses habituelles.';
 
   @override
   String get upstreamProxy => 'Proxy amont';
@@ -2077,6 +2084,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'Réglages de WARP';
+
+  @override
+  String get warpOperatorTactics => 'Tactiques de passerelle de l’opérateur';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'Choisit les passerelles WARP selon votre opérateur réseau et mémorise ce qui a fonctionné sur ce réseau. Désactivez ceci pour utiliser le choix de passerelle standard sans cette mémoire.';
 
   @override
   String get warpSni => 'SNI';

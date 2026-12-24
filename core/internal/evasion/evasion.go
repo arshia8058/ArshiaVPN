@@ -12,7 +12,44 @@ import (
 	"context"
 	"net/netip"
 	"net/url"
+	"sync/atomic"
 )
+
+// The user's switches over the profile (network.evasion_addresses_enabled
+// and network.warp_operator_tactics_enabled), applied by the service
+// wherever the config is applied (configureAPIRelay), so a change takes
+// effect without restarting the app. Both are on until the config says
+// otherwise, as they are by default there. The accessors below consult
+// them at call time, so turning one off stops every use at once, not only
+// the call sites that know the config.
+var (
+	addressesEnabled       atomic.Bool
+	operatorTacticsEnabled atomic.Bool
+)
+
+func init() {
+	addressesEnabled.Store(true)
+	operatorTacticsEnabled.Store(true)
+}
+
+// SetAddressesEnabled installs network.evasion_addresses_enabled: off, no
+// alternate address of Mozilla's or Guardian's servers is offered
+// (ServerAddresses, GuardianAlternateAddress).
+func SetAddressesEnabled(on bool) { addressesEnabled.Store(on) }
+
+// AddressesEnabled reports network.evasion_addresses_enabled as last set.
+func AddressesEnabled() bool { return addressesEnabled.Load() }
+
+// SetOperatorTacticsEnabled installs
+// network.warp_operator_tactics_enabled: off, nothing is kept or read per
+// network operator for WARP (NetworkMemory answers empty and records
+// nothing). The ways themselves (Tunnels) and registering the engine
+// ahead of time (Prepare) are not operator tactics and stay.
+func SetOperatorTacticsEnabled(on bool) { operatorTacticsEnabled.Store(on) }
+
+// OperatorTacticsEnabled reports network.warp_operator_tactics_enabled as
+// last set.
+func OperatorTacticsEnabled() bool { return operatorTacticsEnabled.Load() }
 
 // Profile is a connection profile. Only its name is required; each of the
 // other methods the accessors below look for (Authorize, Spares, Tunnels,
@@ -68,8 +105,12 @@ func Authorize(method, target string) url.Values {
 	}]().Authorize(method, target)
 }
 
-// GuardianAlternateAddress returns an optional TCP address for Guardian.
+// GuardianAlternateAddress returns an optional TCP address for Guardian;
+// "" while network.evasion_addresses_enabled is off.
 func GuardianAlternateAddress() string {
+	if !AddressesEnabled() {
+		return ""
+	}
 	return from[interface{ GuardianAlternateAddress() string }]().GuardianAlternateAddress()
 }
 
@@ -91,8 +132,12 @@ type Addresses struct {
 }
 
 // ServerAddresses returns what the active profile knows of the servers'
-// other addresses.
+// other addresses; none while network.evasion_addresses_enabled is off,
+// so no spare, candidate or last-resort address is tried or scanned for.
 func ServerAddresses() Addresses {
+	if !AddressesEnabled() {
+		return Addresses{Others: func(string) []netip.Addr { return nil }}
+	}
 	var a Addresses
 	a.Spares = from[interface{ Spares() []netip.Addr }]().Spares()
 	a.Candidates, a.Sample, a.Want = from[interface {
@@ -115,7 +160,10 @@ type Tunnel struct {
 
 // Tunnels are the ways the WARP engine reaches its gateways, in the order
 // they are tried when none answers; the engine's own way alone when the
-// profile lists none.
+// profile lists none. They are the engine's plain ways, not an operator
+// tactic: network.warp_operator_tactics_enabled off still tries them in
+// this order (or the one network.warp_way names), it only stops picking
+// the starting way from what worked on the operator before.
 func Tunnels() []Tunnel {
 	var out []Tunnel
 	for _, t := range from[interface {
@@ -189,9 +237,60 @@ func (n profileNetworks) Checked(dir, key string, answered, silent []string) {
 }
 
 // NetworkMemory returns what the active profile keeps of the networks.
-func NetworkMemory() Networks { return profileNetworks{from[networkProfile]()} }
+// While network.warp_operator_tactics_enabled is off it answers empty and
+// records nothing (gatedNetworks): no operator is looked up, and no
+// strikes, gateways or ways are read or written.
+func NetworkMemory() Networks {
+	return gatedNetworks{profileNetworks{from[networkProfile]()}}
+}
 
-// Prepare readies the WARP engine ahead of time, while the connections go
+// gatedNetworks is Networks under network.warp_operator_tactics_enabled,
+// checked at each call so a change applies to a memory already handed out.
+type gatedNetworks struct{ inner Networks }
+
+func (n gatedNetworks) Operator(ctx context.Context, fetch Fetch) (string, string, string) {
+	if !OperatorTacticsEnabled() {
+		return "", "", ""
+	}
+	return n.inner.Operator(ctx, fetch)
+}
+func (n gatedNetworks) Strikes(dir, key string) int {
+	if !OperatorTacticsEnabled() {
+		return 0
+	}
+	return n.inner.Strikes(dir, key)
+}
+func (n gatedNetworks) Note(dir, key string, direct bool) {
+	if OperatorTacticsEnabled() {
+		n.inner.Note(dir, key, direct)
+	}
+}
+func (n gatedNetworks) Start(dir, key string) string {
+	if !OperatorTacticsEnabled() {
+		return ""
+	}
+	return n.inner.Start(dir, key)
+}
+func (n gatedNetworks) Ready(dir, key, tunnel string) {
+	if OperatorTacticsEnabled() {
+		n.inner.Ready(dir, key, tunnel)
+	}
+}
+func (n gatedNetworks) Gateways(dir, key string) []string {
+	if !OperatorTacticsEnabled() {
+		return nil
+	}
+	return n.inner.Gateways(dir, key)
+}
+func (n gatedNetworks) Checked(dir, key string, answered, silent []string) {
+	if OperatorTacticsEnabled() {
+		n.inner.Checked(dir, key, answered, silent)
+	}
+}
+
+// Prepare readies the WARP engine ahead of time (not an operator tactic:
+// it stays while network.warp_operator_tactics_enabled is off, and is
+// governed by network.warp_enabled), while the connections go
 // another way, through the active profile: register is the engine's
 // registration, through the proxy URL upstream when one is given, and
 // upstream the proxy the program offers now ("" when none). It returns how

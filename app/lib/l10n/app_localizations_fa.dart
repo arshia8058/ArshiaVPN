@@ -1086,7 +1086,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'اگر موزیلا دسترسی از منطقه شما را محدود کرده، از رله‌های اشتراکی برنامه استفاده می‌شود. رله شخصیِ فعال در اولویت است.';
+      'هنوز رله اشتراکی همراه برنامه ارائه نشده، پس روشن کردن این گزینه به تنهایی کاری نمی‌کند. فعلا از رله شخصی پایین استفاده کنید.';
 
   @override
   String get personalRelay => 'رله شخصی';
@@ -1100,6 +1100,13 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Cloudflare Worker خودتان، یا فایل relay.php روی هاست خودتان.\nفقط وقتی موزیلا مستقیم جواب ندهد استفاده می‌شود: لاگین، حساب‌ها و لیست سرورها از آن عبور می‌کنند، نه ترافیک VPN.';
+
+  @override
+  String get evasionAddresses => 'آدرس‌های جایگزین سرور';
+
+  @override
+  String get evasionAddressesHint =>
+      'اگر آدرس‌های معمول سرور موزیلا و Guardian مسدود باشند، برنامه آدرس‌های جایگزین را هم امتحان می‌کند. خاموشش کنید تا فقط از آدرس‌های معمول استفاده شود.';
 
   @override
   String get upstreamProxy => 'پروکسی بالادستی';
@@ -2044,6 +2051,13 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'تنظیمات WARP';
+
+  @override
+  String get warpOperatorTactics => 'تاکتیک گیت‌وی اپراتور';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'گیت‌وی‌های WARP را بر اساس اپراتور اینترنت شما انتخاب می‌کند و آنچه روی این شبکه جواب داده را به یاد می‌سپارد. خاموشش کنید تا انتخاب گیت‌وی به روش معمول و بدون این حافظه انجام شود.';
 
   @override
   String get warpSni => 'SNI';

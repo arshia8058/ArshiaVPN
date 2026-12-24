@@ -1094,7 +1094,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Dùng máy chủ chuyển tiếp dùng chung của ứng dụng nếu Mozilla chặn khu vực của bạn. Máy chủ chuyển tiếp cá nhân đang bật được ưu tiên.';
+      'Chưa có máy chủ chuyển tiếp dùng chung nào đi kèm ứng dụng, nên chỉ bật mục này sẽ không có tác dụng gì. Thay vào đó, hãy dùng máy chủ chuyển tiếp cá nhân bên dưới.';
 
   @override
   String get personalRelay => 'Chuyển tiếp cá nhân';
@@ -1108,6 +1108,13 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Cloudflare Worker của riêng bạn, hoặc relay.php trên hosting của bạn.\nChỉ dùng khi Mozilla không trả lời trực tiếp: đăng nhập, tài khoản và danh sách máy chủ đi qua nó, không phải lưu lượng VPN.';
+
+  @override
+  String get evasionAddresses => 'Địa chỉ máy chủ thay thế';
+
+  @override
+  String get evasionAddressesHint =>
+      'Nếu địa chỉ máy chủ Mozilla và Guardian thông thường bị chặn, ứng dụng cũng thử các địa chỉ thay thế. Tắt mục này để chỉ dùng địa chỉ thông thường.';
 
   @override
   String get upstreamProxy => 'Proxy thượng nguồn';
@@ -2059,6 +2066,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'Cài đặt WARP';
+
+  @override
+  String get warpOperatorTactics => 'Chiến thuật cổng của nhà mạng';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'Chọn cổng WARP dựa trên nhà mạng của bạn và ghi nhớ cách đã hiệu quả trên mạng này. Tắt mục này để dùng cách chọn cổng tiêu chuẩn mà không có bộ nhớ đó.';
 
   @override
   String get warpSni => 'SNI';

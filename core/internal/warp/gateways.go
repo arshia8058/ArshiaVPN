@@ -32,7 +32,9 @@ const (
 func (e *Engine) checkGateways(ctx context.Context, dir string, w evasion.Tunnel, sni string) {
 	opts := e.options()
 	network := e.networkKey()
-	if network == "" || opts.Endpoint != "" || opts.Transport == "h3" {
+	if network == "" || opts.Endpoint != "" || opts.Transport == "h3" || !evasion.OperatorTacticsEnabled() {
+		// The last also: network.warp_operator_tactics_enabled off, the
+		// gateways kept per operator are neither checked nor handed over.
 		// A gateway set by hand is used as it is; HTTP/3's handshakes are
 		// not TLS over TCP.
 		return

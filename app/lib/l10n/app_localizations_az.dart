@@ -1094,7 +1094,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Mozilla regionunuzu bloklayarsa tətbiqin paylaşılan relelərindən istifadə edin. Aktiv şəxsi rele üstünlük təşkil edir.';
+      'Tətbiqlə birlikdə hələ paylaşılan rele verilmir, ona görə bunu təkbaşına yandırmaq heç nə etmir. Əvəzində aşağıdakı şəxsi reledən istifadə edin.';
 
   @override
   String get personalRelay => 'Şəxsi rele';
@@ -1108,6 +1108,13 @@ class AppLocalizationsAz extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Öz Cloudflare Worker-iniz və ya öz hostinqinizdəki relay.php.\nYalnız Mozilla birbaşa cavab vermədikdə istifadə olunur: ondan giriş, hesablar və server siyahısı keçir, VPN trafiki yox.';
+
+  @override
+  String get evasionAddresses => 'Alternativ server ünvanları';
+
+  @override
+  String get evasionAddressesHint =>
+      'Adi Mozilla serveri və Guardian ünvanları bloklanarsa, tətbiq alternativ ünvanları da sınayır. Yalnız adi ünvanlardan istifadə etmək üçün bunu söndürün.';
 
   @override
   String get upstreamProxy => 'Yuxarı proksi';
@@ -2060,6 +2067,13 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP ayarları';
+
+  @override
+  String get warpOperatorTactics => 'Operator şlüzü taktikası';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'WARP şlüzlərini şəbəkə operatorunuza görə seçir və bu şəbəkədə işləyəni yadda saxlayır. Həmin yaddaş olmadan standart şlüz seçimindən istifadə etmək üçün bunu söndürün.';
 
   @override
   String get warpSni => 'SNI';

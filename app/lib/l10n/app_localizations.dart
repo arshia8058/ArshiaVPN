@@ -2010,7 +2010,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedRelayHint.
   ///
   /// In en, this message translates to:
-  /// **'Use the app\'s shared relays if Mozilla blocks your region. An enabled personal relay takes priority.'**
+  /// **'No shared relay is provided with the app yet, so turning this on alone does nothing. Use a personal relay below instead.'**
   String get sharedRelayHint;
 
   /// No description provided for @personalRelay.
@@ -2036,6 +2036,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your own Cloudflare Worker, or relay.php on your own host.\nUsed only when Mozilla doesn\'t answer directly: the sign-in, accounts, and server list go through it, not the VPN traffic.'**
   String get apiRelayHint;
+
+  /// Relay settings: alternate Mozilla server and Guardian addresses (network.evasion_addresses_enabled).
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate server addresses'**
+  String get evasionAddresses;
+
+  /// What the alternate addresses do, and what turning them off means.
+  ///
+  /// In en, this message translates to:
+  /// **'If the usual Mozilla server and Guardian addresses are blocked, the app also tries alternate addresses. Turn this off to use only the usual addresses.'**
+  String get evasionAddressesHint;
 
   /// No description provided for @upstreamProxy.
   ///
@@ -3626,6 +3638,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WARP settings'**
   String get warpAdvanced;
+
+  /// WARP settings: gateway choice by network operator, with network memory (network.warp_operator_tactics_enabled).
+  ///
+  /// In en, this message translates to:
+  /// **'Operator gateway tactics'**
+  String get warpOperatorTactics;
+
+  /// What the operator tactics do, and what turning them off means.
+  ///
+  /// In en, this message translates to:
+  /// **'Chooses WARP gateways based on your network operator and remembers what worked on this network. Turn this off to use the standard gateway choice without that memory.'**
+  String get warpOperatorTacticsHint;
 
   /// No description provided for @warpSni.
   ///

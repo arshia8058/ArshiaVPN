@@ -80,6 +80,15 @@ func configureAPIRelay(n config.Network) error {
 	configureAPIRelayMu.Lock()
 	defer configureAPIRelayMu.Unlock()
 	hellosplit.Set(n.HelloSplit)
+	// The anti-filter switches, for the call sites that have no config
+	// (evasion's accessors consult them at call time). This runs at
+	// startup (LoadConfig) and on every settings save that changed the
+	// network (updateSettings), so a change applies without restarting
+	// the app; updateSettings also restarts the proxy engine on a network
+	// change, and a running WARP engine's next start takes the tactics
+	// switch as it then stands.
+	evasion.SetAddressesEnabled(n.EvasionAddressesEnabled)
+	evasion.SetOperatorTacticsEnabled(n.WarpOperatorTacticsEnabled)
 	if err := proxy.SetEdge(n.Edge); err != nil {
 		return fmt.Errorf("network.edge: %w", err)
 	}

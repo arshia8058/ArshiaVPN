@@ -189,7 +189,7 @@ type Routing struct {
 	// (network.warp_enabled): services that work from Iran's address WARP
 	// shows, sent the shorter way for speed and to spare the account's
 	// quota. Names of WarpServiceRules. Warp adds rules of the user's own.
-	// Direct and Block win.
+	// Direct and Block win. None by default: the user picks them.
 	WarpServices []string `json:"warp_services"`
 	Warp         []string `json:"warp"`
 	// WarpOtherPorts sends the connections to the ports Mozilla does not
@@ -219,9 +219,6 @@ var WarpServiceRules = map[string][]string{
 	"whatsapp":  {"geosite:whatsapp"},
 	"youtube":   {"geosite:youtube"},
 }
-
-// DefaultWarpServices are routing.warp_services by default: all of them.
-var DefaultWarpServices = []string{"telegram", "instagram", "whatsapp", "youtube"}
 
 // WarpRules are the rules of the routing's WARP list: those of the
 // services, then the user's own.
@@ -330,12 +327,29 @@ type Network struct {
 	APIRelay string `json:"api_relay"`
 	// APIRelayEnabled uses APIRelay (APIRelayInUse): while off, the address
 	// stays set. It controls only the personal relay, independently of the
-	// shared relay pool. On by default for an address already configured.
+	// shared relay pool. Off by default; a config from before the switch
+	// existed, with an address and no switch, keeps its relay in use (Load).
 	APIRelayEnabled bool `json:"api_relay_enabled"`
 	// SharedRelayEnabled allows the manifest's shared Guardian relay pool
 	// after HTTP 451 is first retried directly with a doubled path. An
-	// enabled personal relay takes priority.
+	// enabled personal relay takes priority. Off by default.
 	SharedRelayEnabled bool `json:"shared_relay_enabled"`
+	// EvasionAddressesEnabled allows the other addresses of Mozilla's and
+	// Guardian's servers (evasion.ServerAddresses and
+	// evasion.GuardianAlternateAddress, and the spare edges this device
+	// found by scanning for them) when a server's own address does not
+	// answer. Off, only the addresses the names resolve to are used (a
+	// custom network.edge the user set by hand still applies). On by
+	// default.
+	EvasionAddressesEnabled bool `json:"evasion_addresses_enabled"`
+	// WarpOperatorTacticsEnabled allows what is kept per network operator
+	// for WARP (evasion.NetworkMemory: the operator itself, its strikes,
+	// gateways and the way and server name that worked there, and the
+	// gateway check before the engine starts). Off, the engine runs
+	// plainly: no operator is looked up, no network memory is read or
+	// written, and the ways are tried in their default order (or the one
+	// network.warp_way names). On by default.
+	WarpOperatorTacticsEnabled bool `json:"warp_operator_tactics_enabled"`
 	// APIRelayECH hides the relay's name from the network with Encrypted
 	// Client Hello (TLS 1.3): "on" (or empty: with ECH when the relay's
 	// name has a key, otherwise without; a relay on Cloudflare, a Worker,
@@ -465,12 +479,14 @@ func Default() Config {
 			Listen:  DefaultDashboardListen,
 		},
 		Network: Network{
-			APIRelayEnabled:    true,
-			SharedRelayEnabled: true,
-			APIRelayECH:        RelayECHOn,
-			GuardianEndpoint:   guardian.DefaultEndpoint,
-			HelloSplit:         hellosplit.Auto,
-			WarpEnabled:        true,
+			// Both relays are opt-in; the anti-filter addresses and the
+			// WARP operator tactics are on until turned off.
+			EvasionAddressesEnabled:    true,
+			WarpOperatorTacticsEnabled: true,
+			APIRelayECH:                RelayECHOn,
+			GuardianEndpoint:           guardian.DefaultEndpoint,
+			HelloSplit:                 hellosplit.Auto,
+			WarpEnabled:                true,
 		},
 		DNS: DNS{
 			Servers:          append([]string(nil), DefaultDNSServers...),
@@ -484,7 +500,7 @@ func Default() Config {
 			Region:         routing.RegionIran,
 			Direct:         routing.RegionRules(routing.RegionIran),
 			Block:          []string{},
-			WarpServices:   append([]string(nil), DefaultWarpServices...),
+			WarpServices:   []string{},
 			Warp:           []string{},
 			WarpOtherPorts: true,
 			GeoSiteURL:     routing.DefaultGeoSiteURL,
@@ -497,8 +513,10 @@ func Default() Config {
 // ResetConnection is cfg with the connection's own settings back at their
 // defaults, for a user who changed them and no longer connects (the app's
 // Reset settings): how Mozilla is reached (transport, IP version, the
-// number of connections), what is done when Mozilla is blocked (WARP, the
-// relays, the ClientHello split, the edge address, the upstream proxy),
+// number of connections), what is done when Mozilla is blocked (WARP and
+// its operator tactics, the alternate addresses, the relays off, the
+// ClientHello split, the edge address, the upstream proxy), no service
+// through WARP alone and routing.warp_other_ports back on,
 // the DNS, the VPN interface's MTU and QUIC, and the routing lists (the
 // region's usual set). The addresses typed for a personal relay and an
 // upstream proxy stay, turned off. The user's own choices stay too: the
@@ -519,8 +537,13 @@ func ResetConnection(cfg Config) Config {
 	n.UpstreamProxyUsername = cfg.Network.UpstreamProxyUsername
 	n.UpstreamProxyPassword = cfg.Network.UpstreamProxyPassword
 	n.APIRelayEnabled = false
+	n.SharedRelayEnabled = false
 	n.UpstreamProxyEnabled = false
 	cfg.Network = n
+	// No service goes through WARP alone until picked again; the ports
+	// Mozilla does not carry go back to their default (through WARP).
+	cfg.Routing.WarpServices = []string{}
+	cfg.Routing.WarpOtherPorts = def.Routing.WarpOtherPorts
 	cfg.DNS = def.DNS
 	cfg.Tun.MTU = def.Tun.MTU
 	cfg.Tun.QUIC = def.Tun.QUIC
@@ -582,6 +605,16 @@ func Load(path string) (cfg Config, created bool, err error) {
 	if err != nil {
 		return Config{}, false, err
 	}
+	// Whether the file names network.api_relay_enabled at all: a relay set
+	// before the switch existed (an address, no switch) stays in use,
+	// although the switch is off by default now (below).
+	var probe struct {
+		Network *struct {
+			APIRelayEnabled *bool `json:"api_relay_enabled"`
+		} `json:"network"`
+	}
+	_ = json.Unmarshal(data, &probe)
+	relaySwitchNamed := probe.Network != nil && probe.Network.APIRelayEnabled != nil
 	cfg = Default()
 	// No Direct list in the file: the region's presets, below.
 	cfg.Routing.Direct = nil
@@ -636,6 +669,9 @@ func Load(path string) (cfg Config, created bool, err error) {
 		cfg.Routing.GeoSiteURL, cfg.Routing.GeoIPURL = site, ip
 		rewrite = true
 	}
+	if !relaySwitchNamed && strings.TrimSpace(cfg.Network.APIRelay) != "" {
+		cfg.Network.APIRelayEnabled = true
+	}
 	cfg.Network.UpstreamProxy = CleanUpstreamProxy(cfg.Network.UpstreamProxy)
 	if cfg.Accounts.Order == nil {
 		cfg.Accounts.Order = []AccountRef{}
@@ -648,6 +684,9 @@ func Load(path string) (cfg Config, created bool, err error) {
 	}
 	if cfg.Routing.Block == nil {
 		cfg.Routing.Block = []string{}
+	}
+	if cfg.Routing.WarpServices == nil {
+		cfg.Routing.WarpServices = []string{}
 	}
 	cfg.Tun.Programs = CleanTunPrograms(cfg.Tun.Programs)
 	// Version 1 added the region's preset rules by itself; they are in

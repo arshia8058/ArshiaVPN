@@ -170,6 +170,9 @@ func (d *Daemon) connectWithWarp(ctx context.Context, connect func() (*proxy.Con
 	// directly again while WARP carried the connections (watchDirect), this
 	// is a try: WARP starts at once.
 	again := d.directAgain.Swap(nil)
+	if !evasion.OperatorTacticsEnabled() {
+		again = nil // remembered under the tactics, before they were turned off
+	}
 	headStart := warpHeadStartFor(again != nil && *again == op.key, op.country)
 	var prewarm atomic.Bool
 	timer := time.AfterFunc(headStart, func() {
@@ -335,6 +338,13 @@ type operatorCache struct {
 // alone) when it names none.
 func (d *Daemon) operator(ctx context.Context) netOperator {
 	local := netstate.RouteIdentity()
+	if !d.config().Network.WarpOperatorTacticsEnabled {
+		// network.warp_operator_tactics_enabled off: no operator is looked
+		// up (no request leaves for it) and none is remembered; the local
+		// network's own description is the key, and the memory it would
+		// key into is gated off in evasion anyway.
+		return netOperator{key: local}
+	}
 	d.operatorCache.mu.Lock()
 	if d.operatorCache.local == local && d.operatorCache.op.key != "" {
 		op := d.operatorCache.op
@@ -371,6 +381,9 @@ func (d *Daemon) forgetOperator() {
 // currentOperator is this network's operator as found, zero before any
 // lookup.
 func (d *Daemon) currentOperator() netOperator {
+	if !d.config().Network.WarpOperatorTacticsEnabled {
+		return netOperator{}
+	}
 	d.operatorCache.mu.Lock()
 	defer d.operatorCache.mu.Unlock()
 	if d.operatorCache.local != netstate.RouteIdentity() {
@@ -410,7 +423,7 @@ func fetchDirect(ctx context.Context, url string) ([]byte, error) {
 func (s *dashboardServer) handleWarp(w http.ResponseWriter, r *http.Request) {
 	n := s.d.config().Network
 	info := warp.Default.Info()
-	if s.d.currentOperator().key == "" && warpWanted(n) {
+	if s.d.currentOperator().key == "" && warpWanted(n) && n.WarpOperatorTacticsEnabled {
 		go s.d.operator(context.Background()) // for the next look
 	}
 	op := s.d.currentOperator()
@@ -734,6 +747,11 @@ func (d *Daemon) startWarp(ctx context.Context) (string, error) {
 	// itself when it has to.
 	d.stopWarpProvision()
 	key := d.operator(ctx).key
+	if !d.config().Network.WarpOperatorTacticsEnabled {
+		// Plain engine: no operator key, so no kept gateways, way or
+		// server name is read for it, and none is kept (warpReady).
+		key = ""
+	}
 	d.warpKey.Store(&key)
 	way := evasion.NetworkMemory().Start(warpDir, key)
 	return warp.Default.StartWith(warpDir, key, way)

@@ -1,10 +1,31 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 — 2026-12-24
 
 Android-only parity with upstream Arman VPN 1.0.24 and its data-race fix
-(PR #188, 2026-12-22), merged into ArshiaVPN's own UI and policies. No
-version bump or release yet.
+(PR #188, 2026-12-22), merged into ArshiaVPN's own UI and policies.
+Everything below passes the automated tests in CI (core go vet/test,
+flutter analyze/test, signed APK builds); the new features have not yet
+been tested on a real phone.
+
+- **en:** Everything that helps on a filtering network is optional and
+  changeable in Settings › Advanced engine settings: the personal and
+  shared relays (both off by default; the shared relay is still a no-op
+  in this build, see below), the spare Mozilla/Fastly and Guardian
+  addresses (on by default), the per-operator WARP gateway tactics and
+  network memory (on by default), the WARP backup, TLS fragmentation,
+  the upstream proxy, the advanced WARP fields, and Apps through WARP
+  (Telegram/Instagram/WhatsApp/YouTube, now off by default for new
+  installs; existing choices are kept).
+- **fa:** همه‌ی ابزارهای عبور از محدودیت اختیاری و از «تنظیمات › تنظیمات
+  پیشرفته‌ی موتور» قابل تغییرند: رله‌ی شخصی و اشتراکی (هر دو پیش‌فرض
+  خاموش؛ رله‌ی اشتراکی در این نسخه همچنان بدون رله‌ی خود ArshiaVPN کاری
+  نمی‌کند)، آدرس‌های جایگزین سرورهای موزیلا و Guardian (پیش‌فرض روشن)،
+  تاکتیک گیت‌وی بر اساس اپراتور و حافظه‌ی شبکه‌ی WARP (پیش‌فرض روشن)،
+  پشتیبان WARP، فرگمنت TLS، پروکسی بالادستی، فیلدهای پیشرفته‌ی WARP و
+  «برنامه‌ها از راه WARP» (تلگرام/اینستاگرام/واتس‌اپ/یوتیوب، برای نصب
+  تازه پیش‌فرض خاموش؛ انتخاب‌های قبلی می‌مانند). تست‌های خودکار CI
+  پاس شده‌اند ولی قابلیت‌های جدید هنوز روی گوشی واقعی تست نشده‌اند.
 
 - **en:** Advanced WARP settings: endpoint, SNI (with the core's
   suggestions), fragment way, gateway scan mode, TLS fingerprint,

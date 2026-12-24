@@ -116,3 +116,25 @@ func saveLastConn(t *testing.T, dir, peer string) {
 		t.Fatal(err)
 	}
 }
+
+// network.warp_operator_tactics_enabled off: the gateways kept for the
+// operator are not checked before the engine starts (no handshake is
+// made for them, and none is handed over).
+func TestCheckGatewaysOffWithOperatorTactics(t *testing.T) {
+	dir := t.TempDir()
+	evasion.SetOperatorTacticsEnabled(true)
+	t.Cleanup(func() { evasion.SetOperatorTacticsEnabled(true) })
+	memory := evasion.NetworkMemory()
+	saveLastConn(t, dir, "10.0.0.1:443")
+	memory.Ready(dir, "AS58224", "")
+	var sni atomic.Value
+	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni)
+	e := &Engine{}
+	network := "AS58224"
+	e.network.Store(&network)
+	evasion.SetOperatorTacticsEnabled(false)
+	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "plain"}, "")
+	if sni.Load() != nil {
+		t.Fatalf("off: a gateway was checked with %q", sni.Load())
+	}
+}

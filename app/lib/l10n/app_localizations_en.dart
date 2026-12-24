@@ -1096,7 +1096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Use the app\'s shared relays if Mozilla blocks your region. An enabled personal relay takes priority.';
+      'No shared relay is provided with the app yet, so turning this on alone does nothing. Use a personal relay below instead.';
 
   @override
   String get personalRelay => 'Personal relay';
@@ -1110,6 +1110,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Your own Cloudflare Worker, or relay.php on your own host.\nUsed only when Mozilla doesn\'t answer directly: the sign-in, accounts, and server list go through it, not the VPN traffic.';
+
+  @override
+  String get evasionAddresses => 'Alternate server addresses';
+
+  @override
+  String get evasionAddressesHint =>
+      'If the usual Mozilla server and Guardian addresses are blocked, the app also tries alternate addresses. Turn this off to use only the usual addresses.';
 
   @override
   String get upstreamProxy => 'Upstream proxy';
@@ -2065,6 +2072,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP settings';
+
+  @override
+  String get warpOperatorTactics => 'Operator gateway tactics';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'Chooses WARP gateways based on your network operator and remembers what worked on this network. Turn this off to use the standard gateway choice without that memory.';
 
   @override
   String get warpSni => 'SNI';

@@ -158,3 +158,25 @@ func TestSNINames(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// network.warp_operator_tactics_enabled off: the server name that worked
+// on the operator is neither read nor kept; the manifest's and the way's
+// own names still are.
+func TestRememberedSNIOffWithOperatorTactics(t *testing.T) {
+	dir := t.TempDir()
+	evasion.SetOperatorTacticsEnabled(true)
+	t.Cleanup(func() { evasion.SetOperatorTacticsEnabled(true) })
+	rememberSNI(dir, "AS58224", "kept.example")
+	if got := rememberedSNI(dir, "AS58224"); got != "kept.example" {
+		t.Fatalf("on: %q", got)
+	}
+	evasion.SetOperatorTacticsEnabled(false)
+	if got := rememberedSNI(dir, "AS58224"); got != "" {
+		t.Fatalf("off: the kept name was read: %q", got)
+	}
+	rememberSNI(dir, "AS58224", "other.example")
+	evasion.SetOperatorTacticsEnabled(true)
+	if got := rememberedSNI(dir, "AS58224"); got != "kept.example" {
+		t.Fatalf("back on: %q, want what was kept before", got)
+	}
+}

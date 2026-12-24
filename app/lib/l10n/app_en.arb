@@ -667,11 +667,19 @@
   "tlsFragmentOffHint": "Normal TLS connection",
   "sectionBypass": "If Mozilla is blocked",
   "sharedRelay": "Shared relay",
-  "sharedRelayHint": "Use the app's shared relays if Mozilla blocks your region. An enabled personal relay takes priority.",
+  "sharedRelayHint": "No shared relay is provided with the app yet, so turning this on alone does nothing. Use a personal relay below instead.",
   "personalRelay": "Personal relay",
   "apiRelay": "Relay server",
   "apiRelayUse": "Use the relay server",
   "apiRelayHint": "Your own Cloudflare Worker, or relay.php on your own host.\nUsed only when Mozilla doesn't answer directly: the sign-in, accounts, and server list go through it, not the VPN traffic.",
+  "evasionAddresses": "Alternate server addresses",
+  "@evasionAddresses": {
+    "description": "Relay settings: alternate Mozilla server and Guardian addresses (network.evasion_addresses_enabled)."
+  },
+  "evasionAddressesHint": "If the usual Mozilla server and Guardian addresses are blocked, the app also tries alternate addresses. Turn this off to use only the usual addresses.",
+  "@evasionAddressesHint": {
+    "description": "What the alternate addresses do, and what turning them off means."
+  },
   "upstreamProxy": "Upstream proxy",
   "upstreamProxyOn": "Upstream proxy is on",
   "upstreamProxyAddress": "Proxy address",
@@ -1293,6 +1301,14 @@
     "description": "Warning dialog button that turns WARP-only on."
   },
   "warpAdvanced": "WARP settings",
+  "warpOperatorTactics": "Operator gateway tactics",
+  "@warpOperatorTactics": {
+    "description": "WARP settings: gateway choice by network operator, with network memory (network.warp_operator_tactics_enabled)."
+  },
+  "warpOperatorTacticsHint": "Chooses WARP gateways based on your network operator and remembers what worked on this network. Turn this off to use the standard gateway choice without that memory.",
+  "@warpOperatorTacticsHint": {
+    "description": "What the operator tactics do, and what turning them off means."
+  },
   "warpSni": "SNI",
   "warpSniInvalid": "Enter a domain such as chatgpt.com",
   "warpEndpoint": "Endpoint",

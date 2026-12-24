@@ -1092,7 +1092,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Mozilla আপনার অঞ্চল ব্লক করলে অ্যাপের শেয়ার করা রিলে ব্যবহার করুন। চালু থাকা ব্যক্তিগত রিলে অগ্রাধিকার পায়।';
+      'অ্যাপের সঙ্গে এখনো কোনো শেয়ার করা রিলে দেওয়া হয়নি, তাই শুধু এটি চালু করলে কিছুই হবে না। বরং নিচের ব্যক্তিগত রিলে ব্যবহার করুন।';
 
   @override
   String get personalRelay => 'ব্যক্তিগত রিলে';
@@ -1106,6 +1106,13 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'আপনার নিজের Cloudflare Worker, অথবা আপনার হোস্টে relay.php।\nশুধু Mozilla সরাসরি উত্তর না দিলে ব্যবহৃত হয়: সাইন-ইন, অ্যাকাউন্ট ও সার্ভার তালিকা এর মধ্য দিয়ে যায়, VPN ট্রাফিক নয়।';
+
+  @override
+  String get evasionAddresses => 'বিকল্প সার্ভার ঠিকানা';
+
+  @override
+  String get evasionAddressesHint =>
+      'সাধারণ Mozilla সার্ভার ও Guardian ঠিকানা ব্লক হলে অ্যাপ বিকল্প ঠিকানাও চেষ্টা করে। শুধু সাধারণ ঠিকানা ব্যবহার করতে এটি বন্ধ করুন।';
 
   @override
   String get upstreamProxy => 'আপস্ট্রিম প্রক্সি';
@@ -2054,6 +2061,13 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP সেটিংস';
+
+  @override
+  String get warpOperatorTactics => 'অপারেটর গেটওয়ে কৌশল';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'আপনার নেটওয়ার্ক অপারেটর অনুযায়ী WARP গেটওয়ে বেছে নেয় এবং এই নেটওয়ার্কে যা কাজ করেছে তা মনে রাখে। সেই স্মৃতি ছাড়া সাধারণ গেটওয়ে বাছাই ব্যবহার করতে এটি বন্ধ করুন।';
 
   @override
   String get warpSni => 'SNI';

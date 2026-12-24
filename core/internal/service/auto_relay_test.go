@@ -30,6 +30,8 @@ func TestAutomaticRelayKeepsCustomControlPlaneIsolated(t *testing.T) {
 		t.Run(map[bool]string{true: "fixture-before-config", false: "fixture-after-config"}[before], func(t *testing.T) {
 			previous, previousRelay := controlplane.Transport(), apiRelayTransport
 			t.Cleanup(func() {
+				evasion.SetAddressesEnabled(true)
+				evasion.SetOperatorTacticsEnabled(true)
 				guardian.SetRegionRecovery(nil)
 				controlplane.SetTransport(previous)
 				apiRelayTransport = previousRelay

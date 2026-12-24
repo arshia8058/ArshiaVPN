@@ -1093,7 +1093,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Mozilla bölgenizi engellerse uygulamanın paylaşılan aktarıcılarını kullanın. Etkin kişisel aktarıcı önceliklidir.';
+      'Uygulamayla henüz paylaşılan bir aktarıcı verilmiyor, bu yüzden bunu tek başına açmak hiçbir şey yapmaz. Bunun yerine aşağıdaki kişisel aktarıcıyı kullanın.';
 
   @override
   String get personalRelay => 'Kişisel aktarıcı';
@@ -1107,6 +1107,13 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Kendi Cloudflare Worker\'ınız veya kendi barındırmanızdaki relay.php.\nYalnızca Mozilla doğrudan yanıt vermediğinde kullanılır: ondan giriş, hesaplar ve sunucu listesi geçer, VPN trafiği geçmez.';
+
+  @override
+  String get evasionAddresses => 'Alternatif sunucu adresleri';
+
+  @override
+  String get evasionAddressesHint =>
+      'Olağan Mozilla sunucusu ve Guardian adresleri engellenirse uygulama alternatif adresleri de dener. Yalnızca olağan adresleri kullanmak için bunu kapatın.';
 
   @override
   String get upstreamProxy => 'Üst proxy';
@@ -2060,6 +2067,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP ayarları';
+
+  @override
+  String get warpOperatorTactics => 'Operatör ağ geçidi taktiği';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'WARP ağ geçitlerini ağ operatörünüze göre seçer ve bu ağda neyin işe yaradığını hatırlar. Bu bellek olmadan standart ağ geçidi seçimini kullanmak için bunu kapatın.';
 
   @override
   String get warpSni => 'SNI';

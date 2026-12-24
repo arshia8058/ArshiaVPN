@@ -81,7 +81,13 @@ func TestRelayEnabledByDefault(t *testing.T) {
 	}
 }
 
+// Both relays are off by default and in a file that does not name the
+// shared switch; a shared relay explicitly turned on stays on, and stays
+// independent of the personal relay's switch.
 func TestSharedRelayDefaultDoesNotInheritDisabledPersonalRelay(t *testing.T) {
+	if d := Default().Network; d.APIRelayEnabled || d.SharedRelayEnabled {
+		t.Fatalf("relays on by default: %+v", d)
+	}
 	path := filepath.Join(t.TempDir(), FileName)
 	if err := os.WriteFile(path, []byte(`{"network":{"api_relay_enabled":false,"api_relay":"https://personal.example/"}}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -90,8 +96,18 @@ func TestSharedRelayDefaultDoesNotInheritDisabledPersonalRelay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if cfg.Network.APIRelayEnabled || cfg.Network.SharedRelayEnabled || cfg.Network.SharedRelayInUse() {
+		t.Fatal("a file without the shared switch must load with the shared relay off")
+	}
+	if err := os.WriteFile(path, []byte(`{"network":{"api_relay_enabled":false,"api_relay":"https://personal.example/","shared_relay_enabled":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err = Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if cfg.Network.APIRelayEnabled || !cfg.Network.SharedRelayInUse() {
-		t.Fatal("an old disabled personal relay disabled the new shared relay default")
+		t.Fatal("an explicitly enabled shared relay was not kept, or the disabled personal relay blocked it")
 	}
 	cfg.Network.SharedRelayEnabled = false
 	if err := Save(path, cfg); err != nil {
@@ -577,7 +593,8 @@ func TestIPVersionDefaultsToAuto(t *testing.T) {
 }
 
 // The WARP list of before the services keeps the user's own rules alone;
-// the services are all on in a file without them.
+// no service is on in a file without them, and a file that names services
+// keeps exactly those.
 func TestWarpRulesFromEarlierDefaults(t *testing.T) {
 	for _, c := range []struct {
 		name  string
@@ -600,9 +617,26 @@ func TestWarpRulesFromEarlierDefaults(t *testing.T) {
 		if !slices.Equal(cfg.Routing.Warp, c.want) {
 			t.Errorf("%s: %v", c.name, cfg.Routing.Warp)
 		}
-		if !slices.Equal(cfg.Routing.WarpServices, DefaultWarpServices) {
-			t.Errorf("%s: services %v", c.name, cfg.Routing.WarpServices)
+		if cfg.Routing.WarpServices == nil || len(cfg.Routing.WarpServices) != 0 {
+			t.Errorf("%s: services %v, want none by default", c.name, cfg.Routing.WarpServices)
 		}
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"routing": {"warp_services": ["telegram", "youtube"]}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(cfg.Routing.WarpServices, []string{"telegram", "youtube"}) {
+		t.Errorf("named services not kept: %v", cfg.Routing.WarpServices)
+	}
+	if err := os.WriteFile(path, []byte(`{"routing": {"warp_services": null}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, _, err = Load(path); err != nil || cfg.Routing.WarpServices == nil || len(cfg.Routing.WarpServices) != 0 {
+		t.Errorf("null services: %v %v", cfg.Routing.WarpServices, err)
 	}
 }
 
@@ -614,8 +648,11 @@ func TestWarpServices(t *testing.T) {
 	if got := r.WarpRules(); !slices.Equal(got, want) {
 		t.Fatalf("%v", got)
 	}
-	if !slices.Equal(slices.Sorted(maps.Keys(WarpServiceRules)), slices.Sorted(slices.Values(DefaultWarpServices))) {
-		t.Fatalf("defaults %v", DefaultWarpServices)
+	if !slices.Equal(slices.Sorted(maps.Keys(WarpServiceRules)), []string{"instagram", "telegram", "whatsapp", "youtube"}) {
+		t.Fatalf("services %v", maps.Keys(WarpServiceRules))
+	}
+	if got := Default().Routing.WarpServices; got == nil || len(got) != 0 {
+		t.Fatalf("services on by default: %v", got)
 	}
 	for name, rules := range WarpServiceRules {
 		if err := routing.Validate(rules); err != nil {
@@ -651,7 +688,11 @@ func TestResetConnection(t *testing.T) {
 	cfg.Proxy.Transport = "h3"
 	cfg.Proxy.IPVersion = "ipv6"
 	cfg.Network.HelloSplit = "record"
-	cfg.Network.SharedRelayEnabled = false
+	cfg.Network.SharedRelayEnabled = true
+	cfg.Network.EvasionAddressesEnabled = false
+	cfg.Network.WarpOperatorTacticsEnabled = false
+	cfg.Routing.WarpServices = []string{"telegram", "youtube"}
+	cfg.Routing.WarpOtherPorts = false
 	cfg.Network.APIRelay = "https://relay.example/"
 	cfg.Network.APIRelayEnabled = true
 	cfg.Network.UpstreamProxy = "127.0.0.1:2080"
@@ -675,7 +716,8 @@ func TestResetConnection(t *testing.T) {
 	if got.Proxy.Transport != "h2" || got.Proxy.IPVersion != "auto" {
 		t.Fatalf("proxy: %+v", got.Proxy)
 	}
-	if got.Network.HelloSplit != def.Network.HelloSplit || !got.Network.SharedRelayEnabled ||
+	if got.Network.HelloSplit != def.Network.HelloSplit || got.Network.SharedRelayEnabled ||
+		!got.Network.EvasionAddressesEnabled || !got.Network.WarpOperatorTacticsEnabled ||
 		!got.Network.WarpEnabled || got.Network.WarpAlways || got.Network.Edge != "" ||
 		got.Network.WarpSNI != "" || got.Network.WarpIP != "" || got.Network.WarpEndpoint != "" || got.Network.WarpWay != "" ||
 		got.Network.WarpScan != "" || got.Network.WarpMTU != 0 || got.Network.WarpFingerprint != "" {
@@ -695,6 +737,9 @@ func TestResetConnection(t *testing.T) {
 	if src := routing.RegionSource("ru"); got.Routing.GeoSiteURL != src.GeoSiteURL || got.Routing.GeoIPURL != src.GeoIPURL ||
 		got.Routing.UpdateInterval != def.Routing.UpdateInterval {
 		t.Fatalf("the lists: %+v", got.Routing)
+	}
+	if len(got.Routing.WarpServices) != 0 || !got.Routing.WarpOtherPorts {
+		t.Fatalf("warp routing after reset: %+v", got.Routing)
 	}
 	if err := got.Validate(); err != nil {
 		t.Fatal(err)
@@ -734,5 +779,56 @@ func TestWarpOtherPortsDefault(t *testing.T) {
 	}
 	if !cfg.Routing.WarpOtherPorts {
 		t.Fatalf("%+v", cfg.Routing)
+	}
+}
+
+// The anti-filter switches are on by default and in a file from before
+// they existed; explicitly off stays off. The relays and the WARP
+// services are the other way: off/none unless the file turns them on,
+// except a personal relay address from before its switch (above).
+func TestAntiFilterSwitchDefaultsAndOldFiles(t *testing.T) {
+	d := Default()
+	if !d.Network.EvasionAddressesEnabled || !d.Network.WarpOperatorTacticsEnabled {
+		t.Fatalf("anti-filter switches off by default: %+v", d.Network)
+	}
+	if d.Network.APIRelayEnabled || d.Network.SharedRelayEnabled || len(d.Routing.WarpServices) != 0 {
+		t.Fatalf("relays or WARP services on by default: %+v %+v", d.Network, d.Routing.WarpServices)
+	}
+	for _, tc := range []struct {
+		name, body            string
+		evasion, tactics      bool
+		apiRelay, sharedRelay bool
+		services              []string
+	}{
+		{"old file, none of the fields", `{"proxy":{"country":"DE"}}`, true, true, false, false, []string{}},
+		{"explicitly off", `{"network":{"evasion_addresses_enabled":false,"warp_operator_tactics_enabled":false}}`, false, false, false, false, []string{}},
+		{"explicitly on", `{"network":{"evasion_addresses_enabled":true,"warp_operator_tactics_enabled":true,"api_relay_enabled":true,"api_relay":"https://relay.example/","shared_relay_enabled":true},"routing":{"warp_services":["telegram"]}}`,
+			true, true, true, true, []string{"telegram"}},
+		{"relay address, switch explicitly off", `{"network":{"api_relay":"https://relay.example/","api_relay_enabled":false}}`, true, true, false, false, []string{}},
+		{"relay address, no switch", `{"network":{"api_relay":"https://relay.example/"}}`, true, true, true, false, []string{}},
+		{"no relay address, no switch", `{"network":{}}`, true, true, false, false, []string{}},
+	} {
+		path := filepath.Join(t.TempDir(), FileName)
+		if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, _, err := Load(path)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		n := cfg.Network
+		if n.EvasionAddressesEnabled != tc.evasion || n.WarpOperatorTacticsEnabled != tc.tactics ||
+			n.APIRelayEnabled != tc.apiRelay || n.SharedRelayEnabled != tc.sharedRelay ||
+			!slices.Equal(cfg.Routing.WarpServices, tc.services) {
+			t.Errorf("%s: %+v services %v", tc.name, n, cfg.Routing.WarpServices)
+		}
+		// A save and reload keeps every switch as it loaded.
+		if err := Save(path, cfg); err != nil {
+			t.Fatal(err)
+		}
+		again, _, err := Load(path)
+		if err != nil || again.Network != n || !slices.Equal(again.Routing.WarpServices, tc.services) {
+			t.Errorf("%s after save: %v %+v", tc.name, err, again.Network)
+		}
 	}
 }

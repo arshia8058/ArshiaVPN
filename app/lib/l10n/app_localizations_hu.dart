@@ -1100,7 +1100,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Az alkalmazás megosztott átjátszóinak használata, ha a Mozilla blokkolja a régiót. Az engedélyezett saját átjátszó elsőbbséget élvez.';
+      'Az alkalmazáshoz még nem tartozik megosztott átjátszó, így ennek önmagában való bekapcsolása semmit sem tesz. Használja helyette az alábbi saját átjátszót.';
 
   @override
   String get personalRelay => 'Saját átjátszó';
@@ -1114,6 +1114,13 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Saját Cloudflare Worker, vagy relay.php a saját tárhelyén.\nCsak akkor használatos, ha a Mozilla közvetlenül nem válaszol: a bejelentkezés, a fiókok és a szerverlista megy rajta keresztül, a VPN-forgalom nem.';
+
+  @override
+  String get evasionAddresses => 'Alternatív szervercímek';
+
+  @override
+  String get evasionAddressesHint =>
+      'Ha a szokásos Mozilla-szerver- és Guardian-címek blokkolva vannak, az alkalmazás alternatív címeket is kipróbál. Kapcsolja ki, ha csak a szokásos címeket szeretné használni.';
 
   @override
   String get upstreamProxy => 'Felsőbb szintű proxy';
@@ -2073,6 +2080,13 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP-beállítások';
+
+  @override
+  String get warpOperatorTactics => 'Szolgáltatói átjáró taktikája';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'A hálózati szolgáltatója alapján választ WARP-átjárókat, és megjegyzi, mi működött ezen a hálózaton. Kapcsolja ki, ha e memória nélkül, a szokásos átjáróválasztást szeretné használni.';
 
   @override
   String get warpSni => 'SNI';

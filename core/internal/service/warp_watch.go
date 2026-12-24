@@ -178,7 +178,12 @@ const directCheckWait = 8 * time.Second
 // while WARP carries the connections on the network key and it does not
 // change; one watch at a time.
 func (d *Daemon) watchDirect(key string) {
-	if key == "" || !d.directWatch.CompareAndSwap(false, true) {
+	if key == "" || !d.config().Network.WarpOperatorTacticsEnabled {
+		// The watch exists to forget a network's strikes; with the
+		// operator tactics off there are none to forget.
+		return
+	}
+	if !d.directWatch.CompareAndSwap(false, true) {
 		return
 	}
 	change := d.networkChanges.Load()

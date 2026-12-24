@@ -126,6 +126,11 @@ func SetSpareEdges(ips []string) {
 }
 
 func spares() []netip.Addr {
+	if !evasion.AddressesEnabled() {
+		// network.evasion_addresses_enabled off: not the profile's spares,
+		// and not the ones this device found by scanning for them either.
+		return nil
+	}
 	if p := spareEdges.Load(); p != nil {
 		return *p
 	}
@@ -302,6 +307,9 @@ var stalledEdges sync.Map
 // sessionEdge is the address a new session of proxyHost's is on: the spare
 // that answered last, or an invalid one for the server's own address.
 func sessionEdge(proxyHost string) netip.Addr {
+	if !evasion.AddressesEnabled() {
+		return netip.Addr{}
+	}
 	host, _, err := net.SplitHostPort(proxyHost)
 	if err != nil {
 		return netip.Addr{}

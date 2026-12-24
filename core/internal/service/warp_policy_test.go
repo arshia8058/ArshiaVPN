@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
 	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
 )
 
@@ -20,7 +21,7 @@ func TestWarpExitOnlyForChosenTraffic(t *testing.T) {
 		t.Fatal("network.warp_only must be ignored: WARP alone is not a location")
 	}
 	routing := config.Routing{
-		WarpServices:   config.DefaultWarpServices,
+		WarpServices:   []string{"telegram", "instagram", "whatsapp", "youtube"},
 		Warp:           []string{"domain:example.com"},
 		WarpOtherPorts: true,
 	}
@@ -60,5 +61,45 @@ func TestProxyOffDropsWarp(t *testing.T) {
 	}
 	if warpActive.Load() {
 		t.Fatal("WARP still carries the connections after the proxy was turned off")
+	}
+}
+
+// The anti-filter switches are applied wherever the network settings are
+// (configureAPIRelay: startup and every settings save), so turning one
+// off takes effect without restarting the app; with the operator tactics
+// off, no operator is looked up for the WARP page or a connection.
+func TestConfigureAPIRelayAppliesAntiFilterSwitches(t *testing.T) {
+	t.Cleanup(func() {
+		evasion.SetAddressesEnabled(true)
+		evasion.SetOperatorTacticsEnabled(true)
+	})
+	n := config.Default().Network
+	n.EvasionAddressesEnabled = false
+	n.WarpOperatorTacticsEnabled = false
+	if err := configureAPIRelay(n); err != nil {
+		t.Fatal(err)
+	}
+	if evasion.AddressesEnabled() || evasion.OperatorTacticsEnabled() {
+		t.Fatal("the switches were not applied")
+	}
+	if len(evasion.ServerAddresses().Spares) != 0 || evasion.GuardianAlternateAddress() != "" {
+		t.Fatal("alternate addresses are still offered")
+	}
+	d := newTestDaemon(t)
+	d.cfg.Network.WarpOperatorTacticsEnabled = false
+	if op := d.operator(context.Background()); op.name != "" || op.country != "" {
+		t.Fatalf("an operator was looked up with the tactics off: %+v", op)
+	}
+	if op := d.currentOperator(); op.key != "" {
+		t.Fatalf("a cached operator is shown with the tactics off: %+v", op)
+	}
+	n.EvasionAddressesEnabled = true
+	n.WarpOperatorTacticsEnabled = true
+	if err := configureAPIRelay(n); err != nil {
+		t.Fatal(err)
+	}
+	if !evasion.AddressesEnabled() || !evasion.OperatorTacticsEnabled() ||
+		len(evasion.ServerAddresses().Spares) == 0 {
+		t.Fatal("turning them back on did not apply")
 	}
 }

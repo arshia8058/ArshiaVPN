@@ -1098,7 +1098,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Использовать общие ретрансляторы приложения, если Mozilla блокирует ваш регион. Включённый личный ретранслятор имеет приоритет.';
+      'Общий ретранслятор пока не поставляется с приложением, поэтому включение только этого ничего не даёт. Вместо этого используйте личный ретранслятор ниже.';
 
   @override
   String get personalRelay => 'Личный ретранслятор';
@@ -1112,6 +1112,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Ваш собственный Cloudflare Worker или relay.php на вашем хостинге.\nИспользуется, только когда Mozilla не отвечает напрямую: через него идут вход, аккаунты и список серверов, а не трафик VPN.';
+
+  @override
+  String get evasionAddresses => 'Альтернативные адреса серверов';
+
+  @override
+  String get evasionAddressesHint =>
+      'Если обычные адреса сервера Mozilla и Guardian заблокированы, приложение также пробует альтернативные адреса. Отключите это, чтобы использовать только обычные адреса.';
 
   @override
   String get upstreamProxy => 'Вышестоящий прокси';
@@ -2070,6 +2077,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'Настройки WARP';
+
+  @override
+  String get warpOperatorTactics => 'Тактика шлюза оператора';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'Выбирает шлюзы WARP по вашему сетевому оператору и запоминает, что работало в этой сети. Отключите это, чтобы использовать стандартный выбор шлюза без этой памяти.';
 
   @override
   String get warpSni => 'SNI';

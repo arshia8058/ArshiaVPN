@@ -1092,7 +1092,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'استخدم خوادم الترحيل المشتركة إذا حظرت موزيلا منطقتك. لخادم الترحيل الشخصي المفعّل الأولوية.';
+      'لا يتوفر بعد ترحيل مشترك مع التطبيق، لذا فإن تشغيل هذا وحده لا يفعل شيئا. استخدم الترحيل الشخصي بالأسفل بدلا من ذلك.';
 
   @override
   String get personalRelay => 'الترحيل الشخصي';
@@ -1106,6 +1106,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Cloudflare Worker الخاص بك، أو relay.php على استضافتك.\nيُستخدم فقط عندما لا تجيب Mozilla مباشرة: يمر عبره تسجيل الدخول والحسابات وقائمة الخوادم، لا حركة VPN.';
+
+  @override
+  String get evasionAddresses => 'عناوين خادم بديلة';
+
+  @override
+  String get evasionAddressesHint =>
+      'إذا حُظرت عناوين خادم Mozilla وGuardian المعتادة، يجرب التطبيق أيضا عناوين بديلة. أوقف هذا لاستخدام العناوين المعتادة فقط.';
 
   @override
   String get upstreamProxy => 'بروكسي المنبع';
@@ -2067,6 +2074,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'إعدادات WARP';
+
+  @override
+  String get warpOperatorTactics => 'أساليب بوابة المشغل';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'يختار بوابات WARP بناء على مشغل شبكتك ويتذكر ما نجح على هذه الشبكة. أوقف هذا لاستخدام اختيار البوابة القياسي دون تلك الذاكرة.';
 
   @override
   String get warpSni => 'SNI';

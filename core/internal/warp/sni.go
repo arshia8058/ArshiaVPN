@@ -165,8 +165,9 @@ func listedSNI(ctx context.Context, dir string) []string {
 }
 
 // rememberSNI keeps name as the one that worked on the network's operator.
+// Nothing is kept while network.warp_operator_tactics_enabled is off.
 func rememberSNI(dir, network, name string) {
-	if network == "" || name == "" {
+	if network == "" || name == "" || !evasion.OperatorTacticsEnabled() {
 		return
 	}
 	sniMu.Lock()
@@ -186,7 +187,7 @@ func rememberSNI(dir, network, name string) {
 }
 
 func rememberedSNI(dir, network string) string {
-	if network == "" {
+	if network == "" || !evasion.OperatorTacticsEnabled() {
 		return ""
 	}
 	sniMu.Lock()

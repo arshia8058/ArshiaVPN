@@ -1094,7 +1094,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sharedRelayHint =>
-      'Gunakan relai bersama aplikasi jika Mozilla memblokir wilayah Anda. Relai pribadi yang aktif diprioritaskan.';
+      'Belum ada relai bersama yang disertakan dengan aplikasi, jadi mengaktifkan ini saja tidak melakukan apa-apa. Gunakan relai pribadi di bawah sebagai gantinya.';
 
   @override
   String get personalRelay => 'Relai pribadi';
@@ -1108,6 +1108,13 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get apiRelayHint =>
       'Cloudflare Worker milik Anda, atau relay.php di hosting Anda sendiri.\nHanya dipakai saat Mozilla tidak menjawab langsung: proses masuk, akun, dan daftar server melewatinya, bukan lalu lintas VPN.';
+
+  @override
+  String get evasionAddresses => 'Alamat server alternatif';
+
+  @override
+  String get evasionAddressesHint =>
+      'Jika alamat server Mozilla dan Guardian yang biasa diblokir, aplikasi juga mencoba alamat alternatif. Matikan ini untuk hanya menggunakan alamat yang biasa.';
 
   @override
   String get upstreamProxy => 'Proxy upstream';
@@ -2058,6 +2065,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'Pengaturan WARP';
+
+  @override
+  String get warpOperatorTactics => 'Taktik gateway operator';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      'Memilih gateway WARP berdasarkan operator jaringan Anda dan mengingat apa yang berhasil di jaringan ini. Matikan ini untuk menggunakan pilihan gateway standar tanpa ingatan itu.';
 
   @override
   String get warpSni => 'SNI';

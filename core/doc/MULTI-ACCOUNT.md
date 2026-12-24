@@ -62,8 +62,10 @@ Files are written atomically with owner-only permissions on POSIX systems. On Wi
 | `dashboard.enabled` / `listen` | `true` / `127.0.0.1:10820` | Web dashboard; `enabled` can only be changed in the file |
 | `dashboard.username` / `password_hash` | empty | Dashboard login; set from Settings or `-panel` (bcrypt hash) |
 | `network.api_relay` | empty | The user's own relay (an `https://` URL; a Cloudflare Worker or a PHP file, [docs/relay](../../docs/relay)) for the FxA, Guardian, Remote Settings, geo-file, and flag requests; see [OPERATOR.md](OPERATOR.md#guardian-returns-http-451-region_unavailable) |
-| `network.api_relay_enabled` | `true` | Enables only the personal relay; off preserves its address and does not disable shared relays |
-| `network.shared_relay_enabled` | `true` | Shared Guardian relay recovery after HTTP 451, independent of the personal switch. An enabled personal relay takes priority; a disabled saved personal address does not block shared recovery |
+| `network.api_relay_enabled` | `false` | Enables only the personal relay; off preserves its address and does not disable shared relays. A config from before the switch, with an address and no switch, keeps its relay in use |
+| `network.evasion_addresses_enabled` | `true` | The other addresses of Mozilla's and Guardian's servers (and the spare edges found by scanning for them) when a server's own address does not answer; off, only the addresses the names resolve to (a hand-set `network.edge` still applies) |
+| `network.warp_operator_tactics_enabled` | `true` | What is kept per network operator for WARP (its strikes, gateways, and the way and server name that worked there, checked before the engine starts); off, no operator is looked up and no network memory is read or written, and the ways go in their default order or `network.warp_way`'s |
+| `network.shared_relay_enabled` | `false` | Shared Guardian relay recovery after HTTP 451, independent of the personal switch. An enabled personal relay takes priority; a disabled saved personal address does not block shared recovery |
 | `network.api_relay_ech` | `on` | Encrypted Client Hello to the relay, so the network does not see its name: `on` (or empty: with ECH when the relay's name has a key, otherwise without), `require` (no request without ECH), or `off`. A relay on Cloudflare takes it; see [OPERATOR.md](OPERATOR.md#hiding-the-relays-name-ech) |
 | `network.warp_enabled` | `true` | WARP when Mozilla does not answer directly ([OPERATOR.md](OPERATOR.md#warp-cloudflare)); needs the engine beside the core and no upstream proxy on |
 | `network.warp_always` | `false` | With `warp_enabled`: Mozilla through WARP from the start, never directly |
@@ -90,7 +92,7 @@ Files are written atomically with owner-only permissions on POSIX systems. On Wi
 | `routing.region` | `ir` | `ir`, `cn`, `ru`, `af`, `tr`, `id`, `br`, or `""` (none): its preset Direct rules, plus `geoip:private`, are written into `routing.direct`; another region swaps them |
 | `routing.direct` / `block` | Iran's presets / empty | Rules, editable: geosite:TAG, geoip:TAG, ext:FILE:TAG, domain:, full:, keyword:, regexp:, IP, CIDR |
 | `routing.proxy` | empty | Rules for destinations that always go through Mozilla, read first: they win over Block, Direct, and WARP's rules; a port Mozilla does not connect to still goes through WARP while it carries the connections |
-| `routing.warp_services` | `telegram`, `instagram`, `whatsapp`, `youtube` | Services whose connections go through WARP alone while WARP carries the connections, by the geo lists' tags (`config.WarpServiceRules`) |
+| `routing.warp_services` | empty | Services whose connections go through WARP alone while WARP carries the connections, by the geo lists' tags (`config.WarpServiceRules`): `telegram`, `instagram`, `whatsapp`, `youtube`; none until picked |
 | `routing.warp` | empty | Rules of the user's own for destinations that go through WARP alone, beside the services; the rules that were the defaults before the services are removed on load |
 | `routing.warp_other_ports` | `true` | Whether TCP and UDP to the ports Mozilla does not connect to go through WARP while WARP carries the connections; off, they do not go out |
 | `routing.resolve_domains` | `false` | Look names up to apply IP rules (DNS over HTTPS through Mozilla, never the local DNS) |

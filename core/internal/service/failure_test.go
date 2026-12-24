@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
 	"github.com/arshia8058/ArshiaVPN/core/internal/netcheck"
 	"github.com/arshia8058/ArshiaVPN/core/internal/proxy"
 	"github.com/arshia8058/ArshiaVPN/core/internal/resolver"
@@ -158,6 +159,7 @@ func TestStatusNamesTheUpstreamProxyWhileOn(t *testing.T) {
 // The switch decides, while the address stays set.
 func TestConfigureAPIRelayUsesTheUpstreamProxyOnlyWhileOn(t *testing.T) {
 	t.Cleanup(func() { _ = resolver.SetUpstreamProxy("socks5", "", "", "") })
+	t.Cleanup(func() { evasion.SetAddressesEnabled(true); evasion.SetOperatorTacticsEnabled(true) })
 	const address = "127.0.0.1:1080"
 	for _, on := range []bool{true, false, true} {
 		n := config.Network{UpstreamProxy: address, UpstreamProxyEnabled: on}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/arshia8058/ArshiaVPN/core/internal/config"
 	"github.com/arshia8058/ArshiaVPN/core/internal/controlplane"
+	"github.com/arshia8058/ArshiaVPN/core/internal/evasion"
 )
 
 type fixtureTransport struct{}
@@ -25,6 +26,7 @@ func (fixtureTransport) RoundTrip(*http.Request) (*http.Response, error) {
 // is configured.
 func TestAPIRelayKeepsOtherTransports(t *testing.T) {
 	t.Cleanup(func() { controlplane.SetTransport(nil); apiRelayTransport = nil })
+	t.Cleanup(func() { evasion.SetAddressesEnabled(true); evasion.SetOperatorTacticsEnabled(true) })
 	fixture := fixtureTransport{}
 	controlplane.SetTransport(fixture)
 

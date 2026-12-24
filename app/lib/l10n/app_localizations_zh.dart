@@ -1056,7 +1056,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sharedRelay => '共享中继';
 
   @override
-  String get sharedRelayHint => '如果 Mozilla 屏蔽了你所在的地区，则使用应用的共享中继。已启用的个人中继优先。';
+  String get sharedRelayHint => '应用尚未附带共享中继，因此仅打开此项不会有任何作用。请改用下方的个人中继。';
 
   @override
   String get personalRelay => '个人中继';
@@ -1070,6 +1070,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get apiRelayHint =>
       '你自己的 Cloudflare Worker，或你自己主机上的 relay.php。\n仅在 Mozilla 无法直接应答时使用：登录、账户和服务器列表经过它，VPN 流量不经过。';
+
+  @override
+  String get evasionAddresses => '备用服务器地址';
+
+  @override
+  String get evasionAddressesHint =>
+      '如果常用的 Mozilla 服务器和 Guardian 地址被屏蔽，应用还会尝试备用地址。关闭此项则只使用常用地址。';
 
   @override
   String get upstreamProxy => '上游代理';
@@ -1978,6 +1985,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get warpAdvanced => 'WARP 设置';
+
+  @override
+  String get warpOperatorTactics => '运营商网关策略';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      '根据您的网络运营商选择 WARP 网关，并记住在此网络上有效的方式。关闭此项则使用标准网关选择，不使用该记忆。';
 
   @override
   String get warpSni => 'SNI';
@@ -3156,7 +3170,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sharedRelay => '共用中繼';
 
   @override
-  String get sharedRelayHint => '如果 Mozilla 封鎖了你所在的地區，則使用應用程式的共用中繼。已啟用的個人中繼優先。';
+  String get sharedRelayHint => '應用程式尚未附帶共用中繼，因此僅開啟此項不會有任何作用。請改用下方的個人中繼。';
 
   @override
   String get personalRelay => '個人中繼';
@@ -3170,6 +3184,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get apiRelayHint =>
       '你自己的 Cloudflare Worker，或你自己主機上的 relay.php。\n僅在 Mozilla 無法直接回應時使用：登入、帳戶和伺服器清單經過它，VPN 流量不經過。';
+
+  @override
+  String get evasionAddresses => '備用伺服器位址';
+
+  @override
+  String get evasionAddressesHint =>
+      '如果常用的 Mozilla 伺服器和 Guardian 位址被封鎖，應用程式還會嘗試備用位址。關閉此項則只使用常用位址。';
 
   @override
   String get upstreamProxy => '上游代理';
@@ -4081,6 +4102,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get warpAdvanced => 'WARP 設定';
+
+  @override
+  String get warpOperatorTactics => '電信業者閘道策略';
+
+  @override
+  String get warpOperatorTacticsHint =>
+      '根據您的網路電信業者選擇 WARP 閘道，並記住在此網路上有效的方式。關閉此項則使用標準閘道選擇，不使用該記憶。';
 
   @override
   String get warpSni => 'SNI';

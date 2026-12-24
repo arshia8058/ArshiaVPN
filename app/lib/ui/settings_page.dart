@@ -192,6 +192,7 @@ List<(SettingsSection, String)> settingsIndex(AppLocalizations l) => [
   (SettingsSection.relay, l.apiRelayUse),
   (SettingsSection.relay, l.personalRelay),
   (SettingsSection.relay, l.sharedRelay),
+  (SettingsSection.relay, l.evasionAddresses),
   (SettingsSection.fragment, l.tlsFragment),
   (SettingsSection.warp, l.warp),
   (SettingsSection.warp, l.warpMode),
@@ -205,6 +206,7 @@ List<(SettingsSection, String)> settingsIndex(AppLocalizations l) => [
   (SettingsSection.warp, l.warpFingerprint),
   (SettingsSection.warp, l.warpTransport),
   (SettingsSection.warp, l.warpNoize),
+  (SettingsSection.warp, l.warpOperatorTactics),
   (SettingsSection.routing, l.warp),
   (SettingsSection.routing, l.warpRules),
   (SettingsSection.routing, l.warpOtherPorts),
@@ -333,6 +335,10 @@ class _SettingsPageState extends State<SettingsPage> {
   String _str(List<String> path) => _get(path) as String? ?? '';
 
   bool _bool(List<String> path) => _get(path) == true;
+
+  /// A switch that is on unless the config says false: the field may be
+  /// absent from config.json, and absent means on (the core's default).
+  bool _boolOn(List<String> path) => _get(path) != false;
 
   List<String> _list(List<String> path) => [
     for (final v in (_get(path) as List<Object?>? ?? const [])) '$v',
@@ -948,8 +954,11 @@ class _SettingsPageState extends State<SettingsPage> {
   /// for the sign-in, accounts, and server list (network.api_relay). The
   /// core hides its name with Encrypted Client Hello by itself where the
   /// relay's name has a key (network.api_relay_ech, config.json only).
-  /// Personal and shared relays have independent switches. A personal
-  /// relay needs an address; shared recovery is available without one.
+  /// Personal and shared relays have independent switches, both off by
+  /// default. A personal relay needs an address. No shared relay is
+  /// provided with the app yet, so its switch alone does nothing; the
+  /// hint says so. Under them, the alternate server/Guardian addresses
+  /// (network.evasion_addresses_enabled, on unless set false).
   Widget _bypass(AppLocalizations l) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -959,6 +968,7 @@ class _SettingsPageState extends State<SettingsPage> {
         trailing: Semantics(
           label: l.sharedRelay,
           child: Switch(
+            key: const ValueKey('shared-relay'),
             value: _bool(['network', 'shared_relay_enabled']),
             onChanged: _saving
                 ? null
@@ -979,6 +989,7 @@ class _SettingsPageState extends State<SettingsPage> {
         trailing: Semantics(
           label: l.apiRelayUse,
           child: Switch(
+            key: const ValueKey('personal-relay'),
             value:
                 _bool(['network', 'api_relay_enabled']) &&
                 _str(['network', 'api_relay']).isNotEmpty,
@@ -1000,11 +1011,35 @@ class _SettingsPageState extends State<SettingsPage> {
                 ? null
                 : l.apiRelayInvalid;
           },
+          // Clearing the address turns the relay off too, so the switch
+          // above never shows off while the config still says on.
           onSave: (v) => _save({
             ['network', 'api_relay']: v.trim(),
+            if (v.trim().isEmpty) ['network', 'api_relay_enabled']: false,
           }),
           testLabel: l.testRelay,
           onTest: (v) => showRelayTestDialog(context, _core, v.trim()),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Panel(
+        title: l.evasionAddresses,
+        icon: Icons.alt_route_rounded,
+        trailing: Semantics(
+          label: l.evasionAddresses,
+          child: Switch(
+            key: const ValueKey('evasion-addresses'),
+            value: _boolOn(['network', 'evasion_addresses_enabled']),
+            onChanged: _saving
+                ? null
+                : (on) => _save({
+                    ['network', 'evasion_addresses_enabled']: on,
+                  }),
+          ),
+        ),
+        child: Text(
+          l.evasionAddressesHint,
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),
     ],
@@ -1091,10 +1126,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _warp(AppLocalizations l) {
     final available = _core.status?.warpAvailable ?? false;
     // ArshiaVPN: WARP is only a backup way to Mozilla, on or off
-    // (network.warp_enabled). The upstream modes "always through WARP" and
-    // "WARP alone" (which leaves Mozilla out) are not offered, and the core
-    // ignores warp_only.
-    final on = _bool(['network', 'warp_enabled']);
+    // (network.warp_enabled, on unless the config says false, as the
+    // settings tab's backup switch shows from the core's status). The
+    // upstream modes "always through WARP" and "WARP alone" (which leaves
+    // Mozilla out) are not offered, and the core ignores warp_only.
+    final on = available && _boolOn(['network', 'warp_enabled']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1130,11 +1166,13 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// The WARP engine set by hand (network.warp_sni, warp_endpoint,
-  /// warp_way, warp_scan, warp_fingerprint, warp_transport, warp_noize,
-  /// warp_ip, warp_mtu), for a network whose filter changes faster than
-  /// the app. A choice is saved when made; the typed fields share one
-  /// Save button. The server name offers the core's suggestions.
+  /// The WARP engine set by hand (network.warp_operator_tactics_enabled,
+  /// warp_sni, warp_endpoint, warp_way, warp_scan, warp_fingerprint,
+  /// warp_transport, warp_noize, warp_ip, warp_mtu), for a network whose
+  /// filter changes faster than the app. The operator tactics switch is
+  /// on unless the config says false. A choice is saved when made; the
+  /// typed fields share one Save button. The server name offers the
+  /// core's suggestions.
   Widget _warpAdvanced(AppLocalizations l, bool available) {
     final sni = _str(['network', 'warp_sni']);
     final ip = _str(['network', 'warp_ip']);
@@ -1165,10 +1203,29 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _Row(
+            icon: Icons.hub_outlined,
+            label: l.warpOperatorTactics,
+            value: l.warpOperatorTacticsHint,
+            child: Semantics(
+              label: l.warpOperatorTactics,
+              child: Switch(
+                key: const ValueKey('warp-operator-tactics'),
+                value: _boolOn(['network', 'warp_operator_tactics_enabled']),
+                onChanged: enabled
+                    ? (on) => _save({
+                        ['network', 'warp_operator_tactics_enabled']: on,
+                      })
+                    : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           // The most used first. A field left empty shows, faded, what
           // the engine uses for it.
           _TextSetting(
             group: _warpFields,
+            enabled: available,
             ltr: true,
             label: l.warpSni,
             placeholder: [
@@ -1190,6 +1247,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
           _TextSetting(
             group: _warpFields,
+            enabled: available,
             ltr: true,
             label: l.warpEndpoint,
             placeholder: '162.159.198.2:443',
@@ -1303,6 +1361,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
           _TextSetting(
             group: _warpFields,
+            enabled: available,
             label: l.warpMtu,
             placeholder: '1280',
             value: mtu == 0 ? '' : '$mtu',
@@ -1314,7 +1373,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 12),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: _GroupSaveButton(group: _warpFields),
+            child: _GroupSaveButton(group: _warpFields, enabled: available),
           ),
         ],
       ),
@@ -1601,7 +1660,7 @@ class _SettingsPageState extends State<SettingsPage> {
             label: l.warpOtherPorts,
             value: l.warpOtherPortsHint,
             child: Switch(
-              value: _get(['routing', 'warp_other_ports']) != false,
+              value: _boolOn(['routing', 'warp_other_ports']),
               onChanged: _saving
                   ? null
                   : (v) => _save({
@@ -2543,6 +2602,7 @@ class _TextSetting extends StatefulWidget {
     this.suggestionsLabel,
     this.inUse = '',
     this.inUseLabel,
+    this.enabled = true,
   });
 
   final String label;
@@ -2567,6 +2627,10 @@ class _TextSetting extends StatefulWidget {
   final String? suggestionsLabel;
   final String inUse;
   final String? inUseLabel;
+
+  /// Off where the setting cannot take effect at all (no WARP engine in
+  /// this build): the value shows, but cannot be changed.
+  final bool enabled;
   final String? hint;
   final bool multiline;
   final String? Function(String value)? validator;
@@ -2630,6 +2694,7 @@ class _TextSettingState extends State<_TextSetting> {
     final l = AppLocalizations.of(context);
     final field = TextField(
       controller: _controller,
+      enabled: widget.enabled,
       minLines: widget.multiline ? 3 : 1,
       maxLines: widget.multiline ? 8 : 1,
       textDirection: TextDirection.ltr,
@@ -2662,7 +2727,10 @@ class _TextSettingState extends State<_TextSetting> {
             dimension: 20,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : FilledButton(onPressed: _dirty ? _submit : null, child: Text(l.save));
+        : FilledButton(
+            onPressed: _dirty && widget.enabled ? _submit : null,
+            child: Text(l.save),
+          );
     final theme = Theme.of(context);
     final top = <Widget>[
       field,
@@ -2691,7 +2759,7 @@ class _TextSettingState extends State<_TextSetting> {
                 // Picked: saved as the one set by hand; picked again:
                 // back to automatic.
                 selected: s == widget.value,
-                onSelected: _saving
+                onSelected: _saving || !widget.enabled
                     ? null
                     : (on) {
                         _controller.text = on ? s : '';
@@ -2810,9 +2878,10 @@ class _FieldGroup extends ChangeNotifier {
 
 /// The one Save button of a [_FieldGroup], enabled while a field changed.
 class _GroupSaveButton extends StatelessWidget {
-  const _GroupSaveButton({required this.group});
+  const _GroupSaveButton({required this.group, this.enabled = true});
 
   final _FieldGroup group;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -2825,7 +2894,7 @@ class _GroupSaveButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : FilledButton(
-              onPressed: group.dirty ? group.save : null,
+              onPressed: group.dirty && enabled ? group.save : null,
               child: Text(l.save),
             ),
     );

@@ -281,7 +281,10 @@ func TestDashboardSettingsReset(t *testing.T) {
 	changed := settings.Config
 	changed.Proxy.Country = "DE"
 	changed.Network.HelloSplit = "record"
-	changed.Network.SharedRelayEnabled = false
+	changed.Network.SharedRelayEnabled = true
+	changed.Network.EvasionAddressesEnabled = false
+	changed.Network.WarpOperatorTacticsEnabled = false
+	changed.Routing.WarpServices = []string{"telegram"}
 	if rec := c.do(http.MethodPut, "/api/settings", map[string]any{"config": changed}); rec.Code != http.StatusOK {
 		t.Fatalf("saving: %d %s", rec.Code, rec.Body)
 	}
@@ -292,8 +295,10 @@ func TestDashboardSettingsReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Network.HelloSplit != config.Default().Network.HelloSplit || !saved.Network.SharedRelayEnabled {
-		t.Fatalf("not reset: %+v", saved.Network)
+	if saved.Network.HelloSplit != config.Default().Network.HelloSplit || saved.Network.SharedRelayEnabled ||
+		!saved.Network.EvasionAddressesEnabled || !saved.Network.WarpOperatorTacticsEnabled ||
+		len(saved.Routing.WarpServices) != 0 {
+		t.Fatalf("not reset: %+v %+v", saved.Network, saved.Routing)
 	}
 	if saved.Proxy.Country != "DE" {
 		t.Fatalf("the location went: %q", saved.Proxy.Country)
