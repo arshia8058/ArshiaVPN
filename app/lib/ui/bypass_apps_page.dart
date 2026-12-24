@@ -159,6 +159,7 @@ class _BypassAppsPageState extends State<BypassAppsPage> {
           AndroidCore.setRoutingEnabled(true);
           AndroidCore.appRoutingMode.value = 'selected';
           AndroidCore.selectedAppsCount.value = routing.chosenCount;
+          AndroidCore.bypassAppsCount.value = routing.bypassCount;
         }
       },
       child: Scaffold(

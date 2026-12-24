@@ -26,6 +26,9 @@ class ServerCatalog extends ChangeNotifier {
 
   List<Location> locations = const [];
   DateTime? pingedAt;
+
+  /// The last measurement went through WARP.
+  bool pingedThroughWarp = false;
   bool loading = false;
   String? error;
 
@@ -64,6 +67,7 @@ class ServerCatalog extends ChangeNotifier {
       final list = await core.call((api) => api.locations());
       locations = list.locations;
       pingedAt = list.pingedAt;
+      pingedThroughWarp = list.pingedThroughWarp;
       error = null;
     } catch (e) {
       error = '$e';
@@ -104,6 +108,7 @@ class ServerCatalog extends ChangeNotifier {
                   _note(run, l);
                 }
                 pingedAt = e.result!.pingedAt ?? now();
+                pingedThroughWarp = e.result!.pingedThroughWarp;
                 pending.clear();
               }
               _notify();

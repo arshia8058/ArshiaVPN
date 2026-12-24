@@ -9,6 +9,7 @@ import '../engine/engine_path.dart';
 import '../engine/models.dart';
 import '../l10n/app_localizations.dart';
 import '../monitor/session_history.dart';
+import 'announcement_panel.dart';
 import 'app.dart';
 import 'components.dart';
 import 'home_mode_switch.dart';
@@ -55,8 +56,11 @@ VpnPhase vpnPhase(CoreController core) {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onOpenServers});
+  const HomePage({super.key, required this.onOpenServers, this.onOpenUpdates});
   final VoidCallback onOpenServers;
+
+  /// Opens Settings (where Updates is), for an announcement's action.
+  final VoidCallback? onOpenUpdates;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +101,12 @@ class HomePage extends StatelessWidget {
                 ],
                 // A new version: its notice, download and install.
                 const UpdateCard(),
+                // An announcement from the project's repository, when
+                // there is one to show.
+                AnnouncementCard(
+                  settings: app.settings,
+                  onOpenUpdates: onOpenUpdates ?? () {},
+                ),
                 // Why the VPN last went off, when it was not the user.
                 StopNotice(onChangeServer: onOpenServers),
                 const SizedBox(height: 18),

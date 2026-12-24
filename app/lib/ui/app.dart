@@ -277,7 +277,7 @@ class AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final pages = <Widget>[
-      HomePage(onOpenServers: () => select(1)),
+      HomePage(onOpenServers: () => select(1), onOpenUpdates: () => select(4)),
       const ServersPage(),
       const SecurityPage(),
       const StatsPage(),

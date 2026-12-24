@@ -25,7 +25,9 @@ class AppRouting {
     required this.only,
     required this.suggested,
     Set<String>? declined,
-  }) : declined = declined ?? {};
+    Set<String>? missing,
+  }) : declined = declined ?? {},
+       missing = missing ?? {};
 
   /// Proxy selected apps; otherwise bypass them.
   bool onlyChosen;
@@ -45,10 +47,17 @@ class AppRouting {
   /// themselves, only by the user or "Suggested apps".
   final Set<String> declined;
 
+  /// Chosen but not on the phone (uninstalled since): kept in the sets
+  /// for a reinstall, but not counted or shown.
+  final Set<String> missing;
+
   Set<String> get _chosen => onlyChosen ? only : bypass;
 
-  /// The number of chosen apps.
-  int get chosenCount => _chosen.length;
+  /// The number of chosen apps that are on the phone.
+  int get chosenCount => _chosen.difference(missing).length;
+
+  /// How many apps on the phone connect directly, around the VPN.
+  int get bypassCount => bypass.difference(missing).length;
 
   List<String> get chosenPackages => _chosen.toList()..sort();
 
@@ -344,6 +353,10 @@ class AndroidCore {
   /// The count of selected apps in app routing.
   static final selectedAppsCount = ValueNotifier<int>(0);
 
+  /// How many apps connect directly, around the VPN (the bypass set,
+  /// whichever way the routing is set).
+  static final bypassAppsCount = ValueNotifier<int>(0);
+
   /// Whether per-app routing is enabled (selected apps vs all apps).
   static Future<bool> routingEnabled() async =>
       await _channel.invokeMethod<bool>('routingEnabled') ?? false;
@@ -361,6 +374,7 @@ class AndroidCore {
       final r = await appRouting();
       appRoutingMode.value = enabled ? 'selected' : 'all';
       selectedAppsCount.value = r.chosenCount;
+      bypassAppsCount.value = r.bypassCount;
     } catch (_) {}
   }
 
@@ -472,6 +486,7 @@ class AndroidCore {
       only: set('only'),
       suggested: set('region'),
       declined: set('declined'),
+      missing: set('missing'),
     );
   }
 

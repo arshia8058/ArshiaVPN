@@ -658,6 +658,30 @@ class CoreService : VpnService() {
             turnOff(this, STOP_USER)
             return START_NOT_STICKY
         }
+        if (action == ACTION_RESTART) {
+            // The notification's Restart, when the connection seems stuck:
+            // the core connects again from nothing (off, then connect, the
+            // same fresh start the core's own restart makes), and the
+            // VPN's tunnel is set up again on it.
+            if (on) {
+                CrashReport.note("the connection restarts (the notification's Restart)")
+                control.post {
+                    if (destroyed || !on) return@post
+                    ask(OFF_MS, "setOn") { Mobile.setOn(false) }
+                    ask(CONNECT_MS, "connect") { Mobile.connect() }
+                    if (usesVpn(this) && !startTunnel()) {
+                        fail(
+                            if (prepare(this) != null) STOP_NO_PERMISSION
+                            else STOP_TUNNEL_FAILED,
+                            "",
+                        )
+                        return@post
+                    }
+                    refreshNotification()
+                }
+            }
+            return START_STICKY
+        }
         if (action == ACTION_RECONNECT) {
             // New settings: the apps left out of the VPN, or the mode.
             if (on) control.post { rebuildTunnel() }
@@ -784,7 +808,25 @@ class CoreService : VpnService() {
 
     /** Another VPN took over, or the user ended this one in the settings. */
     override fun onRevoke() {
+        CrashReport.note("Android revoked the VPN (another VPN, or the settings)")
         turnOff(this, STOP_REVOKED)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        CrashReport.noteTrim("the VPN service", level)
+        super.onTrimMemory(level)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        CrashReport.note("Android is low on memory (the VPN service)")
+        @Suppress("DEPRECATION")
+        super.onLowMemory()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        CrashReport.note("the app was removed from the recent apps")
+        super.onTaskRemoved(rootIntent)
     }
 
     /** turnOff asked this service to stop: its end is not the system's doing. */
@@ -792,6 +834,7 @@ class CoreService : VpnService() {
     private var stopAsked = false
 
     override fun onDestroy() {
+        CrashReport.note("the VPN service ends")
         destroyed = true
         up = false
         val bySystem = on && !stopAsked
@@ -1012,6 +1055,10 @@ class CoreService : VpnService() {
             this, 1, Intent(this, CoreService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val restart = PendingIntent.getService(
+            this, 2, Intent(this, CoreService::class.java).setAction(ACTION_RESTART),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL)
         } else {
@@ -1019,9 +1066,13 @@ class CoreService : VpnService() {
             Notification.Builder(this)
         }
         val stopAction = Notification.Action.Builder(null, getString(R.string.notification_stop), stop)
+        val restartAction = Notification.Action.Builder(null, getString(R.string.notification_restart), restart)
         // Not from the lock screen (security audit L6): the phone is
         // unlocked first, on Android 12 and later.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stopAction.setAuthenticationRequired(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            stopAction.setAuthenticationRequired(true)
+            restartAction.setAuthenticationRequired(true)
+        }
         return builder
             .setSmallIcon(R.drawable.ic_stat_logo)
             .setContentTitle(getString(R.string.app_name))
@@ -1031,12 +1082,14 @@ class CoreService : VpnService() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .addAction(stopAction.build())
+            .addAction(restartAction.build())
             .build()
     }
 
     companion object {
         const val ACTION_STOP = "com.arshia.vpn.STOP"
         private const val ACTION_RECONNECT = "com.arshia.vpn.RECONNECT"
+        private const val ACTION_RESTART = "com.arshia.vpn.RESTART"
         private const val PREFS = "vpn"
         private const val MODE = "app_mode"
         const val MODE_EXCLUDE = "exclude"
@@ -1201,6 +1254,25 @@ class CoreService : VpnService() {
             }
             return p.getString(MODE, MODE_EXCLUDE) == MODE_INCLUDE ||
                     (p.getStringSet(BYPASS, emptySet())?.isNotEmpty() == true)
+        }
+
+        /**
+         * The phone's own settings for the log, beside the core's settings
+         * line: VPN or proxy alone, which apps the VPN takes (counts, no
+         * names), and whether Android may stop the app to save battery.
+         */
+        fun noteSettings(context: Context) {
+            try {
+                val apps = when {
+                    !routingEnabled(context) -> "all"
+                    appMode(context) == MODE_INCLUDE -> "only(${appSet(context, ONLY).size})"
+                    else -> "bypass(${appSet(context, BYPASS).size})"
+                }
+                val power = context.getSystemService(PowerManager::class.java)
+                val battery = if (power?.isIgnoringBatteryOptimizations(context.packageName) == true) "unrestricted" else "optimized"
+                CrashReport.note("settings mode=${connectionMode(context)} apps=$apps battery=$battery")
+            } catch (_: Throwable) {
+            }
         }
 
         fun setRoutingEnabled(context: Context, on: Boolean) {
@@ -1554,7 +1626,12 @@ class CoreService : VpnService() {
         /** Starts the core, with the proxy [on] or off, if it does not run. */
         @Synchronized
         fun startCore(context: Context, on: Boolean): String? {
+            CrashReport.install(context)
             if (Mobile.running()) return null
+            // Before the core starts, so its log takes in what ended the
+            // last run (crash-app.txt, android-log.txt: core/mobile/crash.go).
+            CrashReport.collectExits(context)
+            CrashReport.collectLog(context)
             if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                 importFromComputer(context)
             } else {
@@ -1586,6 +1663,8 @@ class CoreService : VpnService() {
                     Log.w(TAG, "the keystore seed is unavailable; passwords stay under the key file", e)
                 }
                 Mobile.start(dataDir(context).absolutePath, on)
+                CrashReport.noteDevice(context)
+                noteSettings(context)
                 null
             } catch (e: Exception) {
                 Log.e(TAG, "the core did not start", e)

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../app_info.dart' show appVersion, githubRepo;
 import '../app_settings.dart';
 import '../update_manifest.dart';
 
@@ -243,5 +245,132 @@ class AnnouncementStore extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+}
+
+/// The announcements document in this app's own repository (never the
+/// upstream project's): a JSON object with an "announcements" list, or
+/// the list itself. The jsDelivr mirror of the same file is the fallback
+/// where raw.githubusercontent.com is filtered. Publishing is editing
+/// announcements.json on main; an empty list withdraws every message.
+const announcementUrls = [
+  'https://raw.githubusercontent.com/$githubRepo/main/announcements.json',
+  'https://cdn.jsdelivr.net/gh/$githubRepo@main/announcements.json',
+];
+
+/// The announcements in a fetched document; null when it is neither the
+/// list nor an object holding one, so a broken or missing file never
+/// wipes what was cached.
+List<Announcement>? parseAnnouncementDocument(Object? value) {
+  if (value is List) return parseAnnouncements(value);
+  if (value is Map<String, Object?> && value['announcements'] is List) {
+    return parseAnnouncements(value['announcements']);
+  }
+  return null;
+}
+
+/// The one announcement store the screens read, and its fetching: once
+/// after the start and again when the app comes back, at most every
+/// [every] after a look that worked (an hour after one that did not),
+/// through the VPN's own proxy while it runs, as the updater does.
+abstract final class Announcements {
+  static const every = Duration(hours: 12);
+  static const retryAfter = Duration(hours: 1);
+
+  /// The store, once [start] made it; null before (tests, other shells).
+  static final store = ValueNotifier<AnnouncementStore?>(null);
+
+  static String? Function()? _proxy;
+  static DateTime? _fetchedAt;
+  static DateTime? _attemptedAt;
+  static bool _fetching = false;
+
+  /// Tests replace the network with this.
+  @visibleForTesting
+  static Future<List<Announcement>?> Function()? fetcherForTest;
+
+  /// Makes the store from [settings]' cache and looks for newer
+  /// announcements in the background. Safe to call again: the store and
+  /// what it has presented stay.
+  static void start(AppSettings settings, {String? Function()? proxy}) {
+    _proxy = proxy;
+    store.value ??= AnnouncementStore(settings, version: appVersion);
+    unawaited(refresh());
+  }
+
+  /// Looks again when due (or always, with [force]). Never throws: a
+  /// failed look keeps the cached announcements.
+  static Future<void> refresh({bool force = false}) async {
+    final current = store.value;
+    if (current == null || _fetching) return;
+    final now = DateTime.now();
+    if (!force) {
+      final fetched = _fetchedAt;
+      if (fetched != null && now.difference(fetched) < every) return;
+      final attempted = _attemptedAt;
+      if (attempted != null && now.difference(attempted) < retryAfter) {
+        return;
+      }
+    }
+    _fetching = true;
+    _attemptedAt = now;
+    try {
+      final items = await (fetcherForTest?.call() ?? _fetch());
+      if (items != null) {
+        _fetchedAt = DateTime.now();
+        current.receive(items);
+      }
+    } catch (_) {
+      // No network, or GitHub not reachable: the cache stands.
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  static Future<List<Announcement>?> _fetch() async {
+    final proxy = _proxy?.call();
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15)
+      ..findProxy = (_) => proxy == null ? 'DIRECT' : 'PROXY $proxy; DIRECT';
+    try {
+      for (final url in announcementUrls) {
+        try {
+          final req = await client
+              .getUrl(Uri.parse(url))
+              .timeout(const Duration(seconds: 20));
+          req.headers.set(HttpHeaders.userAgentHeader, 'ArshiaVPN/$appVersion');
+          final res = await req.close().timeout(const Duration(seconds: 20));
+          if (res.statusCode != 200) {
+            await res.drain<void>().catchError((Object _) {});
+            continue;
+          }
+          final bytes = <int>[];
+          await for (final chunk in res.timeout(const Duration(seconds: 20))) {
+            bytes.addAll(chunk);
+            if (bytes.length > 256 * 1024) return null;
+          }
+          final items = parseAnnouncementDocument(
+            jsonDecode(utf8.decode(bytes)),
+          );
+          if (items != null) return items;
+        } catch (_) {
+          // The mirror may still answer.
+        }
+      }
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Forgets everything, for the next test.
+  @visibleForTesting
+  static void resetForTest() {
+    store.value?.dispose();
+    store.value = null;
+    _proxy = null;
+    _fetchedAt = _attemptedAt = null;
+    _fetching = false;
+    fetcherForTest = null;
   }
 }

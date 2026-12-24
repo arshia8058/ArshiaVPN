@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/app_update.dart';
 import '../engine/app_updater.dart';
+import '../l10n/app_localizations.dart';
 import 'components.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -346,6 +347,12 @@ class UpdateProgress extends StatelessWidget {
                 ),
               ),
             line(s.updateError(err?.name ?? 'install')),
+            // The system would not let the app replace its files: another
+            // try fails the same way, so say to install it by hand.
+            if (err == UpdateError.install && u.latest != null)
+              line(
+                AppLocalizations.of(context).updateDenied(u.latest!.version),
+              ),
             if (u.hasUpdate) ...[
               const SizedBox(height: 10),
               actions([

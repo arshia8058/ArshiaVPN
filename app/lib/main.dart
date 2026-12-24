@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_settings.dart';
 import 'app_info.dart' show appVersion;
 import 'engine/android_core.dart';
+import 'engine/announcements.dart';
 import 'engine/app_updater.dart';
 import 'engine/updates.dart' show updateProxy;
 import 'engine/core_controller.dart';
@@ -57,11 +58,15 @@ Future<void> main() async {
   );
   AppUpdater.instance = updater;
   updater.startAutomatic();
+  // Announcements from this project's own repository, through the VPN's
+  // proxy while it runs, as the update check goes.
+  Announcements.start(settings, proxy: () => updateProxy(core.status));
   AppLifecycleListener(
     onResume: () {
       core.resume();
       core.retryNow();
       unawaited(updater.onResume());
+      unawaited(Announcements.refresh());
     },
     onShow: () {
       core.onScreen = true;

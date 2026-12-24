@@ -106,6 +106,27 @@ void main() {
     expect(s.signInMethod, SignInMethod.api);
   });
 
+  test('a torn file keeps an explicit autostart-off', () async {
+    File(
+      '${dir.path}/app-settings.json',
+    ).writeAsStringSync('{"autostart": false, "language": "fa');
+    final s = await AppSettings.load(dir.path);
+    expect(s.autostart, isFalse);
+    expect(s.firstRun, isFalse);
+  });
+
+  test('rapid updates coalesce into one whole save, no temp left', () async {
+    final s = AppSettings(file: File('${dir.path}/app-settings.json'));
+    for (var i = 0; i < 20; i++) {
+      s.update(language: i.isEven ? 'fa' : 'en', autoConnect: i.isOdd);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final again = await AppSettings.load(dir.path);
+    expect(again.language, 'en');
+    expect(again.autoConnect, isTrue);
+    expect(File('${dir.path}/app-settings.json.tmp').existsSync(), isFalse);
+  });
+
   test('takes the core executable from --core', () {
     expect(
       CoreProcess.executableFrom(['--core=C:/bin/core.exe']),

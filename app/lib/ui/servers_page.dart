@@ -15,6 +15,22 @@ import 'visible_polling.dart';
 import 'widgets.dart' show countryName;
 import 'world_map.dart';
 
+/// Why no location answered, in words for what was tried: through WARP
+/// too, WARP still looking, WARP off (turn it on), or no WARP in this
+/// build at all.
+String noLocationMessage(
+  AppLocalizations l, {
+  required bool pingedThroughWarp,
+  required bool warpAvailable,
+  required bool warpOn,
+}) => pingedThroughWarp
+    ? l.noLocationAnsweredWarp
+    : !warpAvailable
+    ? l.noLocationAnsweredPlain
+    : warpOn
+    ? l.noLocationAnsweredWarpLater
+    : l.noLocationAnswered;
+
 /// Mozilla's locations: a list with Smart selection, favorites and recents,
 /// or an offline world map.
 class ServersPage extends StatefulWidget {
@@ -195,9 +211,46 @@ class _ServersPageState extends State<ServersPage> {
             _showLocation(context, loc, ranking[loc.code.toUpperCase()]),
       ),
     );
+    // Measured, and not one location answered: say what was tried.
+    final noneAnswered =
+        catalog.pingedAt != null &&
+        !catalog.pinging &&
+        catalog.countries.isNotEmpty &&
+        catalog.countries.every((c) => !c.answered);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        if (noneAnswered) ...[
+          GlassCard(
+            key: const ValueKey('no-location-answered'),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.cloud_off_outlined,
+                  color: Palette.amber,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    noLocationMessage(
+                      l,
+                      pingedThroughWarp: catalog.pingedThroughWarp,
+                      warpAvailable: status?.warpAvailable ?? false,
+                      warpOn: status?.warpOn ?? false,
+                    ),
+                    style: const TextStyle(
+                      color: Palette.textSoft,
+                      fontSize: 13.5,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         _SmartCard(selected: app.prefs.smart),
         const SizedBox(height: 10),
         _MozillaRow(selected: !app.prefs.smart && status?.selection == ''),

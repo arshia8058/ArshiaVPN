@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/android_core.dart';
+import '../l10n/app_localizations.dart';
 import 'app.dart';
 import 'components.dart';
 import 'split_tunnel_page.dart';
@@ -109,6 +110,7 @@ class _HomeModeSwitchState extends State<HomeModeSwitch> {
         AndroidCore.mode,
         AndroidCore.appRoutingMode,
         AndroidCore.selectedAppsCount,
+        AndroidCore.bypassAppsCount,
       ]),
       builder: (context, _) {
         final now = currentQuickMode();
@@ -150,22 +152,39 @@ class _HomeModeSwitchState extends State<HomeModeSwitch> {
           );
         }
 
+        final bypass = AndroidCore.bypassAppsCount.value;
         return Opacity(
           opacity: _busy ? 0.6 : 1,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: Palette.graphite,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: Palette.hairline),
-            ),
-            child: Row(
-              children: [
-                item(QuickMode.all, s.quickAll),
-                item(QuickMode.selected, s.quickSelected),
-                item(QuickMode.proxy, s.quickProxy),
-              ],
-            ),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Palette.graphite,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: Palette.hairline),
+                ),
+                child: Row(
+                  children: [
+                    item(QuickMode.all, s.quickAll),
+                    item(QuickMode.selected, s.quickSelected),
+                    item(QuickMode.proxy, s.quickProxy),
+                  ],
+                ),
+              ),
+              // What the split choice does, in words, while it is on.
+              if (now == QuickMode.selected && bypass > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    AppLocalizations.of(context).bypassAppsCount(bypass),
+                    style: const TextStyle(
+                      color: Palette.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },

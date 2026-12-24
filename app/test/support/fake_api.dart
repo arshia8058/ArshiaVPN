@@ -159,6 +159,9 @@ class FakeApi implements CoreApi {
       'active': warpActive,
       'ready': warpReady,
       if (warpStarting) 'starting': true,
+      'ways': ['sni', 'fragment', 'fragment-fine'],
+      'sni_names': ['www.cloudflare.com', 'chatgpt.com'],
+      'sni': 'www.cloudflare.com',
     },
     if (traffic != null) 'traffic': traffic,
     if (dns.isNotEmpty) 'dns': dns,
@@ -446,6 +449,20 @@ class FakeApi implements CoreApi {
   @override
   Future<void> saveSettings(Map<String, Object?> config) async =>
       this.config = config;
+
+  /// Times the settings were reset, and the config it went back to.
+  int resets = 0;
+
+  @override
+  Future<void> resetSettings() async {
+    resets++;
+    config = {
+      'routing': {'enabled': false, 'region': ''},
+    };
+  }
+
+  @override
+  Future<void> resetConnectionSettings() => resetSettings();
 
   String? relayTestAddress;
   Stream<RelayTestEvent> relayEvents = const Stream.empty();

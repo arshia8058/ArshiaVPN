@@ -38,6 +38,7 @@ class AndroidAppRoutingSource implements AppRoutingSource {
     await AndroidCore.setAppRouting(routing, apply: true);
     AndroidCore.appRoutingMode.value = enabled ? 'selected' : 'all';
     AndroidCore.selectedAppsCount.value = routing.chosenCount;
+    AndroidCore.bypassAppsCount.value = routing.bypassCount;
   }
 }
 

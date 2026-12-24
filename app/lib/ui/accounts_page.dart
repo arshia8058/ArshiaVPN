@@ -686,6 +686,10 @@ class _StatusPill extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final a = account;
     if (!a.enabled) return Pill(l.statusDisabled);
+    // Mozilla refused it: not "active", nor waiting for a date.
+    if (a.reasonCode == 'not_entitled') {
+      return Pill(l.statusRefused, color: StatusColors.bad);
+    }
     if (a.active) {
       return Pill(
         l.statusActive,

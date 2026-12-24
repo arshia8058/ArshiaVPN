@@ -12,6 +12,7 @@ import 'app.dart';
 import 'automation_page.dart';
 import 'components.dart';
 import 'connection_profiles_page.dart';
+import 'reset_settings.dart';
 import 'settings_page.dart';
 import 'split_tunnel_page.dart';
 import 'strings.dart';
@@ -394,6 +395,8 @@ class AdvancedPage extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 16),
+            CardList(children: [ResetSettingsTile(core: app.core)]),
           ],
         ),
       ),

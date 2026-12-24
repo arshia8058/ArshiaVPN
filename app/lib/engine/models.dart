@@ -373,7 +373,9 @@ class TunState {
       serviceVersion = _str(j['service_version']),
       installed = _bool(j['installed']),
       programsSupported = _bool(j['programs_supported']),
-      refusedUdp = _str(j['refused_udp']);
+      refusedUdp = _str(j['refused_udp']),
+      upstreamProgram = _str(j['upstream_program']),
+      upstreamLoop = _str(j['upstream_loop']);
 
   /// off, starting, on, or error.
   final String state;
@@ -393,6 +395,15 @@ class TunState {
   /// The file name of the last program whose UDP (a call or a game) the
   /// running TUN refused, while it does not skip the VPN; "" for none.
   final String refusedUdp;
+
+  /// The program of the upstream proxy on this computer, which skips the
+  /// VPN by itself while the TUN runs; "" for none.
+  final String upstreamProgram;
+
+  /// The upstream proxy's address when it is on this computer and its
+  /// program could not skip the VPN: its connections loop back into the
+  /// VPN. "" otherwise (and always on Android, which has no TUN service).
+  final String upstreamLoop;
 
   bool get on => state == 'on';
   bool get starting => state == 'starting';
@@ -592,6 +603,15 @@ class CoreStatus {
       warpActive = _bool(_map(j['warp'])['active']),
       warpOnly = _bool(_map(j['warp'])['only']),
       warpStarting = _bool(_map(j['warp'])['starting']),
+      warpWays = [
+        for (final w in (_map(j['warp'])['ways'] as List?) ?? const [])
+          if (w is String) w,
+      ],
+      warpSniNames = [
+        for (final n in (_map(j['warp'])['sni_names'] as List?) ?? const [])
+          if (n is String) n,
+      ],
+      warpSni = _str(_map(j['warp'])['sni']),
       networkChangedAt = _time(j['network_changed_at']),
       dataDir = _str(j['data_dir']),
       dns = _str(j['dns']);
@@ -634,6 +654,16 @@ class CoreStatus {
   /// network makes long; or, through WARP, its tunnel is lost and it looks
   /// for another ([warpSearching] says either).
   final bool warpStarting;
+
+  /// The ways this build reaches WARP's gateways by (network.warp_way);
+  /// empty from a core that does not say, where the settings offer the
+  /// contract's ways themselves.
+  final List<String> warpWays;
+
+  /// The server names suggested for network.warp_sni, and the one the
+  /// engine uses now ("" for none said).
+  final List<String> warpSniNames;
+  final String warpSni;
   bool get warpSearching =>
       warpStarting || ((warpActive || warpOnly) && !warpReady);
 
@@ -755,6 +785,9 @@ abstract final class SignInError {
   static const tooManyCodes = 'too_many_codes';
   static const timedOut = 'timed_out';
   static const network = 'network';
+
+  /// The DNS servers in the settings failed; the system's DNS is not used.
+  static const dns = 'dns';
   static const blocked = 'blocked';
   static const tokenBlocked = 'token_blocked';
 }
